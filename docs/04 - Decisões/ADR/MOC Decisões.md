@@ -1,0 +1,16 @@
+---
+tipo: moc
+tags: [noctua, adr]
+---
+# Decisões de Arquitetura (ADR)
+
+- [[ADR-01 Clean Architecture com DDD e CQRS]]
+- [[ADR-02 ErrorOr em vez de exceções]]
+- [[ADR-03 SQLite local em vez de PostgreSQL e Redis]]
+- [[ADR-04 Processo único servindo API e frontend]]
+- [[ADR-05 Integração via claude CLI e não via API]]
+- [[ADR-06 Execução avançada passo a passo pela fila]]
+- [[ADR-07 SignalR para tempo real]]
+- [[ADR-08 Monorepo com backend e frontend]]
+
+Decisões de produto: [[Registro de decisões]].

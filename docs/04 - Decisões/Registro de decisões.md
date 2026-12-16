@@ -1,0 +1,26 @@
+---
+tags: [noctua, decisoes]
+---
+# Registro de decisões
+
+| Data | Tema | Decisão | Regras |
+| --- | --- | --- | --- |
+| 2026-12-16 | Modelo de distribuição | Open source, cada pessoa roda a própria instância local; sem versão hospedada | [[Viabilidade e uso da assinatura]] |
+| 2026-12-16 | Acesso ao Claude | Chamar o `claude` CLI oficial; login feito pelo usuário; alternativa por chave de API | RN-M07 |
+| 2026-12-16 | Ramificações na cascata | Permitidas: uma condição pode levar a etapas diferentes, sem laços | RN-S14 a RN-S16 |
+| 2026-12-16 | Repetição por item | Incluída na versão inicial, um item de cada vez | RN-S17 a RN-S21 |
+| 2026-12-16 | Exportar e importar | Permitido para automações, perfis de modelo e estrutura de quadros, sem segredos | RN-A12 a RN-A16 |
+| 2026-12-16 | Rejeição de aprovação | Usuário escolhe entre encerrar e pedir para refazer com comentário | RN-S22 a RN-S25 |
+| 2026-12-16 | Limites padrão | Mantidos: 5 min, 2 simultâneas, 3 tentativas, 5 falhas para suspender | [[Limites e concorrência]] |
+| 2026-12-16 | Nome do sistema | **Noctua** | [[Visão geral e princípios]] |
+| 2026-12-16 | Notificações | Somente dentro do próprio sistema na versão inicial | [[Notificações]] |
+| 2026-12-16 | Protótipo visual | Esboço em HTML único para validar telas | [[Protótipo visual]] |
+| 2026-12-16 | Arquitetura | Monorepo; backend .NET com Clean Architecture/DDD/CQRS e frontend React, no padrão do Kerdos | [[MOC Decisões]] (ADR-01 a ADR-08) |
+
+## Próximos passos
+- [ ] Revisar o protótipo e ajustar regras que surgirem
+- [x] Definir stack e arquitetura — ver [[MOC Arquitetura]]
+- [ ] Criar o esqueleto do monorepo conforme [[Monorepo]]
+- [ ] Confirmar a versão do .NET (LTS atual) e do React antes do esqueleto
+- [ ] Definir formato do arquivo de exportação (RN-A16)
+- [ ] Revisar termos de uso do Claude Code antes de publicar o repositório

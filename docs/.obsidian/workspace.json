@@ -1,0 +1,215 @@
+{
+  "main": {
+    "id": "f741e3da59087616",
+    "type": "split",
+    "children": [
+      {
+        "id": "f073a627e0c80b71",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "23945abe60823138",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Visualização em gráfico"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "180842f13006d3b6",
+    "type": "split",
+    "children": [
+      {
+        "id": "1b8605a078c6dfbd",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "538cce6dad15262c",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorador de arquivos"
+            }
+          },
+          {
+            "id": "391dd62b1811348d",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Procurar"
+            }
+          },
+          {
+            "id": "23a7db0befdde7ba",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Marcadores"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "633cb013b2be3571",
+    "type": "split",
+    "children": [
+      {
+        "id": "a89ee7ad3889b21d",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "6e1023a4865db7a0",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Links inversos"
+            }
+          },
+          {
+            "id": "bbfa458f5e745cd6",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Links de saída"
+            }
+          },
+          {
+            "id": "ec788beb3d0447ab",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiquetas"
+            }
+          },
+          {
+            "id": "ccda3e35c6df89b7",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Todas as propriedades"
+            }
+          },
+          {
+            "id": "c7520d9e2bd4b055",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Sumário"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Abrir a troca rápida": false,
+      "graph:Abrir visualização em gráfico": false,
+      "canvas:Criar novo canvas": false,
+      "bases:Criar nova base": false
+    }
+  },
+  "active": "23945abe60823138",
+  "lastOpenFiles": [
+    "05 - Protótipo/Protótipo visual.md",
+    "07 - Estrutura de Pastas/Backend.md",
+    "99 - Templates/ADR.md",
+    "04 - Decisões/ADR/ADR-08 Monorepo com backend e frontend.md",
+    "04 - Decisões/ADR/ADR-07 SignalR para tempo real.md",
+    "04 - Decisões/ADR/ADR-06 Execução avançada passo a passo pela fila.md",
+    "04 - Decisões/ADR/ADR-05 Integração via claude CLI e não via API.md",
+    "04 - Decisões/ADR/ADR-04 Processo único servindo API e frontend.md",
+    "04 - Decisões/ADR/ADR-03 SQLite local em vez de PostgreSQL e Redis.md",
+    "04 - Decisões/ADR/ADR-02 ErrorOr em vez de exceções.md",
+    "04 - Decisões/ADR/ADR-01 Clean Architecture com DDD e CQRS.md",
+    "04 - Decisões/ADR/MOC Decisões.md",
+    "08 - Princípios e Boas Práticas/Testes.md",
+    "08 - Princípios e Boas Práticas/Convenções de Código.md",
+    "08 - Princípios e Boas Práticas/SOLID no Noctua.md",
+    "08 - Princípios e Boas Práticas/Design Patterns.md",
+    "08 - Princípios e Boas Práticas/DDD e Módulos de Domínio.md",
+    "08 - Princípios e Boas Práticas/CQRS com MediatR.md",
+    "08 - Princípios e Boas Práticas/Clean Architecture.md",
+    "08 - Princípios e Boas Práticas/MOC Princípios.md",
+    "06 - Arquitetura/Tratamento de Erros.md",
+    "06 - Arquitetura/Motor de Execução.md",
+    "06 - Arquitetura/Persistência.md",
+    "06 - Arquitetura/MOC Arquitetura.md",
+    "06 - Arquitetura/Integração com Claude Code.md",
+    "07 - Estrutura de Pastas/Frontend.md",
+    "99 - Templates",
+    "04 - Decisões/ADR",
+    "08 - Princípios e Boas Práticas",
+    "07 - Estrutura de Pastas",
+    "06 - Arquitetura"
+  ]
+}
