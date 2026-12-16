@@ -28,6 +28,23 @@ public class InstanceSettingsPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task Author_name_round_trips_and_the_snapshot_carries_it()
+    {
+        var (context, unitOfWork) = NewUnitOfWork();
+        var settings = await unitOfWork.InstanceSettingsRepository.GetAsync();
+        settings.Update("UTC", Limits.Default, Retention.Default, QuietHours.Default, DailyDigest.Default, "Luis Felipe");
+        await unitOfWork.CommitAsync();
+        await context.DisposeAsync();
+
+        var (reader, readerUnitOfWork) = NewUnitOfWork();
+        var snapshot = await readerUnitOfWork.InstanceSettingsRepository.GetSnapshotAsync();
+
+        Assert.Equal("Luis Felipe", snapshot.AuthorName);
+        Assert.Equal("Luis Felipe", (await readerUnitOfWork.InstanceSettingsRepository.GetAsync()).AuthorName);
+        await reader.DisposeAsync();
+    }
+
+    [Fact]
     public async Task Missing_row_is_created_with_defaults_and_persisted_on_commit()
     {
         var (context, unitOfWork) = NewUnitOfWork();

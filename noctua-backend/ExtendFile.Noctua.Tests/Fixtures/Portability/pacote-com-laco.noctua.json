@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "automations": [
+    {
+      "name": "Com laço",
+      "definition": {
+        "steps": [
+          { "key": "pesquisa", "name": "Pesquisa", "instruction": "x", "actionType": "Free", "links": [{ "to": "plano" }] },
+          { "key": "plano", "name": "Plano", "instruction": "y", "actionType": "Free", "links": [{ "to": "pesquisa" }] }
+        ],
+        "triggers": [{ "schedule": { "type": "Manual" } }]
+      }
+    }
+  ]
+}

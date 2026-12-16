@@ -9,6 +9,8 @@ using ExtendFile.Noctua.Application.Modules.Automation.Commands.PauseAutomation;
 using ExtendFile.Noctua.Application.Modules.Automation.Commands.RestoreAutomationVersion;
 using ExtendFile.Noctua.Application.Modules.Automation.Commands.ResumeAutomation;
 using ExtendFile.Noctua.Application.Modules.Automation.Commands.UnarchiveAutomation;
+using ExtendFile.Noctua.Application.Modules.Portability.Commands.ResolvePendency;
+using ExtendFile.Noctua.Application.Modules.Portability.Requests;
 using ExtendFile.Noctua.Application.Modules.Automation.Commands.UpdateAutomation;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.DiffAutomationVersions;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.GetAutomation;
@@ -174,6 +176,24 @@ public class AutomationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Unarchive(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new UnarchiveAutomationCommand(id), cancellationToken)).ToActionResult(this);
+
+    // ---------- pendências da importação
+
+    /// <summary>
+    /// Resolve uma pendência deixada pela importação. De espaço de trabalho: informe <c>workspaceId</c> (cadastrado e do tipo
+    /// esperado); as etapas afetadas passam a usá-lo. De segredo: sem corpo; só confirma que ele existe no cofre.
+    /// Enquanto houver pendência, a ativação é recusada.
+    /// </summary>
+    [HttpPost("{id:guid}/pendencies/{pendencyId:guid}/resolve")]
+    [ProducesResponseType(typeof(AutomationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ResolvePendency(
+        Guid id, Guid pendencyId, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ResolvePendencyRequest? request,
+        CancellationToken cancellationToken)
+        => (await _mediator.Send(new ResolvePendencyCommand(id, pendencyId, request ?? new ResolvePendencyRequest()), cancellationToken)).ToActionResult(this);
 
     // ---------- versões
 

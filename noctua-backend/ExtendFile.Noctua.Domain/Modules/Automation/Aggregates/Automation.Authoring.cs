@@ -15,9 +15,10 @@ public partial class Automation
     /// Cria uma automação como Rascunho (RN-A01). Salva mesmo incompleta (sem gatilho, sem destino…): o que falta para
     /// ativar sai de <see cref="GetActivationProblems"/>. Só erros de forma e de grafo impedem salvar.
     /// </summary>
-    public static ErrorOr<Automation> Create(AutomationDocument document, AuthoringRules rules)
+    /// <param name="id">Identidade pré-definida (importação em pacote, em que um gatilho encadeado aponta para outra automação do mesmo arquivo).</param>
+    public static ErrorOr<Automation> Create(AutomationDocument document, AuthoringRules rules, Guid? id = null)
     {
-        var automation = new Automation { Id = Guid.NewGuid(), CreatedAtUtc = rules.NowUtc };
+        var automation = new Automation { Id = id ?? Guid.NewGuid(), CreatedAtUtc = rules.NowUtc };
         var applied = automation.Apply(document, rules);
         return applied.IsError ? applied.Errors : automation;
     }
@@ -71,12 +72,11 @@ public partial class Automation
         MaxRunsPerDay = settings.MaxRunsPerDay;
         MaxCostPerMonth = settings.MaxCostPerMonth;
         CreateTaskWhenNoAction = settings.CreateTaskWhenNoAction;
-        _ = renamedKeys;
-
         ReplaceTags(tags);
         ReplaceEntryColumns(settings.EntryColumns);
         ReplaceSteps(steps);
         ReplaceTriggers(triggers);
+        PrunePendencies(renamedKeys);
 
         UpdatedAtUtc = rules.NowUtc;
         return Result.Success;
@@ -305,9 +305,11 @@ public partial class Automation
         if (files.Count > Defaults.MaxContextFiles || files.Any(f => f.Length > Defaults.ContextFileMaxLength))
             errors.Add(AutomationErrors.Invalid($"{path}.contextFiles", $"Use no máximo {Defaults.MaxContextFiles} arquivos de contexto, com caminhos de até {Defaults.ContextFileMaxLength} caracteres."));
 
+        // Sem espaço ainda (ex.: pendência de uma importação): só dá para barrar o que sai da raiz; a ativação exige o espaço.
         if (document.WorkspaceId is not { } workspaceId)
         {
-            errors.Add(AutomationErrors.Invalid($"{path}.contextFiles", "Arquivos de contexto precisam de um espaço de trabalho na etapa."));
+            if (files.Any(ContextFilePolicy.EscapesRelative))
+                errors.Add(AutomationErrors.Invalid($"{path}.contextFiles", "Os arquivos de contexto não podem sair do espaço de trabalho."));
             return files;
         }
 

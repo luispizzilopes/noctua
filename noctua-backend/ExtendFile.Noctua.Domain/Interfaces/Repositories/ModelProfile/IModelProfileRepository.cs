@@ -8,6 +8,9 @@ public interface IModelProfileRepository
     /// <summary>Rastreado, para alterar ou excluir.</summary>
     Task<ModelProfileAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreado, pelo nome (sem distinção de maiúsculas).</summary>
+    Task<ModelProfileAggregate?> GetByNameAsync(string name, CancellationToken cancellationToken = default);
+
     /// <summary>Sem distinção de maiúsculas. <paramref name="excludeId"/> ignora o próprio perfil numa edição.</summary>
     Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default);
 

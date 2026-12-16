@@ -165,6 +165,39 @@ public class AutomationPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task Pendencies_survive_a_round_trip_and_resolving_one_removes_only_its_row()
+    {
+        var (writer, writerUnit, _) = TestFactories.UnitOfWork(DatabasePath);
+        var automation = Create(Doc(steps: [Step("a", instruction: "Use {segredos.TOKEN}.", links: [Link("b")]), Step("b", type: ActionType.Code)]));
+        automation.SetPendencies(
+        [
+            new ExtendFile.Noctua.Domain.Modules.Automation.Entities.PendencySpec(PendencyKind.Workspace, "Kerdos",
+                ExtendFile.Noctua.Domain.Modules.Workspace.Enums.WorkspaceKind.Repository, ["b"]),
+            new ExtendFile.Noctua.Domain.Modules.Automation.Entities.PendencySpec(PendencyKind.Secret, "TOKEN", null, ["a"])
+        ], Now);
+        await writerUnit.AutomationRepository.AddAsync(automation);
+        await writerUnit.CommitAsync();
+        await writer.DisposeAsync();
+
+        var (context, unitOfWork, _) = TestFactories.UnitOfWork(DatabasePath);
+        var loaded = (await unitOfWork.AutomationRepository.GetByIdAsync(automation.Id))!;
+        Assert.Equal(["TOKEN", "Kerdos"], loaded.Pendencies.Select(p => p.Key).OrderByDescending(k => k).ToArray());
+        var workspace = loaded.Pendencies.Single(p => p.Kind == PendencyKind.Workspace);
+        Assert.Equal(["b"], workspace.StepKeys);
+        Assert.Equal(ExtendFile.Noctua.Domain.Modules.Workspace.Enums.WorkspaceKind.Repository, workspace.Expects);
+
+        loaded.ResolveWorkspacePendency(workspace.Id, RepoId, Rules().Workspaces[RepoId], Now);
+        await unitOfWork.CommitAsync();
+        await context.DisposeAsync();
+
+        var (reader, readerUnit, _) = TestFactories.UnitOfWork(DatabasePath);
+        var after = (await readerUnit.AutomationRepository.GetByIdAsync(automation.Id))!;
+        Assert.Equal("TOKEN", Assert.Single(after.Pendencies).Key);
+        Assert.Equal(RepoId, after.Steps.Single(s => s.Key == "b").WorkspaceId);
+        await reader.DisposeAsync();
+    }
+
+    [Fact]
     public async Task Concurrent_edits_collide_on_the_version()
     {
         var id = await SaveAsync(Doc());

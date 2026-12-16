@@ -8,6 +8,9 @@ public interface IBoardRepository
     /// <summary>Rastreado, com as colunas, para alterar ou excluir.</summary>
     Task<BoardAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreado, com as colunas, pelo nome (sem distinção de maiúsculas).</summary>
+    Task<BoardAggregate?> GetByNameAsync(string name, CancellationToken cancellationToken = default);
+
     /// <summary>Sem distinção de maiúsculas. <paramref name="excludeId"/> ignora o próprio quadro numa edição.</summary>
     Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default);
 

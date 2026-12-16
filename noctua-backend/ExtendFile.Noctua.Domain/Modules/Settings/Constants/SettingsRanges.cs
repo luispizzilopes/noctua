@@ -23,4 +23,6 @@ public static class SettingsRanges
     public const int ApprovalDeadlineHoursMax = 24 * 30;
 
     public const int RetentionDaysMin = 1;
+
+    public const int AuthorNameMaxLength = 100;
 }

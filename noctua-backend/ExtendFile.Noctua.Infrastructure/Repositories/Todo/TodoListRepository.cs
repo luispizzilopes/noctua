@@ -19,6 +19,9 @@ public class TodoListRepository : ITodoListRepository
     public Task<TodoListAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         => _context.Set<TodoListAggregate>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public Task<TodoListAggregate?> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+        => _context.Set<TodoListAggregate>().AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
+
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default)
         => _context.Set<TodoListAggregate>().AsNoTracking().AnyAsync(x => x.Id == id, cancellationToken);
 

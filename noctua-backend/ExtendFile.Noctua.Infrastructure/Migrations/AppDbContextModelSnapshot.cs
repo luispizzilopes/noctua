@@ -362,6 +362,10 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AuthorName")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("DefaultModelProfileId")
                         .HasColumnType("TEXT");
 
@@ -609,6 +613,42 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
 
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation", b =>
                 {
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.AutomationPendency", "Pendencies", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Expects")
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("StepKeys")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AutomationId");
+
+                            b1.ToTable("AutomationPendencies", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("AutomationId");
+                        });
+
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.AutomationTag", "Tags", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -839,6 +879,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Navigation("EntryColumns");
 
                     b.Navigation("Links");
+
+                    b.Navigation("Pendencies");
 
                     b.Navigation("Steps");
 

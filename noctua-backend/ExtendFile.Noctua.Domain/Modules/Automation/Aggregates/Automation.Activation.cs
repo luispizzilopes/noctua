@@ -73,6 +73,9 @@ public partial class Automation
             CheckPlaceholders(step, path, label, variableNames, stepKeys, ancestors, context, errors);
         }
 
+        foreach (var pendency in _pendencies)
+            errors.Add(AutomationErrors.ActivationProblem("pendencies", $"Pendência da importação não resolvida: {pendency.Describe()}."));
+
         if (_triggers.Count == 0)
             errors.Add(AutomationErrors.ActivationProblem("triggers", "A automação precisa de ao menos um gatilho."));
         foreach (var trigger in _triggers.OrderBy(t => t.Position))
@@ -90,6 +93,9 @@ public partial class Automation
 
         if (step.WorkspaceId is not { } workspaceId)
         {
+            if (step.ContextFiles.Count > 0)
+                errors.Add(AutomationErrors.ActivationProblem($"{path}.workspaceId", $"{label} tem arquivos de contexto e precisa de um espaço de trabalho."));
+
             if (profile.RequiresRepository)
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.workspaceId", $"{label} é do tipo Código em repositório e precisa de um espaço de trabalho que seja repositório."));
             return;

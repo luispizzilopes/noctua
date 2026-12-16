@@ -233,3 +233,43 @@ public class InstanceSettingsTests
         Assert.Equal("UTC", settings.TimeZoneId);
     }
 }
+
+public class InstanceSettingsAuthorNameTests
+{
+    private static InstanceSettings Settings() => InstanceSettings.CreateDefault();
+
+    [Fact]
+    public void Author_name_is_optional_and_trimmed()
+    {
+        var settings = Settings();
+
+        Assert.Null(settings.AuthorName);
+        settings.Update("UTC", Limits.Default, Retention.Default, QuietHours.Default, DailyDigest.Default, "  Luis  ");
+
+        Assert.Equal("Luis", settings.AuthorName);
+        Assert.Equal("Luis", settings.ToSnapshot().AuthorName);
+    }
+
+    [Fact]
+    public void Blank_author_name_clears_it_and_a_document_without_it_does_not_keep_the_old_one()
+    {
+        var settings = Settings();
+        settings.Update("UTC", Limits.Default, Retention.Default, QuietHours.Default, DailyDigest.Default, "Luis");
+
+        settings.Update("UTC", Limits.Default, Retention.Default, QuietHours.Default, DailyDigest.Default);
+
+        Assert.Null(settings.AuthorName);
+    }
+
+    [Fact]
+    public void Author_name_above_the_limit_is_refused_and_nothing_changes()
+    {
+        var settings = Settings();
+        settings.Update("UTC", Limits.Default, Retention.Default, QuietHours.Default, DailyDigest.Default, "Luis");
+
+        var result = settings.Update("UTC", Limits.Default, Retention.Default, QuietHours.Default, DailyDigest.Default, new string('a', 101));
+
+        Assert.True(result.IsError);
+        Assert.Equal("Luis", settings.AuthorName);
+    }
+}

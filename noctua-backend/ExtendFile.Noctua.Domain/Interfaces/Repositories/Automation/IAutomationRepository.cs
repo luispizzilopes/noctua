@@ -16,6 +16,9 @@ public interface IAutomationRepository
     /// <summary>Rastreada, com etapas, ligações, gatilhos, etiquetas e colunas de entrada; só as não excluídas.</summary>
     Task<AutomationAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreada, pelo nome (sem distinção de maiúsculas), só entre as não excluídas.</summary>
+    Task<AutomationAggregate?> GetByNameAsync(string name, CancellationToken cancellationToken = default);
+
     /// <summary>Sem distinção de maiúsculas, entre as não excluídas. <paramref name="excludeId"/> ignora a própria automação numa edição.</summary>
     Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default);
 

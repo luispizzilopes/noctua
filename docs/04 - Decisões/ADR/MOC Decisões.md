@@ -12,5 +12,6 @@ tags: [noctua, adr]
 - [[ADR-06 Execução avançada passo a passo pela fila]]
 - [[ADR-07 SignalR para tempo real]]
 - [[ADR-08 Monorepo com backend e frontend]]
+- [[ADR-09 Formato de exportação e importação]]
 
 Decisões de produto: [[Registro de decisões]].

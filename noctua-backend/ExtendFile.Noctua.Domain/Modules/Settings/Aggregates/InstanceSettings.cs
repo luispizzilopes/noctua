@@ -30,6 +30,9 @@ public class InstanceSettings : AggregateRoot<Guid>
     /// </summary>
     public Guid? DefaultModelProfileId { get; private set; }
 
+    /// <summary>Nome que vai como autor nos arquivos exportados (RN-A16). Opcional.</summary>
+    public string? AuthorName { get; private set; }
+
     private InstanceSettings() : base(SingletonId) { }
 
     public static InstanceSettings CreateDefault() => new();
@@ -55,16 +58,22 @@ public class InstanceSettings : AggregateRoot<Guid>
         Limits limits,
         Retention retention,
         QuietHours quietHours,
-        DailyDigest dailyDigest)
+        DailyDigest dailyDigest,
+        string? authorName = null)
     {
         if (!IsValidTimeZone(timeZoneId))
             return SettingsErrors.InvalidTimeZone;
+
+        var author = string.IsNullOrWhiteSpace(authorName) ? null : authorName.Trim();
+        if (author is { Length: > SettingsRanges.AuthorNameMaxLength })
+            return SettingsErrors.AuthorName;
 
         TimeZoneId = timeZoneId.Trim();
         Limits = limits;
         Retention = retention;
         QuietHours = quietHours;
         DailyDigest = dailyDigest;
+        AuthorName = author;
 
         AddEvent(new InstanceSettingsUpdated());
         return Result.Success;
@@ -91,5 +100,5 @@ public class InstanceSettings : AggregateRoot<Guid>
     }
 
     public InstanceSettingsSnapshot ToSnapshot()
-        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId);
+        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName);
 }

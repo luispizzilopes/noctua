@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Modules.Settings.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Settings.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,6 +16,7 @@ public class InstanceSettingsConfiguration : IEntityTypeConfiguration<InstanceSe
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.TimeZoneId).IsRequired().HasMaxLength(100);
         builder.Property(x => x.SetupCompletedAtUtc);
+        builder.Property(x => x.AuthorName).HasMaxLength(SettingsRanges.AuthorNameMaxLength);
         builder.Property(x => x.DefaultModelProfileId);
 
         // Value objects viram colunas da própria tabela. Complex properties (e não owned types)

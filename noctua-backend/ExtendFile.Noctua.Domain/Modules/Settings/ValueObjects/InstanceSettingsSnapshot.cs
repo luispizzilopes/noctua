@@ -9,4 +9,5 @@ public sealed record InstanceSettingsSnapshot(
     Retention Retention,
     QuietHours QuietHours,
     DailyDigest DailyDigest,
-    Guid? DefaultModelProfileId = null);
+    Guid? DefaultModelProfileId = null,
+    string? AuthorName = null);

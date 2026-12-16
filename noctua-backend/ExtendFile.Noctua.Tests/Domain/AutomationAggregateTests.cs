@@ -156,8 +156,15 @@ public class AutomationCreationTests
     }
 
     [Fact]
-    public void Context_files_need_a_workspace()
-        => Assert.Contains("steps[0].contextFiles", Codes(Doc(steps: [new StepDocument("a", "A", "x", ActionType.Free, ContextFiles: ["docs/a.md"])])));
+    public void Context_files_without_a_workspace_are_saved_and_the_activation_asks_for_the_workspace()
+    {
+        var document = Doc(steps: [new StepDocument("a", "Pesquisa", "x", ActionType.Free, ContextFiles: ["docs/a.md"])]);
+
+        var automation = Create(document);
+
+        Assert.Contains("steps[0].workspaceId", automation.GetActivationProblems(Activation()).Select(e => e.Code));
+        Assert.Contains("steps[0].contextFiles", Codes(Doc(steps: [new StepDocument("a", "A", "x", ActionType.Free, ContextFiles: ["../fora.md"])])));
+    }
 
     [Fact]
     public void Unrestricted_mode_needs_both_confirmations()

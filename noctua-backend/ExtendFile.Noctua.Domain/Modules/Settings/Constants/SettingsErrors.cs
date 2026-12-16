@@ -44,6 +44,10 @@ public static class SettingsErrors
         "Settings.Retention.NotificationDays",
         $"A retenção de notificações deve ser de pelo menos {SettingsRanges.RetentionDaysMin} dia.");
 
+    public static readonly Error AuthorName = Error.Validation(
+        "Settings.AuthorName",
+        $"O nome do autor deve ter no máximo {SettingsRanges.AuthorNameMaxLength} caracteres.");
+
     public static readonly Error QuietHoursEmptyWindow = Error.Validation(
         "Settings.QuietHours.Window",
         "O início e o fim do horário de silêncio devem ser diferentes.");

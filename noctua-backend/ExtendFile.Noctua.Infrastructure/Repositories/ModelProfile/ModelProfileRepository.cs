@@ -19,6 +19,9 @@ public class ModelProfileRepository : IModelProfileRepository
     public Task<ModelProfileAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         => _context.Set<ModelProfileAggregate>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public Task<ModelProfileAggregate?> GetByNameAsync(string name, CancellationToken cancellationToken = default)
+        => _context.Set<ModelProfileAggregate>().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
+
     public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
         => _context.Set<ModelProfileAggregate>().AsNoTracking()
             .AnyAsync(x => x.Name == name && (excludeId == null || x.Id != excludeId), cancellationToken);

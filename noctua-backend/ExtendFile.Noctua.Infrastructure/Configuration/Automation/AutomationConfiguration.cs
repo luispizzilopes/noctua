@@ -126,10 +126,23 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
             entry.HasIndex(e => e.ColumnId);
         });
 
+        builder.OwnsMany(x => x.Pendencies, pendency =>
+        {
+            pendency.ToTable("AutomationPendencies");
+            pendency.WithOwner().HasForeignKey("AutomationId");
+            pendency.HasKey(p => p.Id);
+            pendency.Property(p => p.Id).ValueGeneratedNever();
+            pendency.Property(p => p.Kind).IsRequired().HasConversion<string>().HasMaxLength(20);
+            pendency.Property(p => p.Key).IsRequired().HasMaxLength(Defaults.NameMaxLength);
+            pendency.Property(p => p.Expects).HasConversion<string>().HasMaxLength(20);
+            pendency.Property(p => p.StepKeys).IsRequired().HasJsonConversion();
+        });
+
         builder.Navigation(x => x.Steps).HasField("_steps").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.Links).HasField("_links").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.Triggers).HasField("_triggers").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.Tags).HasField("_tags").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.EntryColumns).HasField("_entryColumns").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(x => x.Pendencies).HasField("_pendencies").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

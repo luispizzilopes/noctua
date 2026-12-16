@@ -20,6 +20,9 @@ public class BoardRepository : IBoardRepository
     public Task<BoardAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         => _context.Set<BoardAggregate>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public Task<BoardAggregate?> GetByNameAsync(string name, CancellationToken cancellationToken = default)
+        => _context.Set<BoardAggregate>().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
+
     public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
         => _context.Set<BoardAggregate>().AsNoTracking()
             .AnyAsync(x => x.Name == name && (excludeId == null || x.Id != excludeId), cancellationToken);

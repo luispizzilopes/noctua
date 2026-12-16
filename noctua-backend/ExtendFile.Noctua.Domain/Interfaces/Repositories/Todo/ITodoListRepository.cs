@@ -8,6 +8,9 @@ public interface ITodoListRepository
     /// <summary>Rastreado, para excluir.</summary>
     Task<TodoListAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Somente leitura, pelo nome (sem distinção de maiúsculas).</summary>
+    Task<TodoListAggregate?> FindByNameAsync(string name, CancellationToken cancellationToken = default);
+
     /// <summary>Somente leitura, sem rastrear.</summary>
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default);
 

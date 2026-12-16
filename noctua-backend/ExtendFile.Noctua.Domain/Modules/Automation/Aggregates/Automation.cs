@@ -22,6 +22,7 @@ public partial class Automation : AggregateRoot<Guid>
     private readonly List<Trigger> _triggers = [];
     private readonly List<AutomationTag> _tags = [];
     private readonly List<EntryColumn> _entryColumns = [];
+    private readonly List<AutomationPendency> _pendencies = [];
 
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
@@ -60,6 +61,9 @@ public partial class Automation : AggregateRoot<Guid>
     public IReadOnlyList<AutomationTag> Tags => _tags;
     public IReadOnlyList<EntryColumn> EntryColumns => _entryColumns;
 
+    /// <summary>O que a importação deixou para quem importou resolver; bloqueia a ativação enquanto houver (RN-A14).</summary>
+    public IReadOnlyList<AutomationPendency> Pendencies => _pendencies;
+
     public DestinationRef? Destination
         => DestinationKind is { } kind && DestinationId is { } id ? new DestinationRef(kind, id) : null;
 
@@ -80,6 +84,13 @@ public partial class Automation : AggregateRoot<Guid>
 
     /// <summary>Restaura uma automação arquivada para Rascunho: precisa ser validada e ativada de novo.</summary>
     public ErrorOr<Success> Unarchive(DateTime nowUtc) => Transition(Status == AutomationStatus.Archived, AutomationStatus.Draft, nowUtc);
+
+    /// <summary>
+    /// Volta a Rascunho depois de uma importação que substituiu a definição: o conteúdo importado só roda depois de
+    /// revisado e ativado de novo (RN-A14). Exclui automações arquivadas, que precisam ser restauradas antes.
+    /// </summary>
+    public ErrorOr<Success> ReturnToDraft(DateTime nowUtc)
+        => Transition(Status != AutomationStatus.Archived && !IsDeleted, AutomationStatus.Draft, nowUtc);
 
     public void MarkDeleted(DateTime nowUtc)
     {

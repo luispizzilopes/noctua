@@ -284,3 +284,49 @@ public class SettingsApiTests
         Assert.Equal(ExpectedInitialTimeZone(), json.RootElement.GetProperty("timeZoneId").GetString());
     }
 }
+
+public class SettingsAuthorNameApiTests : IDisposable
+{
+    private const string SettingsUrl = "/api/v1/settings";
+
+    private readonly NoctuaWebApplicationFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    private static object WithAuthor(string? authorName)
+    {
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(SettingsApiTests.ValidSettings()));
+        var document = json.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value.Clone());
+        document["authorName"] = authorName;
+        return document;
+    }
+
+    [Fact]
+    public async Task Author_name_is_empty_by_default_saved_trimmed_and_cleared_when_omitted()
+    {
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+        using var initial = await (await client.GetAsync(SettingsUrl)).ReadJsonAsync();
+        Assert.Equal(JsonValueKind.Null, initial.RootElement.GetProperty("authorName").ValueKind);
+
+        var saved = await client.PutAsJsonAsync(SettingsUrl, WithAuthor("  Luis  "));
+        using var savedJson = await saved.ReadJsonAsync();
+        Assert.Equal("Luis", savedJson.RootElement.GetProperty("authorName").GetString());
+        using var reloaded = await (await client.GetAsync(SettingsUrl)).ReadJsonAsync();
+        Assert.Equal("Luis", reloaded.RootElement.GetProperty("authorName").GetString());
+
+        // Documento completo: sem o campo, o nome não é mantido.
+        await client.PutAsJsonAsync(SettingsUrl, SettingsApiTests.ValidSettings());
+        using var cleared = await (await client.GetAsync(SettingsUrl)).ReadJsonAsync();
+        Assert.Equal(JsonValueKind.Null, cleared.RootElement.GetProperty("authorName").ValueKind);
+    }
+
+    [Fact]
+    public async Task Author_name_above_the_limit_is_400()
+    {
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PutAsJsonAsync(SettingsUrl, WithAuthor(new string('a', 101)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+}

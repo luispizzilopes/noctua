@@ -8,7 +8,8 @@ public record SettingsResponse(
     LimitsResponse Limits,
     RetentionResponse Retention,
     QuietHoursResponse QuietHours,
-    DailyDigestResponse DailyDigest)
+    DailyDigestResponse DailyDigest,
+    string? AuthorName = null)
 {
     public static SettingsResponse From(InstanceSettingsSnapshot settings) => new(
         settings.TimeZoneId,
@@ -26,7 +27,8 @@ public record SettingsResponse(
             settings.DailyDigest.Enabled,
             settings.DailyDigest.Time,
             settings.DailyDigest.DestinationKind,
-            settings.DailyDigest.DestinationId));
+            settings.DailyDigest.DestinationId),
+        settings.AuthorName);
 }
 
 public record LimitsResponse(

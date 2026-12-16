@@ -3,12 +3,14 @@ using ExtendFile.Noctua.Domain.Modules.Settings.Enums;
 namespace ExtendFile.Noctua.Application.Modules.Settings.Requests.UpdateSettings;
 
 /// <summary>Documento completo de configurações: o que não for enviado não é mantido.</summary>
+/// <param name="AuthorName">Nome que vai como autor nos arquivos exportados; opcional.</param>
 public record UpdateSettingsRequest(
     string TimeZoneId,
     LimitsRequest Limits,
     RetentionRequest Retention,
     QuietHoursRequest QuietHours,
-    DailyDigestRequest DailyDigest);
+    DailyDigestRequest DailyDigest,
+    string? AuthorName = null);
 
 public record LimitsRequest(
     int MinIntervalMinutes,

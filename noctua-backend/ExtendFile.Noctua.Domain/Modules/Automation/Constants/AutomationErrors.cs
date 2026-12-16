@@ -19,6 +19,9 @@ public static class AutomationErrors
     public static readonly Error InvalidTransition = Error.Conflict(
         "Automation.InvalidTransition", "Essa mudança de estado não é permitida no estado atual da automação.");
 
+    public static readonly Error PendencyNotFound = Error.NotFound(
+        "Automation.Pendency.NotFound", "Pendência não encontrada nessa automação.");
+
     public static readonly Error VersionNotFound = Error.NotFound(
         "Automation.Version.NotFound", "Versão da automação não encontrada.");
 

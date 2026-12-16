@@ -12,6 +12,10 @@ public class UpdateSettingsCommandValidator : AbstractValidator<UpdateSettingsCo
             .Must(InstanceSettings.IsValidTimeZone)
             .WithMessage(SettingsErrors.InvalidTimeZone.Description);
 
+        RuleFor(x => x.Request.AuthorName)
+            .MaximumLength(SettingsRanges.AuthorNameMaxLength)
+            .WithMessage(SettingsErrors.AuthorName.Description);
+
         RuleFor(x => x.Request.Limits)
             .NotNull().WithMessage("Os limites são obrigatórios.")
             .DependentRules(() =>

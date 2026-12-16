@@ -10,6 +10,7 @@ tags: [noctua, decisoes]
 | 2026-12-16 | Ramificações na cascata | Permitidas: uma condição pode levar a etapas diferentes, sem laços | RN-S14 a RN-S16 |
 | 2026-12-16 | Repetição por item | Incluída na versão inicial, um item de cada vez | RN-S17 a RN-S21 |
 | 2026-12-16 | Exportar e importar | Permitido para automações, perfis de modelo e estrutura de quadros, sem segredos | RN-A12 a RN-A16 |
+| 2026-12-16 | Formato de exportação | Arquivo `.noctua.json` versionado (`formatVersion: 1`), referências por nome, espaços e segredos como pendências, importação em duas fases com hash | [[ADR-09 Formato de exportação e importação]] |
 | 2026-12-16 | Rejeição de aprovação | Usuário escolhe entre encerrar e pedir para refazer com comentário | RN-S22 a RN-S25 |
 | 2026-12-16 | Limites padrão | Mantidos: 5 min, 2 simultâneas, 3 tentativas, 5 falhas para suspender | [[Limites e concorrência]] |
 | 2026-12-16 | Nome do sistema | **Noctua** | [[Visão geral e princípios]] |
@@ -22,5 +23,5 @@ tags: [noctua, decisoes]
 - [x] Definir stack e arquitetura — ver [[MOC Arquitetura]]
 - [ ] Criar o esqueleto do monorepo conforme [[Monorepo]]
 - [ ] Confirmar a versão do .NET (LTS atual) e do React antes do esqueleto
-- [ ] Definir formato do arquivo de exportação (RN-A16)
+- [x] Definir formato do arquivo de exportação (RN-A16) — ver [[ADR-09 Formato de exportação e importação]]
 - [ ] Revisar termos de uso do Claude Code antes de publicar o repositório

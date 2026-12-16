@@ -43,7 +43,7 @@ public class UpdateSettingsUseCase : IUseCase
             return errors;
 
         var settings = await _unitOfWork.InstanceSettingsRepository.GetAsync(cancellationToken);
-        var updated = settings.Update(request.TimeZoneId, limits.Value, retention.Value, quietHours.Value, dailyDigest.Value);
+        var updated = settings.Update(request.TimeZoneId, limits.Value, retention.Value, quietHours.Value, dailyDigest.Value, request.AuthorName);
         if (updated.IsError)
             return updated.Errors;
 

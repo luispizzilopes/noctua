@@ -23,6 +23,9 @@ public class AutomationRepository : IAutomationRepository
     public Task<AutomationAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         => _context.Set<AutomationAggregate>().FirstOrDefaultAsync(x => x.Id == id && x.DeletedAtUtc == null, cancellationToken);
 
+    public Task<AutomationAggregate?> GetByNameAsync(string name, CancellationToken cancellationToken = default)
+        => _context.Set<AutomationAggregate>().FirstOrDefaultAsync(x => x.Name == name && x.DeletedAtUtc == null, cancellationToken);
+
     public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
         => _context.Set<AutomationAggregate>().AsNoTracking()
             .AnyAsync(x => x.Name == name && x.DeletedAtUtc == null && (excludeId == null || x.Id != excludeId), cancellationToken);

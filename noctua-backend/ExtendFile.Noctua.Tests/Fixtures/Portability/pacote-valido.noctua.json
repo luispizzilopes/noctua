@@ -1,0 +1,57 @@
+{
+  "formatVersion": 1,
+  "noctuaVersion": "0.1.0",
+  "author": "Ana",
+  "exportedAt": "2026-12-16T15:00:00Z",
+  "automations": [
+    {
+      "name": "Novas features do Kerdos",
+      "definition": {
+        "description": "Pesquisa ideias e abre um PR com a melhor",
+        "tags": ["kerdos"],
+        "variables": [{ "name": "app", "defaultValue": "Kerdos", "description": "Nome do app" }],
+        "modelProfile": "Pesquisador",
+        "destination": { "kind": "Board", "name": "Kerdos" },
+        "settings": { "entryColumns": [{ "state": "Failed", "column": "Problemas" }, { "state": "Succeeded", "column": "Coluna que não existe" }] },
+        "steps": [
+          {
+            "key": "pesquisa", "name": "Pesquisa", "instruction": "Pesquise melhorias para {app}.", "actionType": "WebResearch",
+            "permissions": { "writeFiles": false, "deleteFiles": false, "webAccess": true, "allowedSites": ["github.com", "news.ycombinator.com"], "allowedCommands": [], "allowedMcpServers": [], "pushCode": false },
+            "returnFields": [{ "name": "features", "type": "TextList" }, { "name": "relevancia", "type": "Number", "min": 0, "max": 10 }],
+            "links": [{ "to": "implementar", "condition": { "kind": "Field", "field": "relevancia", "operator": "GreaterThanOrEqual", "value": "7" }, "requiresApproval": true }]
+          },
+          {
+            "key": "implementar", "name": "Implementar", "instruction": "Implemente com {segredos.GITHUB_TOKEN}. Os dados estão em /Users/ana/projetos/kerdos/docs.", "actionType": "Code",
+            "workspace": "Kerdos", "modelProfile": "Pesquisador", "contextFiles": ["docs/visao.md"],
+            "permissions": { "writeFiles": true, "deleteFiles": false, "webAccess": false, "allowedSites": [], "allowedCommands": ["git", "gh", "dotnet test"], "allowedMcpServers": [], "pushCode": true }
+          }
+        ],
+        "triggers": [{ "schedule": { "type": "Manual" } }, { "schedule": { "type": "FixedTimes", "times": ["08:00"] } }]
+      },
+      "pendencies": [
+        { "kind": "Workspace", "key": "Kerdos", "expects": "Repository", "steps": ["implementar"] },
+        { "kind": "Secret", "key": "GITHUB_TOKEN", "steps": ["implementar"] }
+      ]
+    },
+    {
+      "name": "Atualizar planilha",
+      "definition": {
+        "variables": [{ "name": "planilha", "defaultValue": "Cotações" }],
+        "steps": [
+          {
+            "key": "atualizar", "name": "Atualizar tudo", "instruction": "Atualize a planilha {planilha}.", "actionType": "Free",
+            "unrestricted": true,
+            "permissions": { "writeFiles": true, "deleteFiles": true, "webAccess": false, "allowedSites": [], "allowedCommands": [], "allowedMcpServers": ["Google Sheets"], "pushCode": false }
+          }
+        ],
+        "triggers": [{ "schedule": { "type": "Chained", "sourceAutomationId": null }, "sourceAutomation": "Novas features do Kerdos" }]
+      }
+    }
+  ],
+  "modelProfiles": [
+    { "name": "Pesquisador", "model": "sonnet", "provider": "anthropic", "effort": "Medium", "maxTurns": 40, "fallbackModel": "haiku" }
+  ],
+  "boards": [
+    { "name": "Kerdos", "columns": ["A fazer", "Para revisar", "Problemas", "Concluído"] }
+  ]
+}

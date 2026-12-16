@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "automations": [
+    {
+      "name": "Inválida",
+      "definition": {
+        "steps": [
+          { "key": "a", "name": "A", "instruction": "x", "actionType": "Free", "contextFiles": ["/etc/passwd"], "links": [{ "to": "b" }] },
+          { "key": "b", "name": "B", "instruction": "y", "actionType": "Free", "maxRetries": 99 }
+        ],
+        "triggers": [
+          { "schedule": { "type": "Cron", "cronExpression": "99 * * * *" } },
+          { "schedule": { "type": "Interval", "everyMinutes": 1 } }
+        ]
+      }
+    },
+    { "name": "inválida", "definition": { "steps": [] } }
+  ],
+  "modelProfiles": [{ "name": "Ruim", "model": "--dangerously-skip-permissions" }],
+  "boards": [{ "name": "Sem colunas válidas", "columns": ["A", "a"] }]
+}

@@ -80,6 +80,8 @@ public class Step
         Unrestricted = spec.Unrestricted;
     }
 
+    internal void AssignWorkspace(Guid workspaceId) => WorkspaceId = workspaceId;
+
     internal void Rekey(string key, string instruction, RepeatSettings? repeat)
     {
         Key = key;
