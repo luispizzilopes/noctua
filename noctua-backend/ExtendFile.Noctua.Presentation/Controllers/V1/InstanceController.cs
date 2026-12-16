@@ -1,9 +1,11 @@
 using Asp.Versioning;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.RotateAccessToken;
+using ExtendFile.Noctua.Application.Modules.Instance.Commands.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.SetupInstance;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceHealth;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceStatus;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetPublicInstanceStatus;
+using ExtendFile.Noctua.Application.Modules.Instance.Requests.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Responses;
 using ExtendFile.Noctua.Presentation.Extensions;
 using ExtendFile.Noctua.Presentation.Filters;
@@ -42,7 +44,7 @@ public class InstanceController : ControllerBase
         return result.ToActionResult(this);
     }
 
-    /// <summary>Versão, pasta de dados e fuso da instância</summary>
+    /// <summary>Versão, pasta de dados, fuso da instância e o estado do Claude Code (instalado, acesso, pronto)</summary>
     [HttpGet("status")]
     [ProducesResponseType(typeof(InstanceStatusResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -75,6 +77,21 @@ public class InstanceController : ControllerBase
     public async Task<IActionResult> RotateToken(CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new RotateAccessTokenCommand(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>
+    /// Testa um modelo com uma chamada mínima ao Claude Code (consome um pouco do uso da conta; só roda sob
+    /// demanda). Modelo recusado volta como <c>accepted: false</c> com a mensagem do próprio Claude Code.
+    /// </summary>
+    [HttpPost("claude/test-model")]
+    [ProducesResponseType(typeof(ClaudeModelTestResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> TestClaudeModel([FromBody] TestClaudeModelRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new TestClaudeModelCommand(request), cancellationToken);
         return result.ToActionResult(this);
     }
 }

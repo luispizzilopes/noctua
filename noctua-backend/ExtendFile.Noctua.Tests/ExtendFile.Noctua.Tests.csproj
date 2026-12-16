@@ -15,6 +15,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Fixtures de stream-json e do CLI falso: copiadas para a pasta de saída dos testes. -->
+    <None Update="Fixtures\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ExtendFile.Noctua.Application\ExtendFile.Noctua.Application.csproj" />
     <ProjectReference Include="..\ExtendFile.Noctua.Infrastructure\ExtendFile.Noctua.Infrastructure.csproj" />
     <ProjectReference Include="..\ExtendFile.Noctua.BackgroundJobs\ExtendFile.Noctua.BackgroundJobs.csproj" />

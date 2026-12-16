@@ -75,6 +75,14 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(testAssembly);
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(testAssembly));
             services.AddValidatorsFromAssembly(testAssembly);
+
+            // Por padrão não existe `claude` nos testes: nenhum teste de integração pode chamar o CLI real
+            // (nem os comandos locais). Quem precisa de um CLI usa o FakeClaude em ConfigureServices.
+            services.AddSingleton(new ExtendFile.Noctua.Infrastructure.Services.ClaudeCode.ClaudeCodeSettings
+            {
+                BinaryPath = Path.Combine(Home.Path, "claude-que-nao-existe"),
+                GetEnvironmentVariable = _ => null
+            });
             ConfigureServices?.Invoke(services);
         });
     }

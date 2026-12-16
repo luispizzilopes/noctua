@@ -430,7 +430,9 @@ public class InstanceAccessTests
         using var factory = new NoctuaWebApplicationFactory();
         var token = await factory.GetTokenAsync();
         using var client = await factory.CreateAuthenticatedClientAsync(token);
-        var forbidden = new[] { token, "nct_", "ANTHROPIC", "api_key", "apikey", "password", "senha" };
+        // O que é credencial: o token, o prefixo de chave de API, a atribuição da variável com valor e senhas. O nome da empresa
+        // ("Anthropic") e o nome da variável aparecem legitimamente nas orientações de instalação do Claude Code.
+        var forbidden = new[] { token, "nct_", "sk-ant", "ANTHROPIC_API_KEY=", "api_key", "apikey", "password", "senha" };
 
         foreach (var url in new[] { ProtectedUrl, "/api/v1/instance/status", "/api/v1/instance/status/public", "/api/v1/instance/health" })
         {

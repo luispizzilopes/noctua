@@ -3,6 +3,7 @@ using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Services;
+using ExtendFile.Noctua.Infrastructure.Services.ClaudeCode;
 using ExtendFile.Noctua.Infrastructure.Services.Clock;
 using ExtendFile.Noctua.Infrastructure.Services.Git;
 using ExtendFile.Noctua.Infrastructure.Services.Paths;
@@ -52,6 +53,22 @@ public static class InfrastructureDependencyInjection
 
         services.AddWorkspaceServices(configuration);
         services.AddSecretServices();
+        services.AddClaudeCodeServices(configuration);
+    }
+
+    private static void AddClaudeCodeServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(_ =>
+        {
+            var settings = new ClaudeCodeSettings();
+            configuration.GetSection(ClaudeCodeSettings.SectionName).Bind(settings);
+            return settings;
+        });
+
+        // O probe guarda o status em cache entre requisições; o runner é por escopo porque lê o fuso da instância.
+        services.AddSingleton<ClaudeEnvironmentProbe>();
+        services.AddScoped<IInstanceTimeZoneProvider, InstanceTimeZoneProvider>();
+        services.AddScoped<IClaudeCodeRunner, ClaudeCodeCliRunner>();
     }
 
     private static void AddWorkspaceServices(this IServiceCollection services, IConfiguration configuration)

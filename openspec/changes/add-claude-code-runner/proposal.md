@@ -10,7 +10,7 @@ O Noctua orquestra e o Claude Code executa (princípio 3). Toda etapa depende de
 - `ClaudeErrorClassifier` separando falhas temporárias (limite de uso com horário de liberação, rede, modelo indisponível) de falhas de configuração (RN-E06, RN-L04).
 - Encerramento da árvore inteira de processos em timeout ou cancelamento (RN-E04, RN-E05).
 - `ClaudeEnvironmentProbe`: binário encontrado, versão, forma de acesso (conta do Claude Code ou chave de API, só pela presença de `ANTHROPIC_API_KEY`) e se está funcionando (RN-M07), exposto no status da instância.
-- Teste de modelo sob demanda e sugestões de modelos aceitos pelo CLI (RN-M03).
+- Teste de modelo sob demanda (`TestModelAsync`) e apelidos de modelo lidos da ajuda do CLI instalado (RN-M03).
 - CLI falso com fixtures de stream-json para todos os testes.
 
 ## Capabilities

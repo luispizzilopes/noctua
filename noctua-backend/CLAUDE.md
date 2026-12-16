@@ -55,12 +55,13 @@ CrossCutting (IoC) → Application, Infrastructure, BackgroundJobs
 - **Espaços de trabalho (RN-P01/P02):** só entram pastas absolutas, existentes e fora de `SensitivePathPolicy` (pasta pessoal, raiz, ancestrais da pasta pessoal, credenciais, sistema, pasta de dados). A checagem roda no caminho digitado e no canônico (links resolvidos por componente, `IPathResolver`); o caminho guardado é o canônico e é único.
 - **Segredos (RN-P10):** o texto puro só existe dentro de `ISecretProtector`/`ISecretResolver`; nenhuma resposta da API devolve valor, nem cifrado. Tudo que vai para log, resultado, tarefa ou notificação passa por `ISecretMaskerFactory.CreateAsync()` → `Mask(...)`. Referências `{segredos.NOME}` resolvem com `ISecretResolver` a cada execução, sem cache. As chaves ficam em `keys/` (700), fora do banco.
 - Configurações globais (fuso, limites, retenções, silêncio, resumo diário): outros módulos leem `IUnitOfWork.InstanceSettingsRepository.GetSnapshotAsync()` (cache imutável); só `UpdateSettings` usa `GetAsync()` para alterar.
-- Integração com o Claude só por `IClaudeCodeRunner`; nunca `--dangerously-skip-permissions` fora do modo "sem restrições".
+- **Claude Code (ADR-05):** só por `IClaudeCodeRunner` (adaptador do `claude` CLI). A instrução vai **sempre por stdin** (carrega segredos resolvidos; argumento aparece em `ps`) e o stdin é sempre fechado. Nada de automação vira opção do CLI (valida-se modelo, ferramentas e integrações no `ClaudeCommandBuilder`). Nunca `--dangerously-skip-permissions` fora do modo "sem restrições". Falhas (tempo esgotado, cancelamento, erro do CLI) chegam como `ClaudeError` no fim do stream, não como exceção; classificam-se por campos estruturados (`is_error`, `api_error_status`, `error` do assistente) antes do texto, porque o CLI devolve `subtype: "success"` até em erro. O status do ambiente nunca expõe chave, e-mail nem organização (só o booleano `loggedIn` é lido de `claude auth status`).
 - Mensagens de erro e validação em português.
 
 ## Testes
 
 - SQLite real em arquivo temporário (`TempDirectory`, `TestDbContext`, `NoctuaWebApplicationFactory`). Nunca mockar o banco.
+- **Nunca o `claude` real em teste**: `FakeClaude.Create(temp, options)` gera um script que reproduz fixtures de `Tests/Fixtures/ClaudeCode` e registra argumentos, stdin, pasta e ambiente; a fábrica de integração usa um binário inexistente por padrão. Teste que mata processo confere pids (`sleep 300` restantes = 0) e deve limpar no `finally`.
 - Git real em pasta temporária (`GitTestHelper`), nunca mockado; chaves reais do Data Protection em pasta temporária; troca de serviços por teste com `new NoctuaWebApplicationFactory { ConfigureServices = ... }` (ex.: verificadores de uso falsos).
 - `FakeClock` para tempo. Nunca chamar o Claude real (CLI falso com fixtures de stream-json).
 - Endpoints usados só nos testes ficam em `Tests/Support/TestEndpoints.cs`.

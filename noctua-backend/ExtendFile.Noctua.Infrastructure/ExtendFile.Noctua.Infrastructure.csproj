@@ -11,4 +11,7 @@
     <PackageReference Include="Microsoft.AspNetCore.DataProtection" />
     <PackageReference Include="Serilog" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ExtendFile.Noctua.Tests" />
+  </ItemGroup>
 </Project>
