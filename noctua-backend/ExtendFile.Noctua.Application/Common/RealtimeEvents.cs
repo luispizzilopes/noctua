@@ -7,4 +7,6 @@ public static class RealtimeEvents
     public const string TodoItemChanged = "TodoItemChanged";
     public const string RunStateChanged = "RunStateChanged";
     public const string QueueStatusChanged = "QueueStatusChanged";
+    public const string RunLogAppended = "RunLogAppended";
+    public const string UsageLimitReached = "UsageLimitReached";
 }

@@ -46,4 +46,19 @@ public static class GitTestHelper
 
         return directory;
     }
+
+    /// <summary>Repositório com um remoto <c>origin</c> (repositório bare local) e a branch base já enviada.</summary>
+    public static (string Repository, string Remote) InitRepositoryWithRemote(string directory, string remoteDirectory, string branch = "main")
+    {
+        Directory.CreateDirectory(remoteDirectory);
+        Run(remoteDirectory, "init", "--bare", "-b", branch);
+
+        InitRepository(directory, branch);
+        File.WriteAllText(Path.Combine(directory, "README.md"), "kerdos\n");
+        Run(directory, "add", "-A");
+        Run(directory, "commit", "-m", "readme");
+        Run(directory, "remote", "add", "origin", remoteDirectory);
+        Run(directory, "push", "-u", "origin", branch);
+        return (directory, remoteDirectory);
+    }
 }

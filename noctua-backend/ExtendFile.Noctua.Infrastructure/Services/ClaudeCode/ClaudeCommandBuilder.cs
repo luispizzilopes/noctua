@@ -21,6 +21,9 @@ public static partial class ClaudeCommandBuilder
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,99}\z")]
     private static partial Regex McpServerPattern();
 
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_\-]{0,99}\z")]
+    private static partial Regex SessionPattern();
+
     public static bool IsValidModel(string? model) => ClaudeModelName.IsValid(model);
 
     public static ErrorOr<ClaudeCommand> Build(ClaudeInvocation invocation)
@@ -39,6 +42,8 @@ public static partial class ClaudeCommandBuilder
             errors.Add(Invalid("Effort", "O nível de esforço é inválido."));
         if (invocation.MaxTurns is { } turns and (< 1 or > MaxTurnsLimit))
             errors.Add(Invalid("MaxTurns", $"O limite de turnos deve estar entre 1 e {MaxTurnsLimit}."));
+        if (invocation.ResumeSessionId is not null && !SessionPattern().IsMatch(invocation.ResumeSessionId))
+            errors.Add(Invalid("ResumeSessionId", "O identificador da sessão é inválido."));
         if (!Enum.IsDefined(invocation.PermissionMode))
             errors.Add(Invalid("PermissionMode", "O modo de permissão é inválido."));
 
@@ -59,6 +64,8 @@ public static partial class ClaudeCommandBuilder
 
         var args = new List<string> { "-p", "--output-format", "stream-json", "--verbose" };
 
+        if (invocation.ResumeSessionId is not null)
+            args.AddRange(["--resume", invocation.ResumeSessionId]);
         if (invocation.Model is not null)
             args.AddRange(["--model", invocation.Model]);
         if (invocation.Effort is { } level)

@@ -16,6 +16,7 @@ public sealed class NoctuaPaths : IInstanceEnvironment
     public string Logs => Path.Combine(Root, "logs");
     public string Tmp => Path.Combine(Root, "tmp");
     public string Worktrees => Path.Combine(Root, "worktrees");
+    public string Artifacts => Path.Combine(Root, "artifacts");
     public string Keys => Path.Combine(Root, "keys");
 
     public NoctuaPaths(string root)
@@ -49,6 +50,7 @@ public sealed class NoctuaPaths : IInstanceEnvironment
         Directory.CreateDirectory(Logs);
         Directory.CreateDirectory(Tmp);
         Directory.CreateDirectory(Worktrees);
+        Directory.CreateDirectory(Artifacts);
         Directory.CreateDirectory(Keys);
 
         // As chaves decifram os segredos do banco: só o dono da conta pode entrar nesta pasta.

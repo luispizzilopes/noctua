@@ -60,6 +60,9 @@ public class Run : AggregateRoot<Guid>
 
     public bool IsFinal => State.IsFinal();
 
+    /// <summary>Alguma etapa rodou em modo "sem restrições": a execução e o resultado carregam o selo de alerta (RN-P04).</summary>
+    public bool WasUnrestricted => _stepRuns.Any(s => s.Details is { Unrestricted: true });
+
     private Run() { }
 
     private Run(Guid id) : base(id) { }
@@ -134,7 +137,8 @@ public class Run : AggregateRoot<Guid>
     }
 
     /// <summary>Registra o resultado de uma passagem por uma etapa. A execução continua Em andamento até o próximo passo ser decidido.</summary>
-    public ErrorOr<Success> CompleteStep(Guid stepRunId, StepRunState state, StepOutput? output, StepFailure? failure, DateTime nowUtc)
+    public ErrorOr<Success> CompleteStep(
+        Guid stepRunId, StepRunState state, StepOutput? output, StepFailure? failure, DateTime nowUtc, StepRunDetails? details = null)
     {
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "concluir uma etapa de");
@@ -143,8 +147,16 @@ public class Run : AggregateRoot<Guid>
         if (stepRun is null || !stepRun.IsOpen || state is StepRunState.Running or StepRunState.Reused)
             return RunErrors.InvalidTransition(State, "concluir uma etapa inexistente ou já encerrada de");
 
-        stepRun.Finish(state, output, failure, nowUtc);
+        stepRun.Finish(state, output, failure, nowUtc, details);
         AddEvent(new StepCompleted(Id, AutomationId, stepRun.StepKey, state));
+
+        foreach (var blocked in details?.BlockedActions ?? [])
+            AddEvent(new ActionBlocked(Id, AutomationId, stepRun.StepKey, blocked.Tool, blocked.Target));
+        if (details is { SwitchedFromModel: { } from, EffectiveModel: { } to })
+            AddEvent(new ModelSwitched(Id, AutomationId, stepRun.StepKey, from, to));
+        if (failure is { Kind: FailureKind.UsageLimit })
+            AddEvent(new UsageLimitReached(Id, AutomationId, failure.RetryAfterUtc));
+
         return Result.Success;
     }
 
@@ -188,13 +200,13 @@ public class Run : AggregateRoot<Guid>
     }
 
     /// <summary>Cancela uma execução não final; a etapa em curso fica Cancelada e nada do que foi feito é desfeito (RN-E04).</summary>
-    public ErrorOr<Success> Cancel(string? reason, DateTime nowUtc)
+    public ErrorOr<Success> Cancel(string? reason, DateTime nowUtc, StepRunDetails? openStepDetails = null)
     {
         if (IsFinal)
             return RunErrors.InvalidTransition(State, "cancelar");
 
         foreach (var open in _stepRuns.Where(s => s.IsOpen))
-            open.Finish(StepRunState.Cancelled, null, null, nowUtc);
+            open.Finish(StepRunState.Cancelled, null, null, nowUtc, openStepDetails);
 
         Conclude(RunState.Cancelled, reason ?? CancellationReason, nowUtc);
         return Result.Success;

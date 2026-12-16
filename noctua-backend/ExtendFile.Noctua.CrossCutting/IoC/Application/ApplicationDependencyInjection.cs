@@ -1,6 +1,9 @@
 using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
+using ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
+using ExtendFile.Noctua.Application.Modules.Execution.Pipeline.Steps;
 using ExtendFile.Noctua.Application.Modules.Execution.Services;
+using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using ExtendFile.Noctua.Application.Modules.Portability.Services;
 using ExtendFile.Noctua.Application.Modules.Workspace.Services;
 using FluentValidation;
@@ -34,10 +37,25 @@ public static class ApplicationDependencyInjection
         services.AddScoped<WorkspacePathInspector>();
         services.AddScoped<AutomationContextFactory>();
         services.AddScoped<RunDefinitionLoader>();
+        services.AddStepExecutionPipeline();
         services.AddScoped<RunAdmissionService>();
         services.AddScoped<RunCancellationService>();
         services.AddScoped<QueueStatusProvider>();
         services.AddScoped<PortabilityExporter>();
         services.AddScoped<PortabilityImporter>();
+    }
+
+    /// <summary>A ordem de registro é a ordem dos passos de uma etapa.</summary>
+    private static void AddStepExecutionPipeline(this IServiceCollection services)
+    {
+        services.AddScoped<ClaudeStepRunner>();
+        services.AddScoped<IStepPipelineStep, ResolveModelProfileStep>();
+        services.AddScoped<IStepPipelineStep, PrepareWorkspaceStep>();
+        services.AddScoped<IStepPipelineStep, RenderInstructionStep>();
+        services.AddScoped<IStepPipelineStep, ResolvePermissionsStep>();
+        services.AddScoped<IStepPipelineStep, InvokeClaudeStep>();
+        services.AddScoped<IStepPipelineStep, ValidateOutputStep>();
+        services.AddScoped<IStepPipelineStep, CollectArtifactsStep>();
+        services.AddScoped<IStepExecutor, StepExecutionPipeline>();
     }
 }

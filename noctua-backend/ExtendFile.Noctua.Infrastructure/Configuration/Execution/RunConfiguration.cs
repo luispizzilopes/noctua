@@ -64,6 +64,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             step.Property(s => s.FinishedAtUtc);
             step.Property(s => s.Output).HasJsonConversion();
             step.Property(s => s.Failure).HasJsonConversion();
+            step.Property(s => s.Details).HasJsonConversion();
             step.HasIndex("RunId", nameof(ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun.StepKey));
         });
     }

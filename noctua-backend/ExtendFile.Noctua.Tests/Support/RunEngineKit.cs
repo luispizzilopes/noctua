@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Application.Modules.Execution.Commands.AdvanceRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Responses;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
+using ExtendFile.Noctua.Domain.Modules.Claude.ValueObjects;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
@@ -30,9 +31,30 @@ public sealed class RunEngineKit : IDisposable
     public string Token { get; private set; } = string.Empty;
 
 
-    private RunEngineKit(bool worker, bool recovery, bool scheduler, TempDirectory? home)
+    /// <summary>Com o pipeline de etapas de verdade no lugar do executor falso.</summary>
+    public sealed record PipelineOptions
     {
-        var fake = FakeClaude.IsSupported ? FakeClaude.Create(_temp) : null;
+        /// <summary>Como o CLI falso se comporta (fixtures, hook...). O padrão devolve a fixture de sucesso.</summary>
+        public FakeClaudeOptions? Claude { get; init; }
+
+        /// <summary>Troca o CLI falso por um runner roteirizado.</summary>
+        public ScriptedClaudeRunner? Runner { get; init; }
+
+        public bool GhFails { get; init; }
+    }
+
+    private readonly PipelineOptions? _pipeline;
+
+    public FakeClaude? Claude { get; }
+    public FakeGh? Gh { get; }
+    public TempDirectory Temp => _temp;
+
+    private RunEngineKit(bool worker, bool recovery, bool scheduler, TempDirectory? home, PipelineOptions? pipeline = null)
+    {
+        _pipeline = pipeline;
+        var fake = FakeClaude.IsSupported ? FakeClaude.Create(_temp, pipeline?.Claude) : null;
+        Claude = fake;
+        Gh = pipeline is null || !FakeClaude.IsSupported ? null : FakeGh.Create(_temp, pipeline.GhFails);
 
         Factory = home is null
             ? Build(worker, recovery, scheduler, fake)
@@ -60,8 +82,25 @@ public sealed class RunEngineKit : IDisposable
 
         services.RemoveAll<IClock>();
         services.AddSingleton<IClock>(Clock);
-        services.RemoveAll<IStepExecutor>();
-        services.AddSingleton<IStepExecutor>(Executor);
+        if (_pipeline is null)
+        {
+            services.RemoveAll<IStepExecutor>();
+            services.AddSingleton<IStepExecutor>(Executor);
+        }
+        else
+        {
+            if (_pipeline.Runner is { } runner)
+            {
+                services.RemoveAll<IClaudeCodeRunner>();
+                services.AddSingleton<IClaudeCodeRunner>(runner);
+            }
+
+            if (Gh is not null)
+            {
+                services.RemoveAll<IPullRequestService>();
+                services.AddSingleton<IPullRequestService>(new ExtendFile.Noctua.Infrastructure.Services.Git.GhCliService(Gh.ScriptPath));
+            }
+        }
         services.RemoveAll<INextStepResolver>();
         services.AddSingleton<INextStepResolver>(Resolver);
     }
@@ -69,6 +108,15 @@ public sealed class RunEngineKit : IDisposable
     public static async Task<RunEngineKit> CreateAsync(bool worker = false, bool recovery = false, bool scheduler = false)
     {
         var kit = new RunEngineKit(worker, recovery, scheduler, null);
+        kit.Token = await kit.Factory.GetTokenAsync();
+        kit.Client = await kit.Factory.CreateAuthenticatedClientAsync(kit.Token);
+        return kit;
+    }
+
+    /// <summary>A aplicação com o pipeline real de etapas, o CLI falso (ou um runner roteirizado) e o <c>gh</c> falso.</summary>
+    public static async Task<RunEngineKit> CreatePipelineAsync(PipelineOptions? options = null)
+    {
+        var kit = new RunEngineKit(worker: false, recovery: false, scheduler: false, null, options ?? new PipelineOptions());
         kit.Token = await kit.Factory.GetTokenAsync();
         kit.Client = await kit.Factory.CreateAuthenticatedClientAsync(kit.Token);
         return kit;
@@ -168,7 +216,7 @@ public sealed class RunEngineKit : IDisposable
     /// <param name="triggers">Padrão: um gatilho manual. Vazio cria um Rascunho que só falta os gatilhos.</param>
     public async Task<Guid> CreateAutomationAsync(
         string? name = null, object[]? steps = null, object[]? triggers = null, object? settings = null, object[]? variables = null,
-        bool activate = true, string[]? tags = null)
+        bool activate = true, string[]? tags = null, Guid? modelProfileId = null)
     {
         var document = new Dictionary<string, object?>
         {
@@ -178,7 +226,8 @@ public sealed class RunEngineKit : IDisposable
             ["destination"] = new { kind = "Board", id = await CreateBoardAsync() },
             ["settings"] = settings,
             ["variables"] = variables,
-            ["tags"] = tags
+            ["tags"] = tags,
+            ["modelProfileId"] = modelProfileId
         };
 
         var created = await ReadAsync(await Client.PostAsJsonAsync("/api/v1/automations", document));

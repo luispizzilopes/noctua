@@ -102,11 +102,44 @@ public class RunAdvanceTests : IAsyncLifetime
         var runId = await RunNowAsync(id);
 
         var afterFirst = await _kit.AdvanceAsync(runId);
+        await WakeAfterAsync(runId, TimeSpan.FromMinutes(1));
         var afterRetry = await _kit.AdvanceAsync(runId);
 
-        Assert.Equal(RunState.Queued, afterFirst.State);
+        Assert.Equal(RunState.Waiting, afterFirst.State);
         Assert.Equal(RunState.Failed, afterRetry.State);
         Assert.Equal([1, 2], afterRetry.Steps.Select(s => s.Attempt));
+    }
+
+    [Fact]
+    public async Task Temporary_failures_wait_longer_each_time_up_to_thirty_minutes()
+    {
+        var id = await _kit.CreateAutomationAsync(steps: [Step("pesquisa", maxRetries: 10)]);
+        var temporary = StepOutcome.Failed(new StepFailure(FailureKind.Temporary, "rede"));
+        _kit.Executor.Script("pesquisa", Enumerable.Repeat(temporary, 8).ToArray());
+        var runId = await RunNowAsync(id);
+
+        var waits = new List<double>();
+        for (var attempt = 0; attempt < 7; attempt++)
+        {
+            var run = await _kit.AdvanceAsync(runId);
+            Assert.Equal(RunState.Waiting, run.State);
+            var wait = run.ResumeAtUtc!.Value - _kit.Clock.UtcNow;
+            waits.Add(wait.TotalMinutes);
+            await WakeAfterAsync(runId, wait);
+        }
+
+        Assert.Equal([1, 2, 4, 8, 16, 30, 30], waits);
+    }
+
+    private async Task WakeAfterAsync(Guid runId, TimeSpan wait)
+    {
+        Assert.Equal(RunState.Waiting, await _kit.StateOfAsync(runId));
+        _kit.Clock.Advance(wait - TimeSpan.FromSeconds(1));
+        Assert.Equal(0, (await _kit.SendAsync(new WakeWaitingRunsCommand())).Value);
+        _kit.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, (await _kit.SendAsync(new WakeWaitingRunsCommand())).Value);
+        Assert.Equal(runId, Assert.Single(_kit.Singleton<IRunQueue>().Snapshot()).RunId);
+        Assert.True(_kit.Singleton<IRunQueue>().TryTake(_ => true, out _));
     }
 
     [Fact]
@@ -117,6 +150,7 @@ public class RunAdvanceTests : IAsyncLifetime
         var runId = await RunNowAsync(id);
 
         await _kit.AdvanceAsync(runId);
+        await WakeAfterAsync(runId, TimeSpan.FromMinutes(1));
         await _kit.AdvanceAsync(runId);
         var run = await _kit.AdvanceAsync(runId);
 

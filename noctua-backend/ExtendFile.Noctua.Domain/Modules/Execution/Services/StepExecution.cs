@@ -16,7 +16,9 @@ public sealed record StepExecutionRequest(
     int Attempt,
     IReadOnlyDictionary<string, string> Variables,
     IReadOnlyDictionary<string, StepOutput> PreviousOutputs,
-    bool IsTest);
+    bool IsTest,
+    string? Item = null,
+    Guid StepRunId = default);
 
 public enum StepOutcomeKind
 {
@@ -27,11 +29,15 @@ public enum StepOutcomeKind
 }
 
 /// <param name="PartialChanges">O que a etapa já tinha alterado quando foi interrompida (arquivos, branch); vai para o resultado (RN-E04).</param>
+/// <param name="Details">Modelo usado, consumo, bloqueios e artefatos; gravados na passagem pela etapa.</param>
 public sealed record StepOutcome(
-    StepOutcomeKind Kind, StepOutput? Output = null, StepFailure? Failure = null, IReadOnlyList<string>? PartialChanges = null)
+    StepOutcomeKind Kind, StepOutput? Output = null, StepFailure? Failure = null, IReadOnlyList<string>? PartialChanges = null,
+    StepRunDetails? Details = null)
 {
-    public static StepOutcome Succeeded(StepOutput output) => new(StepOutcomeKind.Succeeded, output);
-    public static StepOutcome NothingFound(StepOutput output) => new(StepOutcomeKind.NothingFound, output);
-    public static StepOutcome Failed(StepFailure failure) => new(StepOutcomeKind.Failed, Failure: failure);
-    public static StepOutcome Cancelled(IReadOnlyList<string>? partialChanges = null) => new(StepOutcomeKind.Cancelled, PartialChanges: partialChanges);
+    public static StepOutcome Succeeded(StepOutput output, StepRunDetails? details = null) => new(StepOutcomeKind.Succeeded, output, Details: details);
+    public static StepOutcome NothingFound(StepOutput output, StepRunDetails? details = null) => new(StepOutcomeKind.NothingFound, output, Details: details);
+    public static StepOutcome Failed(StepFailure failure, StepRunDetails? details = null, IReadOnlyList<string>? partialChanges = null)
+        => new(StepOutcomeKind.Failed, Failure: failure, PartialChanges: partialChanges, Details: details);
+    public static StepOutcome Cancelled(IReadOnlyList<string>? partialChanges = null, StepRunDetails? details = null)
+        => new(StepOutcomeKind.Cancelled, PartialChanges: partialChanges, Details: details);
 }

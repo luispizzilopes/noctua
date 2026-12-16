@@ -19,3 +19,12 @@ public record RunFinished(Guid RunId, Guid AutomationId, RunState State, bool Is
 
 /// <summary>As falhas seguidas chegaram ao limite e a automação foi suspensa (RN-E07); a notificação nasce daqui.</summary>
 public record AutomationFailureThresholdReached(Guid AutomationId, int Failures) : IDomainEvent;
+
+/// <summary>Uma ação foi negada por falta de permissão (RN-P05); alimenta a notificação.</summary>
+public record ActionBlocked(Guid RunId, Guid AutomationId, string StepKey, string Tool, string? Target) : IDomainEvent;
+
+/// <summary>O modelo principal estava indisponível ou limitado e a etapa rodou com o reserva (RN-M04).</summary>
+public record ModelSwitched(Guid RunId, Guid AutomationId, string StepKey, string FromModel, string ToModel) : IDomainEvent;
+
+/// <summary>O Claude Code informou limite de uso; a fila toda pausa até <paramref name="ReleaseAtUtc"/> (RN-L04).</summary>
+public record UsageLimitReached(Guid RunId, Guid AutomationId, DateTime? ReleaseAtUtc) : IDomainEvent;

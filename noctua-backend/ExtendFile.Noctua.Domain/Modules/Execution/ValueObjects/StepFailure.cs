@@ -3,7 +3,8 @@ using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 namespace ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 
 /// <param name="RetryAfterUtc">Limite de uso: quando o uso é liberado (pausa a fila toda, RN-L04).</param>
-public sealed record StepFailure(FailureKind Kind, string Message, DateTime? RetryAfterUtc = null)
+/// <param name="RetryLimit">Teto de novas tentativas para esta falha (falha não reconhecida: uma só); nulo = o da etapa.</param>
+public sealed record StepFailure(FailureKind Kind, string Message, DateTime? RetryAfterUtc = null, int? RetryLimit = null)
 {
     public bool CanRetry => Kind is FailureKind.Temporary or FailureKind.UsageLimit or FailureKind.Interrupted;
 

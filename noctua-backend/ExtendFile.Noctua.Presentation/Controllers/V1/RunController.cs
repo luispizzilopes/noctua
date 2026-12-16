@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunNow;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunTest;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetQueueStatus;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRunLog;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.ListRuns;
 using ExtendFile.Noctua.Application.Modules.Execution.Requests;
 using ExtendFile.Noctua.Application.Modules.Execution.Responses;
@@ -63,6 +64,14 @@ public class RunController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new GetRunQuery(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Log completo de uma execução (eventos em ordem, com segredos mascarados), paginado</summary>
+    [HttpGet("runs/{id:guid}/log")]
+    [ProducesResponseType(typeof(PaginedResult<RunLogEntryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetLog(Guid id, [FromQuery] PaginationParams pagination, CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetRunLogQuery(id, pagination), cancellationToken)).ToActionResult(this);
 
     /// <summary>Cancela uma execução não final; a etapa em curso é interrompida e o resultado lista as alterações parciais</summary>
     [HttpPost("runs/{id:guid}/cancel")]

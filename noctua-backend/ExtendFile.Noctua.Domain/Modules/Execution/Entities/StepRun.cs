@@ -19,6 +19,7 @@ public class StepRun
     public DateTime? FinishedAtUtc { get; private set; }
     public StepOutput? Output { get; private set; }
     public StepFailure? Failure { get; private set; }
+    public StepRunDetails? Details { get; private set; }
 
     private StepRun() { }
 
@@ -43,13 +44,15 @@ public class StepRun
         State = StepRunState.Reused,
         StartedAtUtc = nowUtc,
         FinishedAtUtc = nowUtc,
-        Output = source.Output
+        Output = source.Output,
+        Details = source.Details
     };
 
     public bool IsOpen => State == StepRunState.Running;
 
-    internal void Finish(StepRunState state, StepOutput? output, StepFailure? failure, DateTime nowUtc)
+    internal void Finish(StepRunState state, StepOutput? output, StepFailure? failure, DateTime nowUtc, StepRunDetails? details = null)
     {
+        Details = details ?? Details;
         State = state;
         Output = output;
         Failure = failure;

@@ -33,5 +33,8 @@ public sealed record ClaudeInvocation
     /// <summary>Acrescentado ao prompt de sistema; é por onde se pede o formato de retorno (RN-S12).</summary>
     public string? AppendSystemPrompt { get; init; }
 
+    /// <summary>Retoma uma conversa (<c>--resume</c>): usado para pedir ao Claude a correção do formato do retorno sem refazer o trabalho.</summary>
+    public string? ResumeSessionId { get; init; }
+
     public Guid? RunId { get; init; }
 }

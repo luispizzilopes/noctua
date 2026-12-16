@@ -6,5 +6,11 @@ public enum FailureKind
     Temporary = 1,
     Configuration = 2,
     UsageLimit = 3,
-    Interrupted = 4
+    Interrupted = 4,
+
+    /// <summary>A etapa passou do tempo máximo (RN-E05).</summary>
+    Timeout = 5,
+
+    /// <summary>O retorno não seguiu o formato pedido, mesmo depois das correções (RN-S13).</summary>
+    InvalidOutput = 6
 }

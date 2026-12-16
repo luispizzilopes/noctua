@@ -1,0 +1,130 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ErrorOr;
+using ExtendFile.Noctua.Domain.Modules.Automation.Constants;
+using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
+
+namespace ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
+
+/// <summary>Tudo de que a instrução de uma etapa precisa além do próprio texto.</summary>
+/// <param name="DefinedVariables">Nomes declarados na automação; usar um que não está aqui é erro de configuração.</param>
+/// <param name="Secrets">Valores atuais dos segredos citados (já lidos do cofre).</param>
+public sealed record RenderContext(
+    IReadOnlyCollection<string> DefinedVariables,
+    IReadOnlyDictionary<string, string> Variables,
+    string? Item,
+    IReadOnlyDictionary<string, StepOutput> PreviousOutputs,
+    DateTime ExecutionLocalTime,
+    IReadOnlyDictionary<string, string> Secrets);
+
+/// <summary>
+/// Troca <c>{variavel}</c>, <c>{item}</c>, <c>{etapas.chave.campo}</c>, <c>{execucao.data|hora}</c> e <c>{segredos.NOME}</c>
+/// numa passada só (um valor substituído nunca é lido de novo como marcador). Referência a algo que não existe é erro de
+/// configuração, não texto em branco (RN-A03, RN-S02, RN-P10).
+/// </summary>
+public static partial class InstructionRenderer
+{
+    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|([a-z][a-z0-9_]*))\}")]
+    private static partial Regex Pattern();
+
+    public static ErrorOr<string> Render(string text, RenderContext context)
+    {
+        var errors = new List<Error>();
+
+        var rendered = Pattern().Replace(text ?? string.Empty, match =>
+        {
+            if (match.Groups[1].Success)
+                return StepValue(match.Groups[2].Value, match.Groups[3].Value, match.Value, context, errors);
+
+            if (match.Groups[4].Success)
+            {
+                var name = match.Groups[5].Value;
+                if (context.Secrets.TryGetValue(name, out var secret))
+                    return secret;
+
+                errors.Add(Invalid($"O segredo \"{name}\" não existe no cofre."));
+                return match.Value;
+            }
+
+            if (match.Groups[6].Success)
+                return match.Groups[7].Value == "data"
+                    ? context.ExecutionLocalTime.ToString("yyyy-MM-dd")
+                    : context.ExecutionLocalTime.ToString("HH:mm");
+
+            var variable = match.Groups[8].Value;
+            if (variable == "item")
+            {
+                if (context.Item is not null)
+                    return context.Item;
+
+                errors.Add(Invalid("A instrução usa {item}, mas esta etapa não está numa repetição."));
+                return match.Value;
+            }
+
+            // Marcadores reservados sem a forma completa (ex.: "{etapas}") não são variáveis: ficam como texto.
+            if (Defaults.ReservedPlaceholders.Contains(variable))
+                return match.Value;
+
+            if (!context.DefinedVariables.Contains(variable))
+            {
+                errors.Add(Invalid($"A variável \"{variable}\" não está definida na automação."));
+                return match.Value;
+            }
+
+            if (context.Variables.TryGetValue(variable, out var value))
+                return value;
+
+            errors.Add(Invalid($"A variável \"{variable}\" não tem valor nesta execução."));
+            return match.Value;
+        });
+
+        return errors.Count > 0 ? errors.DistinctBy(e => e.Description).ToList() : rendered;
+    }
+
+    private static string StepValue(string stepKey, string field, string original, RenderContext context, List<Error> errors)
+    {
+        if (!context.PreviousOutputs.TryGetValue(stepKey, out var output))
+        {
+            errors.Add(Invalid($"A etapa \"{stepKey}\" ainda não tem resultado nesta execução ({original})."));
+            return original;
+        }
+
+        if (field.Length == 0 || field == "resumo")
+            return output.Summary;
+
+        try
+        {
+            using var fields = JsonDocument.Parse(string.IsNullOrWhiteSpace(output.FieldsJson) ? "{}" : output.FieldsJson);
+            if (fields.RootElement.TryGetProperty(field, out var value))
+                return value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
+        }
+        catch (JsonException)
+        {
+            // Campos corrompidos: tratados como ausentes.
+        }
+
+        errors.Add(Invalid($"A etapa \"{stepKey}\" não retornou o campo \"{field}\" ({original})."));
+        return original;
+    }
+
+    private static Error Invalid(string description) => Error.Validation("Step.Instruction", description);
+}
+
+/// <summary>Arquivos de contexto anexados ao fim da instrução (RN-S03). Total limitado a 100 KB.</summary>
+public static class ContextAttachment
+{
+    public const int MaxBytes = 100 * 1024;
+
+    public static string Append(string instruction, IReadOnlyList<(string Name, string Content)> files)
+    {
+        if (files.Count == 0)
+            return instruction;
+
+        var text = new StringBuilder(instruction).AppendLine().AppendLine().AppendLine("# Arquivos de contexto");
+        foreach (var (name, content) in files)
+            text.AppendLine().AppendLine($"## {name}").AppendLine("```").AppendLine(content).AppendLine("```");
+
+        return text.ToString();
+    }
+}

@@ -66,7 +66,8 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<IWorkspaceLock, InMemoryWorkspaceLock>();
         services.AddSingleton<IRunCancellationRegistry, RunCancellationRegistry>();
         services.AddSingleton<INextStepResolver, LinearNextStepResolver>();
-        services.AddScoped<IStepExecutor, NotImplementedStepExecutor>();
+        services.AddSingleton<IRunScratch, RunScratch>();
+        services.AddSingleton<IRunLogStore, FileRunLogStore>();
     }
 
     private static void AddClaudeCodeServices(this IServiceCollection services, IConfiguration configuration)
@@ -88,6 +89,8 @@ public static class InfrastructureDependencyInjection
     {
         services.AddSingleton<IPathResolver, PathResolver>();
         services.AddSingleton<IGitService>(_ => new GitCliService(configuration["Git:BinaryPath"] ?? "git"));
+        services.AddSingleton<IWorktreeManager>(_ => new WorktreeManager(configuration["Git:BinaryPath"] ?? "git"));
+        services.AddSingleton<IPullRequestService>(_ => new GhCliService(configuration["Gh:BinaryPath"] ?? "gh"));
 
         // Pasta pessoal e de dados entram também na forma canônica (links resolvidos), porque é
         // com ela que o caminho do espaço de trabalho é comparado.

@@ -105,7 +105,7 @@ public class AdvanceRunUseCase : IUseCase
         var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
         var request = new StepExecutionRequest(
             run.Id, run.AutomationId, run.AutomationName, definition.Value, step, null, stepRun.Value.Attempt,
-            EffectiveVariables(definition.Value, run), PreviousOutputs(run), run.IsTest);
+            EffectiveVariables(definition.Value, run), PreviousOutputs(run), run.IsTest, StepRunId: stepRun.Value.Id);
 
         return new StartedStep(stepRun.Value.Id, definition.Value, step, request, step.MaxRetries ?? settings.Limits.MaxRetries);
     }
@@ -185,32 +185,40 @@ public class AdvanceRunUseCase : IUseCase
         if (outcome.Kind == StepOutcomeKind.Cancelled || run.CancellationRequested)
         {
             run.AddPartialChanges(outcome.PartialChanges ?? []);
-            run.Cancel(run.CancellationReason ?? "cancelada pelo usuário", now);
+            run.Cancel(run.CancellationReason ?? "cancelada pelo usuário", now, outcome.Details);
             return;
         }
 
         if (outcome.Kind == StepOutcomeKind.Failed)
         {
-            ApplyFailure(run, step, outcome.Failure!, now);
+            ApplyFailure(run, step, outcome, now);
             return;
         }
 
         var state = outcome.Kind == StepOutcomeKind.NothingFound ? StepRunState.NothingFound : StepRunState.Succeeded;
-        run.CompleteStep(step.StepRunId, state, outcome.Output, null, now);
+        run.CompleteStep(step.StepRunId, state, outcome.Output, null, now, outcome.Details);
         Follow(run, step.Definition, now);
     }
 
-    private void ApplyFailure(Run run, StartedStep step, StepFailure failure, DateTime now)
+    private void ApplyFailure(Run run, StartedStep step, StepOutcome outcome, DateTime now)
     {
-        run.CompleteStep(step.StepRunId, StepRunState.Failed, null, failure, now);
+        var failure = outcome.Failure!;
+        run.CompleteStep(step.StepRunId, StepRunState.Failed, null, failure, now, outcome.Details);
+        run.AddPartialChanges(outcome.PartialChanges ?? []);
 
         // Limite de uso não gasta tentativa: a fila toda espera e a etapa roda de novo (RN-L04).
         var attempts = run.AttemptsFor(step.Step.Key, null);
-        var canRetry = failure.Kind == FailureKind.UsageLimit || (failure.CanRetry && attempts <= step.MaxRetries);
+        var retryLimit = Math.Min(step.MaxRetries, failure.RetryLimit ?? step.MaxRetries);
+        var canRetry = failure.Kind == FailureKind.UsageLimit || (failure.CanRetry && attempts <= retryLimit);
         if (canRetry)
         {
             run.SetNextStep(step.Step.Key, RunFlow.WritableWorkspace(step.Step));
-            run.Queue(now);
+
+            // Falha temporária espera mais a cada tentativa (1, 2, 4, 8… até 30 min, RN-E06); o limite de uso já pausa a fila.
+            if (failure.Kind == FailureKind.UsageLimit)
+                run.Queue(now);
+            else
+                run.WaitUntil(now + RunBackoff.After(attempts), now);
             return;
         }
 

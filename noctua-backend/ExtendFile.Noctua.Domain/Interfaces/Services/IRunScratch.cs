@@ -1,0 +1,24 @@
+namespace ExtendFile.Noctua.Domain.Interfaces.Services;
+
+/// <summary>
+/// Pastas e anotações de uma execução, apagadas quando ela chega a estado final (RN-P03): a pasta de trabalho das etapas
+/// sem espaço, a branch da execução e a área de artefatos (que fica).
+/// </summary>
+public interface IRunScratch
+{
+    /// <summary>Pasta temporária exclusiva da execução, criada se faltar.</summary>
+    string EnsureWorkFolder(Guid runId);
+
+    /// <summary>A branch já criada para a execução (e o item, em repetição), se houver.</summary>
+    string? ReadBranch(Guid runId, int? itemIndex);
+    void WriteBranch(Guid runId, int? itemIndex, string branch);
+
+    /// <summary>Pasta onde as worktrees da execução ficam (uma por etapa/item).</summary>
+    string WorktreePath(Guid runId, int? itemIndex);
+
+    /// <summary>Copia o arquivo para a área de artefatos da execução, mantendo o caminho relativo. Devolve o caminho dentro dela.</summary>
+    string CopyToArtifacts(Guid runId, string sourceRoot, string relativePath);
+
+    /// <summary>Apaga a pasta temporária e as anotações; os artefatos ficam.</summary>
+    void Cleanup(Guid runId);
+}

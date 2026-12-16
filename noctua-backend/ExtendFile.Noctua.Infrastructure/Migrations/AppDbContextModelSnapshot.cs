@@ -1060,6 +1060,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.Property<int>("Attempt")
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<string>("Details")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Failure")
                                 .HasColumnType("TEXT");
 

@@ -10,6 +10,15 @@ public sealed record FakeClaudeOptions
     /// <summary>Fixture escrita no stderr.</summary>
     public string? StandardErrorFixture { get; init; }
 
+    /// <summary>Uma fixture por chamada <c>-p</c>, na ordem; a última se repete. Tem prioridade sobre <see cref="Fixture"/>.</summary>
+    public IReadOnlyList<string>? Fixtures { get; init; }
+
+    /// <summary>
+    /// Script bash que roda na pasta da invocação antes de a fixture ser impressa, com <c>$n</c> = número da chamada. É como
+    /// o CLI falso "trabalha": cria arquivos, faz commits.
+    /// </summary>
+    public string? Hook { get; init; }
+
     public int ExitCode { get; init; }
 
     /// <summary>Depois de imprimir a fixture, dorme 5 minutos (etapa travada).</summary>
@@ -63,6 +72,7 @@ public sealed class FakeClaude
         script.AppendLine("# Gerado por FakeClaude (testes). Imita o `claude` CLI; nunca fala com a Anthropic.");
         script.AppendLine($"DIR={Quote(directory)}");
         script.AppendLine($"FIXTURE={Quote(Fixture(options.Fixture))}");
+        script.AppendLine($"FIXTURES=({string.Join(' ', (options.Fixtures ?? []).Select(f => Quote(Fixture(f))))})");
         script.AppendLine($"STDERR_FIXTURE={Quote(Fixture(options.StandardErrorFixture))}");
         script.AppendLine($"EXIT_CODE={options.ExitCode}");
         script.AppendLine($"HANG={(options.Hang ? 1 : 0)}");
@@ -97,6 +107,15 @@ printf '%s' "${NOCTUA_RUN_ID:-}" > "$DIR/run-id.txt"
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo yes > "$DIR/api-key-seen.txt"; else echo no > "$DIR/api-key-seen.txt"; fi
 # Só termina quando o chamador fecha o stdin: se o runner esquecer de fechar, o teste trava aqui.
 cat > "$DIR/stdin.txt"
+printf '%s\0' "$@" > "$DIR/args-$n.bin"
+cp "$DIR/stdin.txt" "$DIR/stdin-$n.txt"
+
+if [ "${#FIXTURES[@]}" -gt 0 ]; then
+  idx=$(( n - 1 ))
+  if [ "$idx" -ge "${#FIXTURES[@]}" ]; then idx=$(( ${#FIXTURES[@]} - 1 )); fi
+  FIXTURE="${FIXTURES[$idx]}"
+fi
+if [ -f "$DIR/hook.sh" ]; then export n; bash "$DIR/hook.sh" >&2 || exit 99; fi
 
 if [ -n "$FIXTURE" ]; then cat "$FIXTURE"; fi
 if [ -n "$STDERR_FIXTURE" ]; then cat "$STDERR_FIXTURE" >&2; fi
@@ -111,6 +130,9 @@ if [ "$HANG" = "1" ]; then
 fi
 exit "$EXIT_CODE"
 """);
+
+        if (options.Hook is not null)
+            File.WriteAllText(Path.Combine(directory, "hook.sh"), options.Hook.Replace("\r\n", "\n"), new UTF8Encoding(false));
 
         File.WriteAllText(scriptPath, script.ToString().Replace("\r\n", "\n"), new UTF8Encoding(false));
         if (!OperatingSystem.IsWindows())
@@ -127,6 +149,12 @@ exit "$EXIT_CODE"
     public IReadOnlyList<string> Arguments
         => File.ReadAllText(Path.Combine(_directory, "args.bin"), Encoding.UTF8)
             .Split('\0', StringSplitOptions.None)[..^1];
+
+    /// <summary>Argumentos da chamada <paramref name="call"/> (a primeira é 1).</summary>
+    public IReadOnlyList<string> ArgumentsOf(int call)
+        => File.ReadAllText(Path.Combine(_directory, $"args-{call}.bin"), Encoding.UTF8).Split('\0', StringSplitOptions.None)[..^1];
+
+    public string StandardInputOf(int call) => File.ReadAllText(Path.Combine(_directory, $"stdin-{call}.txt"), Encoding.UTF8);
 
     public string StandardInput => File.ReadAllText(Path.Combine(_directory, "stdin.txt"), Encoding.UTF8);
     public string WorkingDirectory => File.ReadAllText(Path.Combine(_directory, "cwd.txt")).Trim();

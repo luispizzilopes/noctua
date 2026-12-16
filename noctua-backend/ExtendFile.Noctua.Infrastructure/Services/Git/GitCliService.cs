@@ -1,6 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Text;
 using ErrorOr;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Constants;
@@ -98,83 +95,13 @@ public class GitCliService : IGitService
         return names.Order(StringComparer.Ordinal).ToList();
     }
 
-    private async Task<ErrorOr<ProcessResult>> RunAsync(
+    private Task<ErrorOr<GitResult>> RunAsync(
         string workingDirectory,
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
-    {
-        var info = new ProcessStartInfo(_gitBinary)
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        foreach (var argument in arguments)
-            info.ArgumentList.Add(argument);
-
-        info.Environment["GIT_TERMINAL_PROMPT"] = "0";   // nunca esperar senha
-        info.Environment["GIT_OPTIONAL_LOCKS"] = "0";    // leitura não pode brigar com o git do usuário
-        info.Environment["LC_ALL"] = "C";
-
-        Process? process;
-        try
-        {
-            process = Process.Start(info);
-        }
-        catch (Win32Exception)
-        {
-            return GitErrors.NotInstalled;
-        }
-
-        if (process is null)
-            return GitErrors.NotInstalled;
-
-        using (process)
-        {
-            process.StandardInput.Close();
-
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(CommandTimeout);
-
-            var standardOutput = process.StandardOutput.ReadToEndAsync(timeout.Token);
-            var standardError = process.StandardError.ReadToEndAsync(timeout.Token);
-
-            try
-            {
-                await process.WaitForExitAsync(timeout.Token);
-                return new ProcessResult(process.ExitCode, (await standardOutput).Trim(), (await standardError).Trim());
-            }
-            catch (OperationCanceledException)
-            {
-                Kill(process);
-                if (cancellationToken.IsCancellationRequested)
-                    throw;
-
-                return GitErrors.CommandFailed("o git demorou demais para responder.");
-            }
-        }
-    }
-
-    private static void Kill(Process process)
-    {
-        try
-        {
-            process.Kill(entireProcessTree: true);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
-        {
-            // Já terminou.
-        }
-    }
+        => GitProcess.RunAsync(_gitBinary, workingDirectory, arguments, CommandTimeout, cancellationToken);
 
     private static string FirstLine(string text)
         => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()
            ?? "o git recusou o comando.";
-
-    private sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 }
