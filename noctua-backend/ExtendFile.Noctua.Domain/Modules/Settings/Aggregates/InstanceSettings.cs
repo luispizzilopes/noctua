@@ -1,0 +1,82 @@
+using ErrorOr;
+using ExtendFile.Noctua.BuildingBlocks.Common.Class.AggregateRoot;
+using ExtendFile.Noctua.Domain.Modules.Settings.Constants;
+using ExtendFile.Noctua.Domain.Modules.Settings.Events;
+using ExtendFile.Noctua.Domain.Modules.Settings.ValueObjects;
+
+namespace ExtendFile.Noctua.Domain.Modules.Settings.Aggregates;
+
+/// <summary>Configurações globais da instância. Existe uma única linha (singleton).</summary>
+public class InstanceSettings : AggregateRoot<Guid>
+{
+    public static readonly Guid SingletonId = new("00000000-0000-0000-0000-000000000001");
+
+    public string TimeZoneId { get; private set; } = SettingsDefaults.TimeZoneId;
+    public Limits Limits { get; private set; } = Limits.Default;
+    public Retention Retention { get; private set; } = Retention.Default;
+    public QuietHours QuietHours { get; private set; } = QuietHours.Default;
+    public DailyDigest DailyDigest { get; private set; } = DailyDigest.Default;
+
+    /// <summary>
+    /// Quando a configuração inicial foi concluída pela última vez. Além de informativo, é
+    /// alterado a cada configuração inicial, o que faz duas configurações simultâneas
+    /// colidirem na versão do agregado: só uma delas gera o token.
+    /// </summary>
+    public DateTime? SetupCompletedAtUtc { get; private set; }
+
+    private InstanceSettings() : base(SingletonId) { }
+
+    public static InstanceSettings CreateDefault() => new();
+
+    public static bool IsValidTimeZone(string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+            return false;
+
+        try
+        {
+            TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            return true;
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return false;
+        }
+    }
+
+    public ErrorOr<Success> Update(
+        string timeZoneId,
+        Limits limits,
+        Retention retention,
+        QuietHours quietHours,
+        DailyDigest dailyDigest)
+    {
+        if (!IsValidTimeZone(timeZoneId))
+            return SettingsErrors.InvalidTimeZone;
+
+        TimeZoneId = timeZoneId.Trim();
+        Limits = limits;
+        Retention = retention;
+        QuietHours = quietHours;
+        DailyDigest = dailyDigest;
+
+        AddEvent(new InstanceSettingsUpdated());
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Registra a configuração inicial. O fuso do sistema operacional só é adotado na primeira
+    /// vez: ao refazer a configuração depois de redefinir o token, o fuso escolhido é mantido.
+    /// </summary>
+    public void CompleteSetup(string operatingSystemTimeZoneId, DateTime nowUtc)
+    {
+        if (SetupCompletedAtUtc is null && IsValidTimeZone(operatingSystemTimeZoneId))
+            TimeZoneId = operatingSystemTimeZoneId;
+
+        SetupCompletedAtUtc = nowUtc;
+        AddEvent(new InstanceSettingsUpdated());
+    }
+
+    public InstanceSettingsSnapshot ToSnapshot()
+        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest);
+}

@@ -11,8 +11,14 @@ API local e motor de execução do [Noctua](../docs/00%20-%20Início.md), em .NE
 ```bash
 dotnet tool restore
 dotnet run --project ExtendFile.Noctua.Presentation
-curl http://127.0.0.1:15000/api/v1/instance/health
+
+
+# Primeira vez: gera o token de acesso (mostrado uma única vez; guarde-o)
+curl -X POST http://127.0.0.1:15000/api/v1/instance/setup
+curl -H "Authorization: Bearer nct_..." http://127.0.0.1:15000/api/v1/instance/status
 ```
+
+Esqueceu o token? `dotnet run --project ExtendFile.Noctua.Presentation -- --reset-token` apaga o token e libera a configuração inicial, sem tocar nos outros dados.
 
 Ou `../scripts/dev.sh` para subir backend e frontend juntos.
 

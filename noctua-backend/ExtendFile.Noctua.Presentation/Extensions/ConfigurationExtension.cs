@@ -4,9 +4,14 @@ using Asp.Versioning;
 using ExtendFile.Noctua.Application.Interfaces.Realtime;
 using ExtendFile.Noctua.CrossCutting.IoC.Application;
 using ExtendFile.Noctua.CrossCutting.IoC.Infrastructure;
+using ExtendFile.Noctua.Presentation.Auth;
 using ExtendFile.Noctua.Presentation.Hubs;
+using ExtendFile.Noctua.Presentation.Serialization;
 using ExtendFile.Noctua.Presentation.Settings;
 using ExtendFile.Noctua.Presentation.Swagger;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Authorization;
 
 namespace ExtendFile.Noctua.Presentation.Extensions;
 
@@ -18,9 +23,22 @@ public static class ConfigurationExtension
 
         var services = builder.Services;
 
+        services.Configure<HostSettings>(builder.Configuration.GetSection(HostSettings.SectionName));
+
+        // Toda rota da API exige o token local; as exceções usam [AllowAnonymous] de forma explícita.
+        // Não há CORS: sem AddCors/UseCors nenhuma resposta libera outra origem (RN-P09).
         services
-            .AddControllers()
-            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+            .AddControllers(options => options.Filters.Add(new AuthorizeFilter()))
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                options.JsonSerializerOptions.Converters.Add(new TimeOnlyJsonConverter());
+            });
+
+        services
+            .AddAuthentication(LocalTokenAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, LocalTokenAuthenticationHandler>(LocalTokenAuthenticationHandler.SchemeName, null);
+        services.AddAuthorization();
 
         services
             .AddApiVersioning(options =>
@@ -40,6 +58,7 @@ public static class ConfigurationExtension
         services.AddSwaggerConfiguration();
 
         services.AddSignalR();
+        services.AddSingleton<HubConnectionTracker>();
         services.AddSingleton<IRealtimeNotifier, SignalRRealtimeNotifier>();
 
         services.AddInfrastructureDependencyInjection(builder.Configuration);

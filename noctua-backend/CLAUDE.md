@@ -48,7 +48,11 @@ CrossCutting (IoC) → Application, Infrastructure, BackgroundJobs
 - Um `CommitAsync` por operação. Domain events são publicados **depois** do commit.
 - Concorrência otimista: todo `AggregateRoot` tem `Version`, incrementada no `SaveChanges`. Conflito → `RetryOnConcurrencyBehavior` repete até 3 vezes e depois responde 409.
 - Tempo só por `IClock`. `DateTime.Now`/`UtcNow` quebram o build (`BannedSymbols.txt`). UTC no banco; datas voltam com `Kind = Utc`.
-- Kestrel ouve só em `127.0.0.1`. Nada de CORS liberado.
+- Kestrel ouve só em `127.0.0.1`. Nada de CORS liberado (não existe `AddCors`/`UseCors`).
+- **Acesso (RN-P09):** toda rota exige `Authorization: Bearer nct_...` (`AuthorizeFilter` global). Exceções, com `[AllowAnonymous]` explícito: `POST /instance/setup` (também com `[LocalOriginOnly]`) e `GET /instance/status/public`. O hub aceita `access_token` na query, só em `/hubs`. O token fica guardado só como hash SHA-256 e é conferido no banco a cada requisição.
+- `HostGuardMiddleware` recusa `Host` diferente de `127.0.0.1:<porta>`/`localhost:<porta>` (DNS rebinding). No Vite, o proxy usa `changeOrigin: true`.
+- Perdeu o token? `dotnet run --project ExtendFile.Noctua.Presentation -- --reset-token` (vale na hora, sem reiniciar).
+- Configurações globais (fuso, limites, retenções, silêncio, resumo diário): outros módulos leem `IUnitOfWork.InstanceSettingsRepository.GetSnapshotAsync()` (cache imutável); só `UpdateSettings` usa `GetAsync()` para alterar.
 - Integração com o Claude só por `IClaudeCodeRunner`; nunca `--dangerously-skip-permissions` fora do modo "sem restrições".
 - Mensagens de erro e validação em português.
 
@@ -57,3 +61,4 @@ CrossCutting (IoC) → Application, Infrastructure, BackgroundJobs
 - SQLite real em arquivo temporário (`TempDirectory`, `TestDbContext`, `NoctuaWebApplicationFactory`). Nunca mockar o banco.
 - `FakeClock` para tempo. Nunca chamar o Claude real (CLI falso com fixtures de stream-json).
 - Endpoints usados só nos testes ficam em `Tests/Support/TestEndpoints.cs`.
+- Testes de API usam `factory.CreateAuthenticatedClientAsync()` (faz a configuração inicial uma vez e envia o token). O host dos clientes é `127.0.0.1:15000`, que o Host guard aceita; para o hub, `HubClient.Build(factory, token)`.

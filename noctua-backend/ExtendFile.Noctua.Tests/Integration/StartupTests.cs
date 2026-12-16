@@ -4,7 +4,6 @@ using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Settings;
 using ExtendFile.Noctua.Presentation.Hubs;
 using ExtendFile.Noctua.Tests.Support;
-using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +17,7 @@ public class StartupTests
     public async Task First_start_creates_data_folder_and_database()
     {
         using var factory = new NoctuaWebApplicationFactory();
-        var response = await factory.CreateClient().GetAsync("/api/v1/instance/health");
+        var response = await factory.CreateClient().GetAsync("/api/v1/instance/status/public");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var paths = factory.Services.GetRequiredService<NoctuaPaths>();
@@ -64,15 +63,7 @@ public class StartupTests
     public async Task Hub_accepts_connections_and_receives_realtime_events()
     {
         using var factory = new NoctuaWebApplicationFactory();
-        var server = factory.Server;
-
-        await using var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(server.BaseAddress, NoctuaHub.Route), options =>
-            {
-                options.HttpMessageHandlerFactory = _ => server.CreateHandler();
-                options.Transports = HttpTransportType.LongPolling;
-            })
-            .Build();
+        await using var connection = HubClient.Build(factory, await factory.GetTokenAsync());
 
         var received = new TaskCompletionSource<string>();
         connection.On<string>("Ping", message => received.TrySetResult(message));

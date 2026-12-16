@@ -1,14 +1,17 @@
+using ExtendFile.Noctua.Domain.Interfaces.Services;
+
 namespace ExtendFile.Noctua.Infrastructure.Settings;
 
 /// <summary>
 /// Pasta de dados da instância: <c>~/.noctua</c> ou a indicada por <c>NOCTUA_HOME</c>.
 /// </summary>
-public sealed class NoctuaPaths
+public sealed class NoctuaPaths : IInstanceEnvironment
 {
     public const string HomeEnvironmentVariable = "NOCTUA_HOME";
     public const string DefaultFolderName = ".noctua";
 
     public string Root { get; }
+    public string DataFolder => Root;
     public string Database => Path.Combine(Root, "noctua.db");
     public string Logs => Path.Combine(Root, "logs");
     public string Tmp => Path.Combine(Root, "tmp");

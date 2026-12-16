@@ -1,8 +1,14 @@
 using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Instance.Commands.RotateAccessToken;
+using ExtendFile.Noctua.Application.Modules.Instance.Commands.SetupInstance;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceHealth;
+using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceStatus;
+using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetPublicInstanceStatus;
 using ExtendFile.Noctua.Application.Modules.Instance.Responses;
 using ExtendFile.Noctua.Presentation.Extensions;
+using ExtendFile.Noctua.Presentation.Filters;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExtendFile.Noctua.Presentation.Controllers.V1;
@@ -19,9 +25,56 @@ public class InstanceController : ControllerBase
     /// <summary>Indica se a instância está no ar</summary>
     [HttpGet("health")]
     [ProducesResponseType(typeof(InstanceHealthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Health(CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new GetInstanceHealthQuery(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>Informa se a configuração inicial já foi feita (único dado público da API)</summary>
+    [HttpGet("status/public")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PublicInstanceStatusResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> PublicStatus(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetPublicInstanceStatusQuery(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>Versão, pasta de dados e fuso da instância</summary>
+    [HttpGet("status")]
+    [ProducesResponseType(typeof(InstanceStatusResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Status(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetInstanceStatusQuery(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>
+    /// Configuração inicial: gera o token de acesso local. O token é devolvido uma única vez;
+    /// só o hash fica guardado. Recusada se a instância já foi configurada.
+    /// </summary>
+    [HttpPost("setup")]
+    [AllowAnonymous]
+    [LocalOriginOnly]
+    [ProducesResponseType(typeof(AccessTokenResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Setup(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new SetupInstanceCommand(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>Gera um novo token e invalida o atual, inclusive conexões abertas do hub</summary>
+    [HttpPost("token/rotate")]
+    [ProducesResponseType(typeof(AccessTokenResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RotateToken(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new RotateAccessTokenCommand(), cancellationToken);
         return result.ToActionResult(this);
     }
 }

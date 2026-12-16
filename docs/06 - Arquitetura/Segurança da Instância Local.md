@@ -16,4 +16,7 @@ tags: [noctua, arquitetura, seguranca]
 ## Token local
 - Gerado na primeira execução, mostrado uma vez na tela de configuração inicial e guardado só como hash (mesmo padrão do PAT `kdp_` do Kerdos, aqui `nct_`).
 - O frontend guarda em `localStorage` com chave `noctua:token`.
-- "Gerar novo" invalida o anterior.
+- "Gerar novo" (`POST /api/v1/instance/token/rotate`) invalida o anterior na hora, inclusive as conexões abertas do hub.
+- A configuração inicial (`POST /instance/setup`) só funciona sem token ativo e recusa `Origin` que não seja `127.0.0.1` ou `localhost`.
+- Token perdido: `ExtendFile.Noctua.Presentation --reset-token`, na própria máquina, apaga o token e libera a configuração inicial sem tocar nos outros dados.
+- `Host` aceito: só `127.0.0.1:<porta>` e `localhost:<porta>`. No Vite de desenvolvimento, o proxy precisa de `changeOrigin: true`.

@@ -8,15 +8,22 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ExtendFile.Noctua.Tests.Integration;
 
-public class ApiPipelineTests : IClassFixture<NoctuaWebApplicationFactory>
+public class ApiPipelineTests : IClassFixture<NoctuaWebApplicationFactory>, IAsyncLifetime
 {
     private readonly NoctuaWebApplicationFactory _factory;
-    private readonly HttpClient _client;
+    private HttpClient _client = null!;
 
     public ApiPipelineTests(NoctuaWebApplicationFactory factory)
     {
         _factory = factory;
-        _client = factory.CreateClient();
+    }
+
+    public async Task InitializeAsync() => _client = await _factory.CreateAuthenticatedClientAsync();
+
+    public Task DisposeAsync()
+    {
+        _client.Dispose();
+        return Task.CompletedTask;
     }
 
     [Fact]

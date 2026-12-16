@@ -1,0 +1,11 @@
+namespace ExtendFile.Noctua.Domain.Modules.Settings.ValueObjects;
+
+/// <summary>
+/// Cópia imutável das configurações, segura para ficar em cache e ser lida por qualquer módulo.
+/// </summary>
+public sealed record InstanceSettingsSnapshot(
+    string TimeZoneId,
+    Limits Limits,
+    Retention Retention,
+    QuietHours QuietHours,
+    DailyDigest DailyDigest);

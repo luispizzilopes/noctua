@@ -7,4 +7,10 @@ namespace ExtendFile.Noctua.Application.Interfaces.Realtime;
 public interface IRealtimeNotifier
 {
     Task PublishAsync(string eventName, object payload, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Derruba todas as conexões abertas. Usado quando o token de acesso é trocado: quem
+    /// conectou com o token antigo precisa reconectar com o novo.
+    /// </summary>
+    Task DisconnectAllAsync(CancellationToken cancellationToken = default);
 }

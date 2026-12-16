@@ -22,6 +22,8 @@ public static class RequestPipelineConfigurationExtension
 
     public static void AddRequestPipelineConfigurations(this WebApplication app)
     {
+        // O guarda de Host vem antes de tudo (inclusive arquivos estáticos e Swagger).
+        app.UseMiddleware<HostGuardMiddleware>();
         app.UseMiddleware<ErrorMiddleware>();
 
         app.UseDefaultFiles();
@@ -29,13 +31,15 @@ public static class RequestPipelineConfigurationExtension
         app.UseSwaggerConfiguration();
 
         app.UseRouting();
+        app.UseAuthentication();
+        app.UseAuthorization();
 
         app.MapControllers();
-        app.MapHub<NoctuaHub>(NoctuaHub.Route);
+        app.MapHub<NoctuaHub>(NoctuaHub.Route).RequireAuthorization();
 
-        // Rotas desconhecidas da API e do hub respondem 404; o resto é a SPA.
-        app.MapFallback("/api/{**rest}", RouteNotFound);
-        app.MapFallback("/hubs/{**rest}", RouteNotFound);
+        // Rotas desconhecidas da API e do hub respondem 404 (depois da autenticação); o resto é a SPA.
+        app.MapFallback("/api/{**rest}", RouteNotFound).RequireAuthorization();
+        app.MapFallback("/hubs/{**rest}", RouteNotFound).RequireAuthorization();
         app.MapFallbackToFile("index.html");
     }
 

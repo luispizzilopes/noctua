@@ -1,3 +1,6 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using ExtendFile.Noctua.Application.Modules.Instance.Responses;
 using ExtendFile.Noctua.CrossCutting.IoC.Infrastructure;
 using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
@@ -14,6 +17,12 @@ namespace ExtendFile.Noctua.Tests.Support;
 /// </summary>
 public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
 {
+    /// <summary>Host e porta que o HostGuard aceita; os clientes de teste usam este endereço.</summary>
+    public const string BaseUrl = "http://127.0.0.1:15000";
+
+    private readonly SemaphoreSlim _tokenLock = new(1, 1);
+    private string? _token;
+
     public TempDirectory Home { get; }
 
     public NoctuaWebApplicationFactory() : this(new TempDirectory()) { }
@@ -21,6 +30,35 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
     internal NoctuaWebApplicationFactory(TempDirectory home)
     {
         Home = home;
+        ClientOptions.BaseAddress = new Uri(BaseUrl);
+    }
+
+    /// <summary>Faz a configuração inicial uma única vez e devolve o token gerado.</summary>
+    public async Task<string> GetTokenAsync()
+    {
+        await _tokenLock.WaitAsync();
+        try
+        {
+            if (_token is not null)
+                return _token;
+
+            using var client = CreateClient();
+            var response = await client.PostAsync("/api/v1/instance/setup", content: null);
+            response.EnsureSuccessStatusCode();
+            _token = (await response.Content.ReadFromJsonAsync<AccessTokenResponse>())!.Token;
+            return _token;
+        }
+        finally
+        {
+            _tokenLock.Release();
+        }
+    }
+
+    public async Task<HttpClient> CreateAuthenticatedClientAsync(string? token = null)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token ?? await GetTokenAsync());
+        return client;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

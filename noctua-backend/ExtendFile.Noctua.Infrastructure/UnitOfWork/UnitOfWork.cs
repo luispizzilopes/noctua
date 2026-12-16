@@ -1,7 +1,12 @@
 using ExtendFile.Noctua.Domain.Exceptions;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
+using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
+using ExtendFile.Noctua.Infrastructure.Repositories.Settings;
+using ExtendFile.Noctua.Infrastructure.Services.Settings;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,13 +17,28 @@ public class UnitOfWork : IUnitOfWork
     private readonly AppDbContext _context;
     private readonly DomainEventsBuffer _domainEvents;
     private readonly IPublisher _publisher;
+    private readonly InstanceSettingsCache _settingsCache;
 
-    public UnitOfWork(AppDbContext context, DomainEventsBuffer domainEvents, IPublisher publisher)
+    private InstanceSettingsRepository? _instanceSettingsRepository;
+    private AccessTokenRepository? _accessTokenRepository;
+
+    public UnitOfWork(
+        AppDbContext context,
+        DomainEventsBuffer domainEvents,
+        IPublisher publisher,
+        InstanceSettingsCache settingsCache)
     {
         _context = context;
         _domainEvents = domainEvents;
         _publisher = publisher;
+        _settingsCache = settingsCache;
     }
+
+    public IInstanceSettingsRepository InstanceSettingsRepository
+        => _instanceSettingsRepository ??= new InstanceSettingsRepository(_context, _settingsCache);
+
+    public IAccessTokenRepository AccessTokenRepository
+        => _accessTokenRepository ??= new AccessTokenRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {
