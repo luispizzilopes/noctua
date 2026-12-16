@@ -24,5 +24,5 @@ O Noctua ainda não tem código: todo o backend descrito no vault (`docs/06 - Ar
 ## Impact
 
 - Novo diretório `noctua-backend/` e `scripts/dev.sh` (backend + frontend juntos).
-- Dependências NuGet: EF Core SQLite, MediatR, FluentValidation, ErrorOr, Serilog, Swashbuckle, xUnit, FluentAssertions.
+- Dependências NuGet: EF Core SQLite, MediatR, FluentValidation, ErrorOr, Serilog, Asp.Versioning, Swashbuckle, xUnit (asserts nativos, como no Kerdos; FluentAssertions 8 passou a ter licença comercial).
 - Base obrigatória de todas as demais mudanças do backend (`add-local-instance-access` em diante).

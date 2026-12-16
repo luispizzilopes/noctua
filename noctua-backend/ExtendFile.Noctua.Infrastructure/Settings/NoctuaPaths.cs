@@ -1,0 +1,51 @@
+namespace ExtendFile.Noctua.Infrastructure.Settings;
+
+/// <summary>
+/// Pasta de dados da instância: <c>~/.noctua</c> ou a indicada por <c>NOCTUA_HOME</c>.
+/// </summary>
+public sealed class NoctuaPaths
+{
+    public const string HomeEnvironmentVariable = "NOCTUA_HOME";
+    public const string DefaultFolderName = ".noctua";
+
+    public string Root { get; }
+    public string Database => Path.Combine(Root, "noctua.db");
+    public string Logs => Path.Combine(Root, "logs");
+    public string Tmp => Path.Combine(Root, "tmp");
+    public string Worktrees => Path.Combine(Root, "worktrees");
+    public string Keys => Path.Combine(Root, "keys");
+
+    public NoctuaPaths(string root)
+    {
+        if (string.IsNullOrWhiteSpace(root))
+            throw new ArgumentException("A pasta de dados do Noctua não pode ser vazia.", nameof(root));
+
+        Root = Path.GetFullPath(root);
+    }
+
+    /// <summary>
+    /// Resolve a pasta na ordem: valor configurado explicitamente, variável
+    /// <c>NOCTUA_HOME</c>, <c>~/.noctua</c>.
+    /// </summary>
+    public static NoctuaPaths Resolve(string? configuredHome = null)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredHome))
+            return new NoctuaPaths(configuredHome);
+
+        var fromEnvironment = Environment.GetEnvironmentVariable(HomeEnvironmentVariable);
+        if (!string.IsNullOrWhiteSpace(fromEnvironment))
+            return new NoctuaPaths(fromEnvironment);
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return new NoctuaPaths(Path.Combine(home, DefaultFolderName));
+    }
+
+    public void EnsureCreated()
+    {
+        Directory.CreateDirectory(Root);
+        Directory.CreateDirectory(Logs);
+        Directory.CreateDirectory(Tmp);
+        Directory.CreateDirectory(Worktrees);
+        Directory.CreateDirectory(Keys);
+    }
+}

@@ -1,0 +1,59 @@
+# Noctua — Backend
+
+API local do Noctua em .NET 10 (C#). Mesmo padrão do Kerdos: **Clean Architecture + DDD + CQRS**. Roda como processo único em `127.0.0.1:15000`, com SQLite local e jobs em `BackgroundService`.
+
+Documentação completa no vault: `../docs/00 - Início.md`. Arquitetura: `../docs/06 - Arquitetura/`. Estrutura de pastas: `../docs/07 - Estrutura de Pastas/Backend.md`. Planejamento: `../openspec/ordem-de-execucao.md`.
+
+## Comandos
+
+```bash
+# SDK: .NET 10 (global.json). Se o `dotnet` do PATH for mais antigo:
+export DOTNET_ROOT="$HOME/.dotnet" PATH="$HOME/.dotnet:$PATH"
+
+dotnet build ExtendFile.Noctua.sln
+dotnet test ExtendFile.Noctua.sln
+dotnet run --project ExtendFile.Noctua.Presentation      # ou ../scripts/dev.sh
+
+# Migrations (dotnet-ef é ferramenta local: dotnet tool restore)
+dotnet ef migrations add <Nome> --project ExtendFile.Noctua.Infrastructure --startup-project ExtendFile.Noctua.Infrastructure
+```
+
+As migrations são aplicadas automaticamente ao iniciar.
+
+## Camadas
+
+```
+Presentation ─┐
+BackgroundJobs ┴→ Application → Domain → BuildingBlocks
+Infrastructure ─────────────→ Domain
+CrossCutting (IoC) → Application, Infrastructure, BackgroundJobs
+```
+
+| Projeto | Conteúdo |
+| --- | --- |
+| `BuildingBlocks` | `Entity<TId>`, `AggregateRoot<TId>` (com `Version`), `ValueObject`, `IDomainEvent`, paginação |
+| `Domain` | Agregados, regras (RN-*), interfaces de repositórios e serviços (`IClock`, `IUnitOfWork`, `ILoggerManager`) |
+| `Application` | Commands/Queries, handlers finos, UseCases, validators, behaviors, `IRealtimeNotifier` |
+| `Infrastructure` | `AppDbContext` (SQLite), `UnitOfWork`, interceptor de eventos, `NoctuaPaths`, `SystemClock`, logger |
+| `BackgroundJobs` | Jobs que só enviam commands ao MediatR |
+| `CrossCutting` | Registro de DI |
+| `Presentation` | Host, controllers V1, hub `/hubs/noctua`, middlewares, Swagger (só em Development) |
+| `Tests` | Domain, Application, Infrastructure, Integration |
+
+## Regras
+
+- Fluxo: `Controller/Job → IMediator.Send → Validation → Logging → RetryOnConcurrency → Handler → UseCase → IUnitOfWork`.
+- Handler só delega ao UseCase. Regra de negócio fica no agregado; validação de entrada no `CommandValidator`.
+- `ErrorOr<T>` para erros de negócio, nunca exceção. Controllers usam `result.ToActionResult(this)` → `ProblemDetails` com `code`.
+- Um `CommitAsync` por operação. Domain events são publicados **depois** do commit.
+- Concorrência otimista: todo `AggregateRoot` tem `Version`, incrementada no `SaveChanges`. Conflito → `RetryOnConcurrencyBehavior` repete até 3 vezes e depois responde 409.
+- Tempo só por `IClock`. `DateTime.Now`/`UtcNow` quebram o build (`BannedSymbols.txt`). UTC no banco; datas voltam com `Kind = Utc`.
+- Kestrel ouve só em `127.0.0.1`. Nada de CORS liberado.
+- Integração com o Claude só por `IClaudeCodeRunner`; nunca `--dangerously-skip-permissions` fora do modo "sem restrições".
+- Mensagens de erro e validação em português.
+
+## Testes
+
+- SQLite real em arquivo temporário (`TempDirectory`, `TestDbContext`, `NoctuaWebApplicationFactory`). Nunca mockar o banco.
+- `FakeClock` para tempo. Nunca chamar o Claude real (CLI falso com fixtures de stream-json).
+- Endpoints usados só nos testes ficam em `Tests/Support/TestEndpoints.cs`.

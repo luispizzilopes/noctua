@@ -1,0 +1,86 @@
+using System.Net;
+using ExtendFile.Noctua.Application.Interfaces.Realtime;
+using ExtendFile.Noctua.Infrastructure.Context;
+using ExtendFile.Noctua.Infrastructure.Settings;
+using ExtendFile.Noctua.Presentation.Hubs;
+using ExtendFile.Noctua.Tests.Support;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ExtendFile.Noctua.Tests.Integration;
+
+public class StartupTests
+{
+    [Fact]
+    public async Task First_start_creates_data_folder_and_database()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        var response = await factory.CreateClient().GetAsync("/api/v1/instance/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var paths = factory.Services.GetRequiredService<NoctuaPaths>();
+        Assert.Equal(Path.GetFullPath(factory.Home.Path), paths.Root);
+        Assert.True(File.Exists(paths.Database));
+        Assert.True(Directory.Exists(paths.Logs));
+        Assert.True(Directory.Exists(paths.Tmp));
+        Assert.True(Directory.Exists(paths.Worktrees));
+        Assert.True(Directory.Exists(paths.Keys));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Empty(await context.Database.GetPendingMigrationsAsync());
+        Assert.Contains((await context.Database.GetAppliedMigrationsAsync()), m => m.EndsWith("_Initial"));
+    }
+
+    [Fact]
+    public async Task Existing_database_is_migrated_and_keeps_its_data()
+    {
+        var home = new TempDirectory();
+        var databasePath = home.Combine("noctua.db");
+        await using (var connection = new SqliteConnection($"Data Source={databasePath}"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE Legado (Nome TEXT); INSERT INTO Legado VALUES ('dado do usuário');";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        using var factory = new NoctuaWebApplicationFactory(home);
+        _ = factory.CreateClient();
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Empty(await context.Database.GetPendingMigrationsAsync());
+        var legacy = await context.Database.SqlQueryRaw<string>("SELECT Nome AS Value FROM Legado").ToListAsync();
+        Assert.Equal(["dado do usuário"], legacy);
+        var journal = await context.Database.SqlQueryRaw<string>("SELECT journal_mode AS Value FROM pragma_journal_mode").ToListAsync();
+        Assert.Equal(["wal"], journal);
+    }
+
+    [Fact]
+    public async Task Hub_accepts_connections_and_receives_realtime_events()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        var server = factory.Server;
+
+        await using var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(server.BaseAddress, NoctuaHub.Route), options =>
+            {
+                options.HttpMessageHandlerFactory = _ => server.CreateHandler();
+                options.Transports = HttpTransportType.LongPolling;
+            })
+            .Build();
+
+        var received = new TaskCompletionSource<string>();
+        connection.On<string>("Ping", message => received.TrySetResult(message));
+        await connection.StartAsync();
+        Assert.Equal(HubConnectionState.Connected, connection.State);
+
+        await factory.Services.GetRequiredService<IRealtimeNotifier>().PublishAsync("Ping", "olá");
+
+        Assert.Equal("olá", await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+}

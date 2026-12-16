@@ -1,0 +1,31 @@
+using ExtendFile.Noctua.Application.Behaviors;
+using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ExtendFile.Noctua.CrossCutting.IoC.Application;
+
+public static class ApplicationDependencyInjection
+{
+    public static void AddApplicationDependencyInjection(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var applicationAssembly = typeof(ValidationBehavior<,>).Assembly;
+
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssembly(applicationAssembly);
+            cfg.LicenseKey = configuration["MediatR:LicenseKey"];
+        });
+
+        // A ordem de registro é a ordem de execução: validação → log → retry de concorrência.
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(RetryOnConcurrencyBehavior<,>));
+
+        services.AddValidatorsFromAssembly(applicationAssembly);
+        services.AddUseCasesDependencyInjection();
+    }
+}

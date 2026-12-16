@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ExtendFile.Noctua.Application\ExtendFile.Noctua.Application.csproj" />
+    <ProjectReference Include="..\ExtendFile.Noctua.Infrastructure\ExtendFile.Noctua.Infrastructure.csproj" />
+    <ProjectReference Include="..\ExtendFile.Noctua.BackgroundJobs\ExtendFile.Noctua.BackgroundJobs.csproj" />
+    <ProjectReference Include="..\ExtendFile.Noctua.CrossCutting\ExtendFile.Noctua.CrossCutting.csproj" />
+    <ProjectReference Include="..\ExtendFile.Noctua.Presentation\ExtendFile.Noctua.Presentation.csproj" />
+  </ItemGroup>
+</Project>
