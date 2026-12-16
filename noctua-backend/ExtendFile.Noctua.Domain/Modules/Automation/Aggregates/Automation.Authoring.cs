@@ -1,0 +1,495 @@
+using ErrorOr;
+using ExtendFile.Noctua.Domain.Modules.Automation.Constants;
+using ExtendFile.Noctua.Domain.Modules.Automation.Contexts;
+using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
+using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
+using ExtendFile.Noctua.Domain.Modules.Automation.Services;
+using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
+
+namespace ExtendFile.Noctua.Domain.Modules.Automation.Aggregates;
+
+public partial class Automation
+{
+    /// <summary>
+    /// Cria uma automação como Rascunho (RN-A01). Salva mesmo incompleta (sem gatilho, sem destino…): o que falta para
+    /// ativar sai de <see cref="GetActivationProblems"/>. Só erros de forma e de grafo impedem salvar.
+    /// </summary>
+    public static ErrorOr<Automation> Create(AutomationDocument document, AuthoringRules rules)
+    {
+        var automation = new Automation { Id = Guid.NewGuid(), CreatedAtUtc = rules.NowUtc };
+        var applied = automation.Apply(document, rules);
+        return applied.IsError ? applied.Errors : automation;
+    }
+
+    /// <summary>Substitui a definição pelo documento inteiro; todos os problemas voltam de uma vez e nada muda se houver algum.</summary>
+    public ErrorOr<Success> Update(AutomationDocument document, AuthoringRules rules)
+        => IsArchivedOrDeleted() ? AutomationErrors.Archived : Apply(document, rules);
+
+    private sealed record SettingsSpec(
+        TaskCreationMode TaskCreationMode, MissedRunPolicy MissedRunPolicy, OverlapPolicy OverlapPolicy, AutomationPriority Priority,
+        int? ApprovalDeadlineHours, int? MaxRunsPerDay, decimal? MaxCostPerMonth, bool CreateTaskWhenNoAction,
+        IReadOnlyList<EntryColumnDocument> EntryColumns);
+
+    private ErrorOr<Success> Apply(AutomationDocument document, AuthoringRules rules)
+    {
+        var errors = new List<Error>();
+
+        var name = document.Name?.Trim() ?? string.Empty;
+        if (name.Length is 0 or > Defaults.NameMaxLength)
+            errors.Add(AutomationErrors.Invalid("name", $"O nome é obrigatório e deve ter no máximo {Defaults.NameMaxLength} caracteres."));
+
+        var description = string.IsNullOrWhiteSpace(document.Description) ? null : document.Description.Trim();
+        if (description is { Length: > Defaults.DescriptionMaxLength })
+            errors.Add(AutomationErrors.Invalid("description", $"A descrição deve ter no máximo {Defaults.DescriptionMaxLength} caracteres."));
+
+        var tags = ValidateTags(document.Tags, errors);
+        var variables = ValidateVariables(document.Variables, errors);
+
+        var destination = document.Destination;
+        if (destination is not null && (!Enum.IsDefined(destination.Kind) || destination.Id == Guid.Empty))
+            errors.Add(AutomationErrors.Invalid("destination", "O destino é inválido."));
+
+        var settings = ValidateSettings(document.Settings, destination, rules, errors);
+        var steps = ValidateSteps(document.Steps, rules, errors, out var renamedKeys);
+        var triggers = ValidateTriggers(document.Triggers, name, rules, errors);
+
+        if (errors.Count > 0)
+            return errors;
+
+        Name = name;
+        Description = description;
+        Variables = variables;
+        ModelProfileId = document.ModelProfileId;
+        DestinationKind = destination?.Kind;
+        DestinationId = destination?.Id;
+        TaskCreationMode = settings.TaskCreationMode;
+        MissedRunPolicy = settings.MissedRunPolicy;
+        OverlapPolicy = settings.OverlapPolicy;
+        Priority = settings.Priority;
+        ApprovalDeadlineHours = settings.ApprovalDeadlineHours;
+        MaxRunsPerDay = settings.MaxRunsPerDay;
+        MaxCostPerMonth = settings.MaxCostPerMonth;
+        CreateTaskWhenNoAction = settings.CreateTaskWhenNoAction;
+        _ = renamedKeys;
+
+        ReplaceTags(tags);
+        ReplaceEntryColumns(settings.EntryColumns);
+        ReplaceSteps(steps);
+        ReplaceTriggers(triggers);
+
+        UpdatedAtUtc = rules.NowUtc;
+        return Result.Success;
+    }
+
+    // ---------- campos simples
+
+    private static List<string> ValidateTags(IReadOnlyList<string>? tags, List<Error> errors)
+    {
+        var clean = (tags ?? [])
+            .Select(t => t?.Trim() ?? string.Empty)
+            .Where(t => t.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (clean.Count > Defaults.MaxTags || clean.Any(t => t.Length > Defaults.TagMaxLength))
+            errors.Add(AutomationErrors.Invalid("tags", $"Use no máximo {Defaults.MaxTags} etiquetas, cada uma com até {Defaults.TagMaxLength} caracteres."));
+
+        return clean;
+    }
+
+    private static List<Variable> ValidateVariables(IReadOnlyList<VariableDocument>? documents, List<Error> errors)
+    {
+        var list = documents ?? [];
+        if (list.Count > Defaults.MaxVariables)
+            errors.Add(AutomationErrors.Invalid("variables", $"Use no máximo {Defaults.MaxVariables} variáveis."));
+
+        var result = new List<Variable>();
+        for (var i = 0; i < list.Count && i < Defaults.MaxVariables; i++)
+        {
+            var created = Variable.Create(list[i].Name, list[i].DefaultValue, list[i].Description, $"variables[{i}]");
+            if (created.IsError)
+            {
+                errors.AddRange(created.Errors);
+                continue;
+            }
+
+            if (result.Any(v => v.Name == created.Value.Name))
+                errors.Add(AutomationErrors.Invalid($"variables[{i}].name", $"A variável \"{created.Value.Name}\" está repetida."));
+            else
+                result.Add(created.Value);
+        }
+
+        return result;
+    }
+
+    private static SettingsSpec ValidateSettings(SettingsDocument? document, DestinationRef? destination, AuthoringRules rules, List<Error> errors)
+    {
+        document ??= new SettingsDocument();
+        var mode = document.TaskCreationMode ?? Defaults.DefaultTaskCreationMode;
+        var missed = document.MissedRunPolicy ?? Defaults.DefaultMissedRunPolicy;
+        var overlap = document.OverlapPolicy ?? Defaults.DefaultOverlapPolicy;
+        var priority = document.Priority ?? Defaults.DefaultPriority;
+
+        if (!Enum.IsDefined(mode))
+            errors.Add(AutomationErrors.Invalid("settings.taskCreationMode", "O modo de criação de tarefas é inválido."));
+        if (!Enum.IsDefined(missed))
+            errors.Add(AutomationErrors.Invalid("settings.missedRunPolicy", "A política de horários perdidos é inválida."));
+        if (!Enum.IsDefined(overlap))
+            errors.Add(AutomationErrors.Invalid("settings.overlapPolicy", "A política de sobreposição é inválida."));
+        if (!Enum.IsDefined(priority))
+            errors.Add(AutomationErrors.Invalid("settings.priority", "A prioridade é inválida."));
+
+        if (document.ApprovalDeadlineHours is { } hours
+            && hours is < Settings.Constants.SettingsRanges.ApprovalDeadlineHoursMin or > Settings.Constants.SettingsRanges.ApprovalDeadlineHoursMax)
+            errors.Add(AutomationErrors.Invalid("settings.approvalDeadlineHours",
+                $"O prazo de aprovação deve estar entre {Settings.Constants.SettingsRanges.ApprovalDeadlineHoursMin} hora e 30 dias."));
+        if (document.MaxRunsPerDay is < 1)
+            errors.Add(AutomationErrors.Invalid("settings.maxRunsPerDay", "O máximo de execuções por dia deve ser de pelo menos 1."));
+        if (document.MaxCostPerMonth is <= 0)
+            errors.Add(AutomationErrors.Invalid("settings.maxCostPerMonth", "O custo máximo por mês deve ser maior que zero."));
+
+        var entryColumns = (document.EntryColumns ?? []).ToList();
+        for (var i = 0; i < entryColumns.Count; i++)
+        {
+            var path = $"settings.entryColumns[{i}]";
+            var entry = entryColumns[i];
+            if (!Enum.IsDefined(entry.State))
+                errors.Add(AutomationErrors.Invalid($"{path}.state", "O estado da execução é inválido."));
+            else if (entryColumns.Take(i).Any(e => e.State == entry.State))
+                errors.Add(AutomationErrors.Invalid($"{path}.state", "Já existe uma coluna de entrada para esse estado."));
+
+            if (destination is null || !rules.Destinations.TryGetValue(destination.Id, out var info))
+                errors.Add(AutomationErrors.Invalid($"{path}.columnId", "Defina um quadro de destino existente para escolher colunas de entrada."));
+            else if (info.Kind != Enums.DestinationKind.Board)
+                errors.Add(AutomationErrors.Invalid($"{path}.columnId", "Colunas de entrada só se aplicam a quadros."));
+            else if (!info.ColumnIds.Contains(entry.ColumnId))
+                errors.Add(AutomationErrors.Invalid($"{path}.columnId", $"A coluna não pertence ao quadro de destino \"{info.Name}\"."));
+        }
+
+        return new SettingsSpec(mode, missed, overlap, priority, document.ApprovalDeadlineHours, document.MaxRunsPerDay,
+            document.MaxCostPerMonth, document.CreateTaskWhenNoAction ?? false, entryColumns);
+    }
+
+    // ---------- etapas
+
+    private List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> ValidateSteps(
+        IReadOnlyList<StepDocument>? documents, AuthoringRules rules, List<Error> errors, out IReadOnlyDictionary<string, string> renamedKeys)
+    {
+        var list = documents ?? [];
+        var result = new List<(Guid, StepSpec, IReadOnlyList<LinkDocument>)>();
+        renamedKeys = new Dictionary<string, string>();
+
+        if (list.Count > Defaults.MaxSteps)
+        {
+            errors.Add(AutomationErrors.Invalid("steps", $"Uma automação pode ter no máximo {Defaults.MaxSteps} etapas."));
+            return result;
+        }
+
+        var existing = _steps.ToDictionary(s => s.Id);
+
+        // Renomear a chave de uma etapa existente leva junto as referências nas demais instruções (RN-S02).
+        var renames = new Dictionary<string, string>();
+        foreach (var document in list)
+        {
+            if (document.Id is { } id && existing.TryGetValue(id, out var current)
+                && !string.IsNullOrWhiteSpace(document.Key) && document.Key.Trim() != current.Key)
+                renames[current.Key] = document.Key.Trim();
+        }
+
+        renamedKeys = renames;
+        var usedIds = new HashSet<Guid>();
+        var usedKeys = new HashSet<string>();
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 0; i < list.Count; i++)
+        {
+            var document = list[i];
+            var path = $"steps[{i}]";
+
+            var id = document.Id ?? Guid.NewGuid();
+            if (document.Id is not null && !usedIds.Add(id))
+                errors.Add(AutomationErrors.Invalid($"{path}.id", "Há duas etapas com a mesma identidade."));
+            usedIds.Add(id);
+
+            var key = document.Key?.Trim() ?? string.Empty;
+            if (!Variable.IsValidName(key) || key.Length > Defaults.StepKeyMaxLength)
+                errors.Add(AutomationErrors.Invalid($"{path}.key", "A chave deve começar com letra minúscula e ter só letras minúsculas, números e _."));
+            else if (!usedKeys.Add(key))
+                errors.Add(AutomationErrors.Invalid($"{path}.key", $"A chave \"{key}\" está repetida."));
+
+            var name = document.Name?.Trim() ?? string.Empty;
+            if (name.Length is 0 or > Defaults.StepNameMaxLength)
+                errors.Add(AutomationErrors.Invalid($"{path}.name", $"O nome da etapa é obrigatório e deve ter no máximo {Defaults.StepNameMaxLength} caracteres."));
+            else if (!usedNames.Add(name))
+                errors.Add(AutomationErrors.Invalid($"{path}.name", $"O nome \"{name}\" está repetido."));
+
+            var instruction = Instruction.RewriteStepKeys(document.Instruction ?? string.Empty, renames);
+            if (instruction.Length > Defaults.InstructionMaxLength)
+                errors.Add(AutomationErrors.Invalid($"{path}.instruction", $"A instrução deve ter no máximo {Defaults.InstructionMaxLength} caracteres."));
+
+            if (!Enum.IsDefined(document.ActionType))
+            {
+                errors.Add(AutomationErrors.Invalid($"{path}.actionType", "O tipo de ação é inválido."));
+                continue;
+            }
+
+            var profile = ActionTypeCatalog.Get(document.ActionType);
+
+            var source = document.Permissions ?? profile.Permissions;
+            var permissions = PermissionSet.Create(source.WriteFiles, source.DeleteFiles, source.WebAccess, source.AllowedSites,
+                source.AllowedCommands, source.AllowedMcpServers, source.PushCode, $"{path}.permissions");
+            if (permissions.IsError)
+                errors.AddRange(permissions.Errors);
+
+            var duration = document.MaxDurationMinutes ?? profile.MaxDurationMinutes;
+            if (duration is < 1 or > Defaults.MaxStepDurationMinutes)
+                errors.Add(AutomationErrors.Invalid($"{path}.maxDurationMinutes", $"O tempo máximo deve estar entre 1 minuto e {Defaults.MaxStepDurationMinutes} minutos."));
+
+            if (document.MaxRetries is < Defaults.MaxRetriesMin or > Defaults.MaxRetriesMax)
+                errors.Add(AutomationErrors.Invalid($"{path}.maxRetries", $"As novas tentativas devem estar entre {Defaults.MaxRetriesMin} e {Defaults.MaxRetriesMax}."));
+
+            var schema = OutputSchema.Create(document.ReturnFields ?? profile.ReturnFields, $"{path}.returnFields");
+            if (schema.IsError)
+                errors.AddRange(schema.Errors);
+
+            var contextFiles = ValidateContextFiles(document, path, rules, errors);
+
+            if (document.DestinationOverride is { } over && (!Enum.IsDefined(over.Kind) || over.Id == Guid.Empty))
+                errors.Add(AutomationErrors.Invalid($"{path}.destinationOverride", "O destino da etapa é inválido."));
+
+            RepeatSettings? repeat = null;
+            if (document.Repeat is { } r)
+            {
+                repeat = r with
+                {
+                    SourceStepKey = Rename(r.SourceStepKey?.Trim() ?? string.Empty, renames),
+                    Field = r.Field?.Trim() ?? string.Empty,
+                    EndStepKey = string.IsNullOrWhiteSpace(r.EndStepKey) ? null : Rename(r.EndStepKey.Trim(), renames)
+                };
+                if (repeat.SourceStepKey.Length == 0 || repeat.Field.Length == 0)
+                    errors.Add(AutomationErrors.Invalid($"{path}.repeat", "Informe a etapa e o campo de lista da repetição."));
+            }
+
+            var unrestricted = ValidateUnrestricted(document, name, existing.GetValueOrDefault(id), path, errors);
+
+            var links = (document.Links ?? []).Select(l => l with { To = Rename(l.To?.Trim() ?? string.Empty, renames) }).ToList();
+
+            if (permissions.IsError || schema.IsError)
+                continue;
+
+            result.Add((id, new StepSpec(key, name, instruction, document.ActionType, document.ModelProfileId, document.WorkspaceId,
+                permissions.Value, duration, document.MaxRetries, schema.Value.Fields, contextFiles, document.DestinationOverride,
+                document.Optional, repeat, unrestricted, i), links));
+        }
+
+        // Ligações e grafo: só com as etapas básicas válidas, para os caminhos não se perderem.
+        if (result.Count == list.Count)
+            ValidateGraph(result, errors);
+
+        return result;
+    }
+
+    private static List<string> ValidateContextFiles(StepDocument document, string path, AuthoringRules rules, List<Error> errors)
+    {
+        var files = (document.ContextFiles ?? [])
+            .Select(f => f?.Trim() ?? string.Empty)
+            .Where(f => f.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (files.Count == 0)
+            return files;
+
+        if (files.Count > Defaults.MaxContextFiles || files.Any(f => f.Length > Defaults.ContextFileMaxLength))
+            errors.Add(AutomationErrors.Invalid($"{path}.contextFiles", $"Use no máximo {Defaults.MaxContextFiles} arquivos de contexto, com caminhos de até {Defaults.ContextFileMaxLength} caracteres."));
+
+        if (document.WorkspaceId is not { } workspaceId)
+        {
+            errors.Add(AutomationErrors.Invalid($"{path}.contextFiles", "Arquivos de contexto precisam de um espaço de trabalho na etapa."));
+            return files;
+        }
+
+        // Espaço desconhecido (removido): a conferência fica para a ativação, que o recusa.
+        if (rules.Workspaces.TryGetValue(workspaceId, out var workspace))
+        {
+            for (var i = 0; i < files.Count; i++)
+            {
+                if (!ContextFilePolicy.IsInside(workspace.Path, files[i]))
+                    errors.Add(AutomationErrors.Invalid($"{path}.contextFiles[{i}]", $"O arquivo \"{files[i]}\" está fora do espaço de trabalho \"{workspace.Name}\"."));
+            }
+        }
+        else if (files.Any(ContextFilePolicy.EscapesRelative))
+        {
+            errors.Add(AutomationErrors.Invalid($"{path}.contextFiles", "Os arquivos de contexto não podem sair do espaço de trabalho."));
+        }
+
+        return files;
+    }
+
+    private static bool ValidateUnrestricted(StepDocument document, string name, Step? existing, string path, List<Error> errors)
+    {
+        if (!document.Unrestricted)
+            return false;
+
+        // Já estava nesse modo: salvar o documento de novo não exige repetir a confirmação.
+        if (existing is { Unrestricted: true })
+            return true;
+
+        var confirmation = document.UnrestrictedConfirmation;
+        if (confirmation is not { Confirmed: true } || !string.Equals(confirmation.StepName?.Trim(), name, StringComparison.Ordinal))
+        {
+            errors.Add(AutomationErrors.Invalid($"{path}.unrestrictedConfirmation",
+                "Para liberar o modo \"sem restrições\", confirme e digite o nome exato da etapa. A etapa continua restrita."));
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ValidateGraph(List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> steps, List<Error> errors)
+    {
+        var graph = new List<GraphStep>();
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var (_, spec, links) = steps[i];
+            var graphLinks = new List<GraphLink>();
+
+            if (links.Count > Defaults.MaxLinksPerStep)
+                errors.Add(AutomationErrors.Invalid($"steps[{i}].links", $"Cada etapa pode ter no máximo {Defaults.MaxLinksPerStep} saídas."));
+
+            for (var j = 0; j < links.Count && j < Defaults.MaxLinksPerStep; j++)
+            {
+                var link = links[j];
+                var path = $"steps[{i}].links[{j}]";
+
+                if (graphLinks.Any(g => g.To == link.To))
+                    errors.Add(AutomationErrors.Invalid($"{path}.to", $"Já existe uma ligação dessa etapa para \"{link.To}\"."));
+
+                if (link.Condition is { } condition)
+                    errors.AddRange(condition.Validate($"{path}.condition", allowOtherwise: true));
+
+                if (link.Timing is { } timing)
+                {
+                    var checkedTiming = LinkTiming.Create(timing.DelayMinutes, timing.StartAt, $"{path}.timing");
+                    if (checkedTiming.IsError)
+                        errors.AddRange(checkedTiming.Errors);
+                }
+
+                graphLinks.Add(new GraphLink(link.To, link.Condition));
+            }
+
+            graph.Add(new GraphStep(spec.Key, spec.Name, spec.ReturnFields, spec.Repeat, graphLinks));
+        }
+
+        errors.AddRange(FlowGraphValidator.Validate(graph));
+    }
+
+    // ---------- gatilhos
+
+    private List<(Guid Id, TriggerSpec Spec)> ValidateTriggers(
+        IReadOnlyList<TriggerDocument>? documents, string name, AuthoringRules rules, List<Error> errors)
+    {
+        var list = documents ?? [];
+        var result = new List<(Guid Id, TriggerSpec Spec)>();
+
+        if (list.Count > Defaults.MaxTriggers)
+        {
+            errors.Add(AutomationErrors.Invalid("triggers", $"Uma automação pode ter no máximo {Defaults.MaxTriggers} gatilhos."));
+            return result;
+        }
+
+        var existing = _triggers.ToDictionary(t => t.Id);
+        var usedIds = new HashSet<Guid>();
+
+        for (var i = 0; i < list.Count; i++)
+        {
+            var document = list[i];
+            var id = document.Id ?? Guid.NewGuid();
+            if (document.Id is not null && !usedIds.Add(id))
+                errors.Add(AutomationErrors.Invalid($"triggers[{i}].id", "Há dois gatilhos com a mesma identidade."));
+            usedIds.Add(id);
+
+            var previous = existing.GetValueOrDefault(id)?.Schedule.RunAtUtc;
+            var spec = TriggerValidator.Validate(document, $"triggers[{i}]", rules, Id, previous);
+            if (spec.IsError)
+                errors.AddRange(spec.Errors);
+            else
+                result.Add((id, spec.Value));
+        }
+
+        // Encadeamento: o grafo das demais automações com os gatilhos novos desta (RN-S11).
+        var sources = result.Select(t => t.Spec.Schedule).Where(s => s.SourceAutomationId is not null)
+            .Select(s => s.SourceAutomationId!.Value).Distinct().ToList();
+        if (sources.Count > 0 && errors.Count == 0)
+        {
+            var graph = rules.ChainGraph.Where(kv => kv.Key != Id).ToDictionary(kv => kv.Key, kv => kv.Value);
+            graph[Id] = new ChainNode(string.IsNullOrWhiteSpace(name) ? Name : name, sources);
+            if (ChainCycleDetector.FindCycle(graph, startAt: Id) is { } cycle)
+                errors.Add(AutomationErrors.ChainCycle(cycle));
+        }
+
+        return result;
+    }
+
+    // ---------- aplicação do estado validado
+
+    private void ReplaceTags(IReadOnlyList<string> tags)
+    {
+        _tags.RemoveAll(t => !tags.Contains(t.Value, StringComparer.OrdinalIgnoreCase));
+        foreach (var tag in tags.Where(tag => !_tags.Any(t => string.Equals(t.Value, tag, StringComparison.OrdinalIgnoreCase))))
+            _tags.Add(new AutomationTag(tag));
+    }
+
+    private void ReplaceEntryColumns(IReadOnlyList<EntryColumnDocument> columns)
+    {
+        _entryColumns.Clear();
+        _entryColumns.AddRange(columns.Select(c => new EntryColumn(c.State, c.ColumnId)));
+    }
+
+    private void ReplaceSteps(List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> steps)
+    {
+        var keep = steps.Select(s => s.Id).ToHashSet();
+        _steps.RemoveAll(s => !keep.Contains(s.Id));
+
+        foreach (var (id, spec, _) in steps)
+        {
+            var current = _steps.FirstOrDefault(s => s.Id == id);
+            if (current is null)
+                _steps.Add(new Step(id, spec));
+            else
+                current.Apply(spec);
+        }
+
+        _steps.Sort((a, b) => a.Position.CompareTo(b.Position));
+
+        var idByKey = steps.ToDictionary(s => s.Spec.Key, s => s.Id);
+        _links.Clear();
+        foreach (var (id, _, links) in steps)
+        {
+            for (var order = 0; order < links.Count; order++)
+            {
+                var link = links[order];
+                var timing = link.Timing is { IsEmpty: true } ? null : link.Timing;
+                _links.Add(new StepLink(id, idByKey[link.To], order, link.Condition, timing, link.RequiresApproval));
+            }
+        }
+    }
+
+    private void ReplaceTriggers(List<(Guid Id, TriggerSpec Spec)> triggers)
+    {
+        var keep = triggers.Select(t => t.Id).ToHashSet();
+        _triggers.RemoveAll(t => !keep.Contains(t.Id));
+
+        for (var i = 0; i < triggers.Count; i++)
+        {
+            var (id, spec) = triggers[i];
+            var current = _triggers.FirstOrDefault(t => t.Id == id);
+            if (current is null)
+                _triggers.Add(new Trigger(id, spec, i));
+            else
+                current.Apply(spec, i);
+        }
+    }
+}

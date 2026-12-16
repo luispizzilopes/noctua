@@ -1,0 +1,39 @@
+{
+  "name": "Atualizar planilha",
+  "description": "Coleta dados de uma página e atualiza uma planilha pela integração com o Google Sheets.",
+  "tags": ["planilha"],
+  "variables": [
+    { "name": "fonte", "defaultValue": "https://exemplo.com/cotacoes", "description": "Página de onde os dados são coletados" },
+    { "name": "planilha", "defaultValue": "Cotações", "description": "Nome da planilha atualizada" }
+  ],
+  "steps": [
+    {
+      "key": "coletar",
+      "name": "Coletar dados",
+      "instruction": "Abra {fonte} e extraia os dados atuais em forma de tabela.",
+      "actionType": "DataCollection",
+      "links": [
+        { "to": "atualizar", "condition": { "kind": "Status", "status": "Success" } }
+      ]
+    },
+    {
+      "key": "atualizar",
+      "name": "Atualizar planilha",
+      "instruction": "Atualize a planilha {planilha} com estes dados:\n\n{etapas.coletar.dados}",
+      "actionType": "Free",
+      "permissions": {
+        "writeFiles": false,
+        "deleteFiles": false,
+        "webAccess": false,
+        "allowedSites": [],
+        "allowedCommands": [],
+        "allowedMcpServers": ["Google Sheets"],
+        "pushCode": false
+      }
+    }
+  ],
+  "triggers": [
+    { "schedule": { "type": "FixedTimes", "times": ["18:00"], "daysOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] } },
+    { "schedule": { "type": "Manual" } }
+  ]
+}

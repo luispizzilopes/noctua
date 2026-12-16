@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Exceptions;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
@@ -9,6 +10,7 @@ using ExtendFile.Noctua.Domain.Interfaces.Repositories.Workspace;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
+using ExtendFile.Noctua.Infrastructure.Repositories.Automation;
 using ExtendFile.Noctua.Infrastructure.Repositories.Board;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
 using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
@@ -38,6 +40,7 @@ public class UnitOfWork : IUnitOfWork
     private CardRepository? _cardRepository;
     private TodoListRepository? _todoListRepository;
     private TodoItemRepository? _todoItemRepository;
+    private AutomationRepository? _automationRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -77,6 +80,9 @@ public class UnitOfWork : IUnitOfWork
 
     public ITodoItemRepository TodoItemRepository
         => _todoItemRepository ??= new TodoItemRepository(_context);
+
+    public IAutomationRepository AutomationRepository
+        => _automationRepository ??= new AutomationRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

@@ -25,6 +25,11 @@ public class TodoItemRepository : ITodoItemRepository
 
     public void Remove(TodoItemAggregate item) => _context.Set<TodoItemAggregate>().Remove(item);
 
+    public async Task<IReadOnlyList<TodoItemAggregate>> GetByAutomationAsync(Guid automationId, CancellationToken cancellationToken = default)
+        => await _context.Set<TodoItemAggregate>()
+            .Where(x => x.Content.AutomationId == automationId)
+            .ToListAsync(cancellationToken);
+
     public Task<PaginedResult<TodoItemAggregate>> ListAsync(
         Guid todoListId, bool includeCompleted, PaginationParams pagination, CancellationToken cancellationToken = default)
         => _context.Set<TodoItemAggregate>().AsNoTracking()

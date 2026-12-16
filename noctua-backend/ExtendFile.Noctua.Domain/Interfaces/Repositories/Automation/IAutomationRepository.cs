@@ -1,0 +1,38 @@
+using ExtendFile.Noctua.BuildingBlocks.Pagination;
+using ExtendFile.Noctua.Domain.Modules.Automation.Contexts;
+using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
+using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation;
+
+namespace ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
+
+/// <param name="Status">Só esse estado; nulo = qualquer (exceto excluídas, que nunca aparecem).</param>
+/// <param name="Tag">Só automações com essa etiqueta (sem distinção de maiúsculas).</param>
+/// <param name="Search">Texto contido no nome.</param>
+public sealed record AutomationFilter(AutomationStatus? Status = null, string? Tag = null, string? Search = null);
+
+public interface IAutomationRepository
+{
+    /// <summary>Rastreada, com etapas, ligações, gatilhos, etiquetas e colunas de entrada; só as não excluídas.</summary>
+    Task<AutomationAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Sem distinção de maiúsculas, entre as não excluídas. <paramref name="excludeId"/> ignora a própria automação numa edição.</summary>
+    Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default);
+
+    Task AddAsync(AutomationAggregate automation, CancellationToken cancellationToken = default);
+
+    void Remove(AutomationAggregate automation);
+
+    /// <summary>Somente leitura, por nome.</summary>
+    Task<PaginedResult<AutomationAggregate>> ListAsync(AutomationFilter filter, PaginationParams pagination, CancellationToken cancellationToken = default);
+
+    /// <summary>Gatilhos encadeados de todas as automações não arquivadas e não excluídas (RN-S11).</summary>
+    Task<IReadOnlyDictionary<Guid, ChainNode>> GetChainGraphAsync(CancellationToken cancellationToken = default);
+
+    Task AddVersionAsync(AutomationVersion version, CancellationToken cancellationToken = default);
+
+    /// <summary>Somente leitura, da mais nova para a mais antiga.</summary>
+    Task<IReadOnlyList<AutomationVersion>> ListVersionsAsync(Guid automationId, CancellationToken cancellationToken = default);
+
+    Task<AutomationVersion?> GetVersionAsync(Guid automationId, int number, CancellationToken cancellationToken = default);
+}

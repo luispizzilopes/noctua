@@ -12,6 +12,9 @@ public interface ITodoItemRepository
 
     void Remove(TodoItemAggregate item);
 
+    /// <summary>Rastreados: todos os itens gerados pela automação (vínculo de RN-K07), em qualquer lista.</summary>
+    Task<IReadOnlyList<TodoItemAggregate>> GetByAutomationAsync(Guid automationId, CancellationToken cancellationToken = default);
+
     /// <summary>Somente leitura, em ordem de posição.</summary>
     Task<PaginedResult<TodoItemAggregate>> ListAsync(
         Guid todoListId, bool includeCompleted, PaginationParams pagination, CancellationToken cancellationToken = default);

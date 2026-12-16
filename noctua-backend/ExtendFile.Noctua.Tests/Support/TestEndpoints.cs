@@ -2,6 +2,7 @@ using Asp.Versioning;
 using ErrorOr;
 using ExtendFile.Noctua.Presentation.Extensions;
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -61,6 +62,8 @@ public class TestErrorQueryHandler : IRequestHandler<TestErrorQuery, ErrorOr<str
             "not-found" => Error.NotFound("Automation.NotFound", "Automação não encontrada."),
             "conflict" => Error.Conflict("Automation.NameInUse", "Já existe uma automação com esse nome."),
             "boom" => throw new InvalidOperationException("segredo interno que não pode vazar"),
+            "too-large" => throw new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge),
+            "malformed" => throw new BadHttpRequestException("Corpo ilegível.", StatusCodes.Status400BadRequest),
             _ => "ok"
         };
         return Task.FromResult(result);

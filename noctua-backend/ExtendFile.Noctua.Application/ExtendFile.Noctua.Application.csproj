@@ -3,6 +3,9 @@
     <ProjectReference Include="..\ExtendFile.Noctua.Domain\ExtendFile.Noctua.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Modules\Automation\Templates\*.json" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="MediatR" />

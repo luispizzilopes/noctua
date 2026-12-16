@@ -28,7 +28,14 @@ public static class ConfigurationExtension
         // Toda rota da API exige o token local; as exceções usam [AllowAnonymous] de forma explícita.
         // Não há CORS: sem AddCors/UseCors nenhuma resposta libera outra origem (RN-P09).
         services
-            .AddControllers(options => options.Filters.Add(new AuthorizeFilter()))
+            .AddControllers(options =>
+            {
+                options.Filters.Add(new AuthorizeFilter());
+
+                // A validação é explícita (CommandValidator e agregados, com o caminho do campo). Sem isto o MVC
+                // recusaria com outro formato qualquer string não anulável ausente, como em rascunhos incompletos.
+                options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+            })
             .AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());

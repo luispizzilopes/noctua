@@ -1,0 +1,85 @@
+using ExtendFile.Noctua.BuildingBlocks.Pagination;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
+using ExtendFile.Noctua.Domain.Modules.Automation.Contexts;
+using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
+using ExtendFile.Noctua.Infrastructure.Context;
+using ExtendFile.Noctua.Infrastructure.Extensions;
+using Microsoft.EntityFrameworkCore;
+using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation;
+using AutomationStatus = ExtendFile.Noctua.Domain.Modules.Automation.Enums.AutomationStatus;
+
+namespace ExtendFile.Noctua.Infrastructure.Repositories.Automation;
+
+public class AutomationRepository : IAutomationRepository
+{
+    private readonly AppDbContext _context;
+
+    public AutomationRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    // Etapas, ligações, gatilhos, etiquetas e colunas de entrada são owned: o EF os carrega junto com a automação.
+    public Task<AutomationAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        => _context.Set<AutomationAggregate>().FirstOrDefaultAsync(x => x.Id == id && x.DeletedAtUtc == null, cancellationToken);
+
+    public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
+        => _context.Set<AutomationAggregate>().AsNoTracking()
+            .AnyAsync(x => x.Name == name && x.DeletedAtUtc == null && (excludeId == null || x.Id != excludeId), cancellationToken);
+
+    public async Task AddAsync(AutomationAggregate automation, CancellationToken cancellationToken = default)
+        => await _context.Set<AutomationAggregate>().AddAsync(automation, cancellationToken);
+
+    public void Remove(AutomationAggregate automation) => _context.Set<AutomationAggregate>().Remove(automation);
+
+    public Task<PaginedResult<AutomationAggregate>> ListAsync(
+        AutomationFilter filter, PaginationParams pagination, CancellationToken cancellationToken = default)
+    {
+        var query = _context.Set<AutomationAggregate>().AsNoTracking().Where(x => x.DeletedAtUtc == null);
+
+        if (filter.Status is { } status)
+            query = query.Where(x => x.Status == status);
+
+        if (!string.IsNullOrWhiteSpace(filter.Tag))
+        {
+            var tag = filter.Tag.Trim();
+            query = query.Where(x => x.Tags.Any(t => t.Value == tag));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var pattern = "%" + filter.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            query = query.Where(x => EF.Functions.Like(x.Name, pattern, "\\"));
+        }
+
+        return query.OrderBy(x => x.Name).ThenBy(x => x.Id).ToPaginedResultAsync(pagination, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, ChainNode>> GetChainGraphAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _context.Set<AutomationAggregate>().AsNoTracking()
+            .Where(x => x.DeletedAtUtc == null && x.Status != AutomationStatus.Archived)
+            .Select(x => new
+            {
+                x.Id,
+                x.Name,
+                Sources = x.Triggers.Where(t => t.SourceAutomationId != null).Select(t => t.SourceAutomationId!.Value).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => r.Id, r => new ChainNode(r.Name, r.Sources));
+    }
+
+    public async Task AddVersionAsync(AutomationVersion version, CancellationToken cancellationToken = default)
+        => await _context.Set<AutomationVersion>().AddAsync(version, cancellationToken);
+
+    public async Task<IReadOnlyList<AutomationVersion>> ListVersionsAsync(Guid automationId, CancellationToken cancellationToken = default)
+        => await _context.Set<AutomationVersion>().AsNoTracking()
+            .Where(x => x.AutomationId == automationId)
+            .OrderByDescending(x => x.Number)
+            .ToListAsync(cancellationToken);
+
+    public Task<AutomationVersion?> GetVersionAsync(Guid automationId, int number, CancellationToken cancellationToken = default)
+        => _context.Set<AutomationVersion>().AsNoTracking()
+            .FirstOrDefaultAsync(x => x.AutomationId == automationId && x.Number == number, cancellationToken);
+}

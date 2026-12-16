@@ -91,6 +91,17 @@ public class ApiPipelineTests : IClassFixture<NoctuaWebApplicationFactory>, IAsy
     }
 
     [Fact]
+    public async Task Request_body_above_the_limit_is_413_and_a_malformed_one_is_400_never_500()
+    {
+        var tooLarge = await _client.GetAsync("/api/v1/test/error/too-large");
+        var malformed = await _client.GetAsync("/api/v1/test/error/malformed");
+
+        await tooLarge.AssertProblemAsync(HttpStatusCode.RequestEntityTooLarge, "RequestEntityTooLarge");
+        await malformed.AssertProblemAsync(HttpStatusCode.BadRequest, "RequestRejected");
+        Assert.DoesNotContain("Request body too large", await tooLarge.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Unknown_api_route_returns_404_problem_instead_of_spa()
     {
         var response = await _client.GetAsync("/api/v1/nao-existe");

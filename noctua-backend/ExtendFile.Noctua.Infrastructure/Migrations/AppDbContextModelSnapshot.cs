@@ -18,6 +18,128 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ApprovalDeadlineHours")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("CreateTaskWhenNoAction")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CurrentVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DestinationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DestinationKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EverActivated")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("MaxCostPerMonth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("MaxRunsPerDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MissedRunPolicy")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ModelProfileId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("OverlapPolicy")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaskCreationMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Variables")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAtUtc\" IS NULL");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Automations", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Automation.Entities.AutomationVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AutomationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutomationId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("AutomationVersions", (string)null);
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", b =>
                 {
                     b.Property<Guid>("Id")
@@ -483,6 +605,255 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Workspaces", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation", b =>
+                {
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.AutomationTag", "Tags", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT")
+                                .UseCollation("NOCASE");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("Value");
+
+                            b1.HasIndex("AutomationId", "Value")
+                                .IsUnique();
+
+                            b1.ToTable("AutomationTags", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("AutomationId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.EntryColumn", "EntryColumns", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("ColumnId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("State")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AutomationId");
+
+                            b1.HasIndex("ColumnId");
+
+                            b1.ToTable("AutomationEntryColumns", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("AutomationId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.Step", "Steps", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("ActionType")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("ContextFiles")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("DestinationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("DestinationKind")
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Instruction")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(40)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("MaxDurationMinutes")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("MaxRetries")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid?>("ModelProfileId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("Optional")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Permissions")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Repeat")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("ReturnFields")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("Unrestricted")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid?>("WorkspaceId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AutomationId");
+
+                            b1.HasIndex("DestinationId");
+
+                            b1.HasIndex("ModelProfileId");
+
+                            b1.HasIndex("WorkspaceId");
+
+                            b1.ToTable("Steps", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("AutomationId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.StepLink", "Links", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Condition")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("FromStepId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Order")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<bool>("RequiresApproval")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Timing")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("ToStepId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AutomationId");
+
+                            b1.HasIndex("FromStepId");
+
+                            b1.ToTable("StepLinks", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("AutomationId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.Trigger", "Triggers", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("EndsAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int?>("MaxRuns")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Schedule")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("SourceAutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("StartsAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("TimeZoneId")
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AutomationId");
+
+                            b1.HasIndex("SourceAutomationId");
+
+                            b1.ToTable("Triggers", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("AutomationId");
+                        });
+
+                    b.Navigation("EntryColumns");
+
+                    b.Navigation("Links");
+
+                    b.Navigation("Steps");
+
+                    b.Navigation("Tags");
+
+                    b.Navigation("Triggers");
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Automation.Entities.AutomationVersion", b =>
+                {
+                    b.HasOne("ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation", null)
+                        .WithMany()
+                        .HasForeignKey("AutomationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", b =>

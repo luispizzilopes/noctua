@@ -33,6 +33,11 @@ public class CardRepository : ICardRepository
             .OrderBy(x => x.ColumnId).ThenBy(x => x.Position).ThenBy(x => x.Id)
             .ToPaginedResultAsync(pagination, cancellationToken);
 
+    public async Task<IReadOnlyList<CardAggregate>> GetByAutomationAsync(Guid automationId, CancellationToken cancellationToken = default)
+        => await _context.Set<CardAggregate>()
+            .Where(x => x.Content.AutomationId == automationId)
+            .ToListAsync(cancellationToken);
+
     public Task<bool> AnyInColumnAsync(Guid columnId, CancellationToken cancellationToken = default)
         => _context.Set<CardAggregate>().AsNoTracking().AnyAsync(x => x.ColumnId == columnId, cancellationToken);
 

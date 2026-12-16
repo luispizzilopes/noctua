@@ -1,0 +1,20 @@
+{
+  "name": "Pesquisa diária",
+  "description": "Pesquisa as novidades de um tema todo dia de manhã e entrega um resumo.",
+  "tags": ["pesquisa"],
+  "variables": [
+    { "name": "tema", "defaultValue": "inteligência artificial", "description": "Assunto pesquisado" }
+  ],
+  "steps": [
+    {
+      "key": "pesquisa",
+      "name": "Pesquisa",
+      "instruction": "Pesquise as novidades mais relevantes de hoje sobre {tema}. Resuma em até 5 itens, citando a fonte de cada um.",
+      "actionType": "WebResearch"
+    }
+  ],
+  "triggers": [
+    { "schedule": { "type": "FixedTimes", "times": ["08:00"] } },
+    { "schedule": { "type": "Manual" } }
+  ]
+}

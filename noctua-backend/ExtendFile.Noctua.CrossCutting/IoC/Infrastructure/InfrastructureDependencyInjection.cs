@@ -90,7 +90,7 @@ public static class InfrastructureDependencyInjection
             return new SensitivePathPolicy(WithCanonical(resolver, home), WithCanonical(resolver, paths.Root));
         });
 
-        services.AddSingleton<IWorkspaceUsageChecker, NullWorkspaceUsageChecker>();
+        services.AddScoped<IWorkspaceUsageChecker, WorkspaceUsageChecker>();
     }
 
     private static void AddSecretServices(this IServiceCollection services)
@@ -106,9 +106,10 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddScoped<ISecretMaskerFactory, SecretMaskerFactory>();
         services.AddScoped<ISecretResolver, SecretResolver>();
-        services.AddSingleton<ISecretUsageChecker, NullSecretUsageChecker>();
-        services.AddSingleton<IModelProfileUsageChecker, NullModelProfileUsageChecker>();
-        services.AddSingleton<IDestinationUsageChecker, NullDestinationUsageChecker>();
-        services.AddSingleton<IColumnUsageChecker, NullColumnUsageChecker>();
+        services.AddScoped<ISecretUsageChecker, SecretUsageChecker>();
+        services.AddScoped<IModelProfileUsageChecker, ModelProfileUsageChecker>();
+        services.AddScoped<IDestinationUsageChecker, DestinationUsageChecker>();
+        services.AddScoped<IColumnUsageChecker, ColumnUsageChecker>();
+        services.AddSingleton<IModelTestHistory, NullModelTestHistory>();
     }
 }

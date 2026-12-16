@@ -16,6 +16,9 @@ public interface ICardRepository
     Task<PaginedResult<CardAggregate>> ListAsync(
         Guid boardId, Guid? columnId, bool includeArchived, PaginationParams pagination, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreados: todos os cartões gerados pela automação (vínculo de RN-K07), em qualquer quadro.</summary>
+    Task<IReadOnlyList<CardAggregate>> GetByAutomationAsync(Guid automationId, CancellationToken cancellationToken = default);
+
     /// <summary>A coluna tem cartões (arquivados contam: eles também precisam de destino)?</summary>
     Task<bool> AnyInColumnAsync(Guid columnId, CancellationToken cancellationToken = default);
 

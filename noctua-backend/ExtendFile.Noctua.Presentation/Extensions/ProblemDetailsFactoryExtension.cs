@@ -60,6 +60,7 @@ public static class ProblemDetailsFactoryExtension
         StatusCodes.Status403Forbidden => "Acesso negado.",
         StatusCodes.Status404NotFound => "Recurso não encontrado.",
         StatusCodes.Status409Conflict => "Conflito.",
+        StatusCodes.Status413PayloadTooLarge => "Corpo da requisição grande demais.",
         _ => "Ocorreu um erro inesperado."
     };
 }

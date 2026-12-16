@@ -11,6 +11,8 @@ namespace ExtendFile.Noctua.Presentation.Middlewares;
 public class ErrorMiddleware
 {
     public const string UnexpectedCode = "InternalServerError";
+    public const string RejectedCode = "RequestRejected";
+    public const string TooLargeCode = "RequestEntityTooLarge";
 
     private readonly RequestDelegate _next;
     private readonly ILoggerManager _logger;
@@ -30,6 +32,24 @@ public class ErrorMiddleware
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
             // Cliente desistiu da requisição; nada a responder.
+        }
+        catch (BadHttpRequestException ex) when (!context.Response.HasStarted)
+        {
+            // Requisição malformada ou grande demais (ex.: definição de automação acima de 1 MB): erro do cliente, não do servidor.
+            _logger.LogWarn(ex, "Requisição recusada em {Method} {Path}: {Reason}",
+                context.Request.Method, context.Request.Path.Value ?? string.Empty, ex.Message);
+
+            var tooLarge = ex.StatusCode == StatusCodes.Status413PayloadTooLarge;
+            var problem = new ProblemDetails
+            {
+                Status = ex.StatusCode,
+                Title = ProblemDetailsFactoryExtension.TitleFor(ex.StatusCode),
+                Detail = tooLarge ? "O corpo da requisição passa do tamanho máximo permitido para este endereço." : "A requisição está malformada."
+            }.WithDefaults(tooLarge ? TooLargeCode : RejectedCode, context);
+
+            context.Response.Clear();
+            context.Response.StatusCode = ex.StatusCode;
+            await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
         }
         catch (Exception ex)
         {

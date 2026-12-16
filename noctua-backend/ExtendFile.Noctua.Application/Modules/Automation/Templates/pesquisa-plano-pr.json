@@ -1,0 +1,43 @@
+{
+  "name": "Pesquisa → Plano → PR",
+  "description": "Pesquisa ideias de melhoria, planeja a mais relevante e abre um PR com a implementação, pedindo sua aprovação antes de mexer no código.",
+  "tags": ["código"],
+  "variables": [
+    { "name": "app", "defaultValue": "meu app", "description": "Nome do produto pesquisado" }
+  ],
+  "steps": [
+    {
+      "key": "pesquisa",
+      "name": "Pesquisa",
+      "instruction": "Pesquise melhorias e novas features que apps parecidos com {app} lançaram recentemente. Liste as melhores e dê uma nota de relevância de 0 a 10 para o conjunto.",
+      "actionType": "WebResearch",
+      "returnFields": [
+        { "name": "features", "type": "TextList", "description": "Features encontradas" },
+        { "name": "relevancia", "type": "Number", "min": 0, "max": 10, "description": "Relevância geral" }
+      ],
+      "links": [
+        {
+          "to": "plano",
+          "condition": { "kind": "Field", "field": "relevancia", "operator": "GreaterThanOrEqual", "value": "7" }
+        }
+      ]
+    },
+    {
+      "key": "plano",
+      "name": "Plano",
+      "instruction": "A partir desta pesquisa, escolha a feature mais promissora e escreva um plano de implementação para {app}:\n\n{etapas.pesquisa.resumo}",
+      "actionType": "Planning",
+      "links": [ { "to": "implementar", "requiresApproval": true } ]
+    },
+    {
+      "key": "implementar",
+      "name": "Implementar",
+      "instruction": "Implemente o plano abaixo em uma branch nova, rode os testes e abra um PR:\n\n{etapas.plano.plano}",
+      "actionType": "Code"
+    }
+  ],
+  "triggers": [
+    { "schedule": { "type": "Cron", "cronExpression": "0 9 * * 1" } },
+    { "schedule": { "type": "Manual" } }
+  ]
+}
