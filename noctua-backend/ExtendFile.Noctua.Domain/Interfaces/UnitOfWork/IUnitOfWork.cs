@@ -1,7 +1,9 @@
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Todo;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Workspace;
 
 namespace ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
@@ -13,6 +15,10 @@ public interface IUnitOfWork
     IWorkspaceRepository WorkspaceRepository { get; }
     ISecretRepository SecretRepository { get; }
     IModelProfileRepository ModelProfileRepository { get; }
+    IBoardRepository BoardRepository { get; }
+    ICardRepository CardRepository { get; }
+    ITodoListRepository TodoListRepository { get; }
+    ITodoItemRepository TodoItemRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

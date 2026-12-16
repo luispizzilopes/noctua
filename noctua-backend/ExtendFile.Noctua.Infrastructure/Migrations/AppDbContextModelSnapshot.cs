@@ -18,6 +18,109 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Boards", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Card", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ArchivedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BoardId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ColumnId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("MovedByUser")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Position")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Content", "ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Card.Content#TaskContent", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Artifacts")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("DateUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Labels")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("RunState")
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Summary")
+                                .HasMaxLength(4000)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("TEXT");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ColumnId");
+
+                    b.HasIndex("BoardId", "ColumnId", "Position");
+
+                    b.ToTable("Cards", (string)null);
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Instance.Aggregates.AccessToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -226,6 +329,106 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.ToTable("InstanceSettings", (string)null);
                 });
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Todo.Aggregates.TodoItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Position")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TodoListId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Content", "ExtendFile.Noctua.Domain.Modules.Todo.Aggregates.TodoItem.Content#TaskContent", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Artifacts")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("AutomationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("DateUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Labels")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("RunState")
+                                .HasMaxLength(30)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Summary")
+                                .HasMaxLength(4000)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("TEXT");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TodoListId", "Position");
+
+                    b.ToTable("TodoItems", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Todo.Aggregates.TodoList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("TodoLists", (string)null);
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Workspace.Aggregates.Workspace", b =>
                 {
                     b.Property<Guid>("Id")
@@ -280,6 +483,57 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Workspaces", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", b =>
+                {
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.BoardColumn", "Columns", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("BoardId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("TEXT")
+                                .UseCollation("NOCASE");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("BoardId", "Name")
+                                .IsUnique();
+
+                            b1.ToTable("BoardColumns", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("BoardId");
+                        });
+
+                    b.Navigation("Columns");
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Card", b =>
+                {
+                    b.HasOne("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", null)
+                        .WithMany()
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Todo.Aggregates.TodoItem", b =>
+                {
+                    b.HasOne("ExtendFile.Noctua.Domain.Modules.Todo.Aggregates.TodoList", null)
+                        .WithMany()
+                        .HasForeignKey("TodoListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

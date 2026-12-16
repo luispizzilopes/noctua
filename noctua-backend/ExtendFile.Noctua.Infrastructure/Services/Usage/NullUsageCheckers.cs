@@ -25,3 +25,17 @@ public class NullModelProfileUsageChecker : IModelProfileUsageChecker
     public Task<IReadOnlyList<ModelProfileUsage>> GetUsagesAsync(Guid profileId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<ModelProfileUsage>>([]);
 }
+
+/// <summary>Idem, para quadros e TODO lists como destino.</summary>
+public class NullDestinationUsageChecker : IDestinationUsageChecker
+{
+    public Task<IReadOnlyList<string>> GetActiveAutomationNamesAsync(Guid destinationId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
+}
+
+/// <summary>Idem, para colunas como coluna de entrada.</summary>
+public class NullColumnUsageChecker : IColumnUsageChecker
+{
+    public Task<IReadOnlyList<string>> GetActiveAutomationNamesAsync(Guid boardId, Guid columnId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
+}

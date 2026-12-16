@@ -1,16 +1,20 @@
 using ExtendFile.Noctua.Domain.Exceptions;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Todo;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Workspace;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
+using ExtendFile.Noctua.Infrastructure.Repositories.Board;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
 using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
 using ExtendFile.Noctua.Infrastructure.Repositories.Secret;
 using ExtendFile.Noctua.Infrastructure.Repositories.Settings;
+using ExtendFile.Noctua.Infrastructure.Repositories.Todo;
 using ExtendFile.Noctua.Infrastructure.Repositories.Workspace;
 using ExtendFile.Noctua.Infrastructure.Services.Settings;
 using MediatR;
@@ -30,6 +34,10 @@ public class UnitOfWork : IUnitOfWork
     private WorkspaceRepository? _workspaceRepository;
     private SecretRepository? _secretRepository;
     private ModelProfileRepository? _modelProfileRepository;
+    private BoardRepository? _boardRepository;
+    private CardRepository? _cardRepository;
+    private TodoListRepository? _todoListRepository;
+    private TodoItemRepository? _todoItemRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -57,6 +65,18 @@ public class UnitOfWork : IUnitOfWork
 
     public IModelProfileRepository ModelProfileRepository
         => _modelProfileRepository ??= new ModelProfileRepository(_context);
+
+    public IBoardRepository BoardRepository
+        => _boardRepository ??= new BoardRepository(_context);
+
+    public ICardRepository CardRepository
+        => _cardRepository ??= new CardRepository(_context);
+
+    public ITodoListRepository TodoListRepository
+        => _todoListRepository ??= new TodoListRepository(_context);
+
+    public ITodoItemRepository TodoItemRepository
+        => _todoItemRepository ??= new TodoItemRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

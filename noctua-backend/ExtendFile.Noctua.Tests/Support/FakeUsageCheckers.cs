@@ -34,3 +34,25 @@ public class FakeModelProfileUsageChecker : IModelProfileUsageChecker
     public Task<IReadOnlyList<ModelProfileUsage>> GetUsagesAsync(Guid profileId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<ModelProfileUsage>>(_usages);
 }
+
+/// <summary>Faz de conta que automações ativas apontam para qualquer quadro ou lista.</summary>
+public class FakeDestinationUsageChecker : IDestinationUsageChecker
+{
+    private readonly string[] _automations;
+
+    public FakeDestinationUsageChecker(params string[] automations) => _automations = automations;
+
+    public Task<IReadOnlyList<string>> GetActiveAutomationNamesAsync(Guid destinationId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>(_automations);
+}
+
+/// <summary>Faz de conta que automações ativas usam qualquer coluna como entrada.</summary>
+public class FakeColumnUsageChecker : IColumnUsageChecker
+{
+    private readonly string[] _automations;
+
+    public FakeColumnUsageChecker(params string[] automations) => _automations = automations;
+
+    public Task<IReadOnlyList<string>> GetActiveAutomationNamesAsync(Guid boardId, Guid columnId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>(_automations);
+}
