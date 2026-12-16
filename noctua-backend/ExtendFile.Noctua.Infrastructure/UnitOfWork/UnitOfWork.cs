@@ -1,5 +1,6 @@
 using ExtendFile.Noctua.Domain.Exceptions;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Workspace;
@@ -7,6 +8,7 @@ using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
+using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
 using ExtendFile.Noctua.Infrastructure.Repositories.Secret;
 using ExtendFile.Noctua.Infrastructure.Repositories.Settings;
 using ExtendFile.Noctua.Infrastructure.Repositories.Workspace;
@@ -27,6 +29,7 @@ public class UnitOfWork : IUnitOfWork
     private AccessTokenRepository? _accessTokenRepository;
     private WorkspaceRepository? _workspaceRepository;
     private SecretRepository? _secretRepository;
+    private ModelProfileRepository? _modelProfileRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -51,6 +54,9 @@ public class UnitOfWork : IUnitOfWork
 
     public ISecretRepository SecretRepository
         => _secretRepository ??= new SecretRepository(_context);
+
+    public IModelProfileRepository ModelProfileRepository
+        => _modelProfileRepository ??= new ModelProfileRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

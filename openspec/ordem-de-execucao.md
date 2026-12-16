@@ -10,7 +10,7 @@ Ordem de implementação das mudanças em `openspec/changes/`. Cada mudança dep
 | 2 | `add-local-instance-access` | Token local `nct_`, autenticação da API e do hub, Host guard, configurações da instância | RN-P09, limites padrão | 1 | [x] |
 | 3 | `add-workspaces-and-secrets` | Espaços de trabalho, pastas sensíveis, cofre e mascaramento de segredos | RN-P01–P03, P06, P07, P10 | 2 | [x] |
 | 4 | `add-claude-code-runner` | Adaptador do `claude` CLI, stream-json, classificação de falhas, status, CLI falso | RN-M03, M06, M07, E05, E06 | 2 | [x] |
-| 5 | `add-model-profiles` | Perfis de modelo, perfil padrão, precedência, reserva | RN-M01–M05, M08 | 4 | [ ] |
+| 5 | `add-model-profiles` | Perfis de modelo, perfil padrão, precedência, reserva | RN-M01–M05, M08 | 4 | [x] |
 | 6 | `add-boards-and-todo-lists` | Quadros, colunas, cartões, TODO lists, tarefas manuais, tempo real | RN-K01, K02, K04, K07, K09, K12 | 2 | [ ] |
 | 7 | `add-automation-authoring` | Automação, etapas, ligações, grafo, permissões, gatilhos declarados, estados, versões | RN-A01–A11, S01–S16, G03, G04, P04 | 3, 5, 6 | [ ] |
 | 8 | `add-automation-import-export` | Formato `.noctua.json`, exportação, importação com resumo e pendências | RN-A12–A16 | 7 | [ ] |

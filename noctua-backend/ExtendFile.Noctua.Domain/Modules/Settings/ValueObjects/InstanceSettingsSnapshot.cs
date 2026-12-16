@@ -8,4 +8,5 @@ public sealed record InstanceSettingsSnapshot(
     Limits Limits,
     Retention Retention,
     QuietHours QuietHours,
-    DailyDigest DailyDigest);
+    DailyDigest DailyDigest,
+    Guid? DefaultModelProfileId = null);

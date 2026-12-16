@@ -106,5 +106,7 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddScoped<ISecretMaskerFactory, SecretMaskerFactory>();
         services.AddScoped<ISecretResolver, SecretResolver>();
-        services.AddSingleton<ISecretUsageChecker, NullSecretUsageChecker>();    }
+        services.AddSingleton<ISecretUsageChecker, NullSecretUsageChecker>();
+        services.AddSingleton<IModelProfileUsageChecker, NullModelProfileUsageChecker>();
+    }
 }

@@ -24,6 +24,12 @@ public class InstanceSettings : AggregateRoot<Guid>
     /// </summary>
     public DateTime? SetupCompletedAtUtc { get; private set; }
 
+    /// <summary>
+    /// Perfil de modelo padrão da instância (RN-M02). Guardado aqui, e não como marca no perfil, para haver
+    /// sempre um só. Nulo apenas antes da configuração inicial semear os perfis.
+    /// </summary>
+    public Guid? DefaultModelProfileId { get; private set; }
+
     private InstanceSettings() : base(SingletonId) { }
 
     public static InstanceSettings CreateDefault() => new();
@@ -77,6 +83,13 @@ public class InstanceSettings : AggregateRoot<Guid>
         AddEvent(new InstanceSettingsUpdated());
     }
 
+    /// <summary>A existência do perfil é conferida por quem chama (caso de uso).</summary>
+    public void SetDefaultModelProfile(Guid modelProfileId)
+    {
+        DefaultModelProfileId = modelProfileId;
+        AddEvent(new InstanceSettingsUpdated());
+    }
+
     public InstanceSettingsSnapshot ToSnapshot()
-        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest);
+        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId);
 }

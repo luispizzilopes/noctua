@@ -23,3 +23,14 @@ public class FakeSecretUsageChecker : ISecretUsageChecker
     public Task<IReadOnlyList<string>> GetActiveAutomationNamesAsync(string secretName, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>(_automations);
 }
+
+/// <summary>Faz de conta que o perfil de modelo é usado pelas etapas informadas (automação, etapa).</summary>
+public class FakeModelProfileUsageChecker : IModelProfileUsageChecker
+{
+    private readonly ModelProfileUsage[] _usages;
+
+    public FakeModelProfileUsageChecker(params ModelProfileUsage[] usages) => _usages = usages;
+
+    public Task<IReadOnlyList<ModelProfileUsage>> GetUsagesAsync(Guid profileId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ModelProfileUsage>>(_usages);
+}

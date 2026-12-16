@@ -18,3 +18,10 @@ public class NullSecretUsageChecker : ISecretUsageChecker
     public Task<IReadOnlyList<string>> GetActiveAutomationNamesAsync(string secretName, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>([]);
 }
+
+/// <summary>Idem, para perfis de modelo.</summary>
+public class NullModelProfileUsageChecker : IModelProfileUsageChecker
+{
+    public Task<IReadOnlyList<ModelProfileUsage>> GetUsagesAsync(Guid profileId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ModelProfileUsage>>([]);
+}

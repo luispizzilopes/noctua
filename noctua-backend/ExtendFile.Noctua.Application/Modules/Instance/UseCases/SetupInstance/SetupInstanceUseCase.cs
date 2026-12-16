@@ -4,7 +4,9 @@ using ExtendFile.Noctua.Application.Modules.Instance.Responses;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Instance.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Claude.Enums;
 using ExtendFile.Noctua.Domain.Modules.Instance.Constants;
+using ModelProfileAggregate = ExtendFile.Noctua.Domain.Modules.ModelProfile.Aggregates.ModelProfile;
 
 namespace ExtendFile.Noctua.Application.Modules.Instance.UseCases.SetupInstance;
 
@@ -36,9 +38,30 @@ public class SetupInstanceUseCase : IUseCase
         var settings = await _unitOfWork.InstanceSettingsRepository.GetAsync(cancellationToken);
         settings.CompleteSetup(TimeZoneInfo.Local.Id, _clock.UtcNow);
 
+        // Perfis iniciais só na primeira configuração: refazê-la após redefinir o token não recria perfis excluídos.
+        if (settings.DefaultModelProfileId is null)
+        {
+            var defaultProfile = await SeedModelProfilesAsync(cancellationToken);
+            settings.SetDefaultModelProfile(defaultProfile.Id);
+        }
+
         await _unitOfWork.AccessTokenRepository.AddAsync(token.Value, cancellationToken);
         await _unitOfWork.CommitAsync(cancellationToken);
 
         return new AccessTokenResponse(generated.Token);
+    }
+
+    /// <summary>Cria "Rápido", "Equilibrado" e "Profundo" (RN-M01) e devolve o "Equilibrado", o padrão da instância.</summary>
+    private async Task<ModelProfileAggregate> SeedModelProfilesAsync(CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+        var fast = ModelProfileAggregate.Create("Rápido", null, "haiku", ClaudeEffort.Low, 15, null, now).Value;
+        var balanced = ModelProfileAggregate.Create("Equilibrado", null, "sonnet", ClaudeEffort.Medium, 30, null, now).Value;
+        var deep = ModelProfileAggregate.Create("Profundo", null, "opus", ClaudeEffort.High, 60, "sonnet", now).Value;
+
+        foreach (var profile in new[] { fast, balanced, deep })
+            await _unitOfWork.ModelProfileRepository.AddAsync(profile, cancellationToken);
+
+        return balanced;
     }
 }

@@ -15,6 +15,7 @@ public class InstanceSettingsConfiguration : IEntityTypeConfiguration<InstanceSe
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.TimeZoneId).IsRequired().HasMaxLength(100);
         builder.Property(x => x.SetupCompletedAtUtc);
+        builder.Property(x => x.DefaultModelProfileId);
 
         // Value objects viram colunas da própria tabela. Complex properties (e não owned types)
         // para que alterar um deles marque o agregado como modificado e some na versão otimista.
