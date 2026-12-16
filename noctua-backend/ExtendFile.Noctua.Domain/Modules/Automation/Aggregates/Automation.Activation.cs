@@ -40,7 +40,8 @@ public partial class Automation
     }
 
     /// <summary>O que falta para ativar (vazio = pronta). Não altera nada.</summary>
-    public List<Error> GetActivationProblems(ActivationContext context)
+    /// <param name="requireTriggers">Falso na execução de teste de um Rascunho, que pode ainda não ter gatilhos (RN-A06).</param>
+    public List<Error> GetActivationProblems(ActivationContext context, bool requireTriggers = true)
     {
         var errors = new List<Error>();
         var rules = context.Rules;
@@ -76,7 +77,7 @@ public partial class Automation
         foreach (var pendency in _pendencies)
             errors.Add(AutomationErrors.ActivationProblem("pendencies", $"Pendência da importação não resolvida: {pendency.Describe()}."));
 
-        if (_triggers.Count == 0)
+        if (_triggers.Count == 0 && requireTriggers)
             errors.Add(AutomationErrors.ActivationProblem("triggers", "A automação precisa de ao menos um gatilho."));
         foreach (var trigger in _triggers.OrderBy(t => t.Position))
             errors.AddRange(TriggerValidator.CheckCoherence(trigger, $"triggers[{trigger.Position}]", rules));

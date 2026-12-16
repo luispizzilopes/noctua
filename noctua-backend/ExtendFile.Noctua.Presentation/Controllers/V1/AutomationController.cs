@@ -140,14 +140,17 @@ public class AutomationController : ControllerBase
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new ActivateAutomationCommand(id), cancellationToken)).ToActionResult(this);
 
-    /// <summary>Pausa uma automação ativa: mantém configuração e histórico, e os gatilhos deixam de disparar</summary>
+    /// <summary>
+    /// Pausa uma automação ativa: mantém configuração e histórico, e os gatilhos deixam de disparar. Com execução não final,
+    /// <c>cancelRunning=true</c> cancela essas execuções; o padrão deixa que terminem (RN-A07).
+    /// </summary>
     [HttpPost("{id:guid}/pause")]
     [ProducesResponseType(typeof(AutomationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Pause(Guid id, CancellationToken cancellationToken)
-        => (await _mediator.Send(new PauseAutomationCommand(id), cancellationToken)).ToActionResult(this);
+    public async Task<IActionResult> Pause(Guid id, [FromQuery] bool cancelRunning, CancellationToken cancellationToken)
+        => (await _mediator.Send(new PauseAutomationCommand(id, cancelRunning), cancellationToken)).ToActionResult(this);
 
     /// <summary>Retoma uma automação Pausada ou Suspensa por erro, com a mesma validação da ativação</summary>
     [HttpPost("{id:guid}/resume")]

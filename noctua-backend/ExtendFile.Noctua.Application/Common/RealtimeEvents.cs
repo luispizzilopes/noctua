@@ -5,4 +5,6 @@ public static class RealtimeEvents
 {
     public const string CardChanged = "CardChanged";
     public const string TodoItemChanged = "TodoItemChanged";
+    public const string RunStateChanged = "RunStateChanged";
+    public const string QueueStatusChanged = "QueueStatusChanged";
 }

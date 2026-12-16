@@ -1,5 +1,6 @@
 using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
+using ExtendFile.Noctua.Application.Modules.Execution.Services;
 using ExtendFile.Noctua.Application.Modules.Portability.Services;
 using ExtendFile.Noctua.Application.Modules.Workspace.Services;
 using FluentValidation;
@@ -32,6 +33,10 @@ public static class ApplicationDependencyInjection
         services.AddUseCasesDependencyInjection();
         services.AddScoped<WorkspacePathInspector>();
         services.AddScoped<AutomationContextFactory>();
+        services.AddScoped<RunDefinitionLoader>();
+        services.AddScoped<RunAdmissionService>();
+        services.AddScoped<RunCancellationService>();
+        services.AddScoped<QueueStatusProvider>();
         services.AddScoped<PortabilityExporter>();
         services.AddScoped<PortabilityImporter>();
     }

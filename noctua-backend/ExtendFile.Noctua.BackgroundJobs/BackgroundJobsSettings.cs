@@ -1,0 +1,14 @@
+namespace ExtendFile.Noctua.BackgroundJobs;
+
+/// <summary>Liga e desliga os jobs (seção <c>Jobs</c>). Os testes de integração os desligam por padrão e chamam os commands direto.</summary>
+public class BackgroundJobsSettings
+{
+    public const string SectionName = "Jobs";
+
+    public bool RunWorkerEnabled { get; set; } = true;
+    public bool SchedulerEnabled { get; set; } = true;
+    public bool RecoveryEnabled { get; set; } = true;
+
+    /// <summary>Intervalo do <see cref="Execution.SchedulerJob"/> (RN-G01: a cada 30 s).</summary>
+    public int SchedulerIntervalSeconds { get; set; } = 30;
+}

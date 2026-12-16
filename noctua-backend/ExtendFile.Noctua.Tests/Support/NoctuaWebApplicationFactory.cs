@@ -28,6 +28,11 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
     /// <summary>Troca serviços da aplicação neste teste (ex.: verificadores de uso falsos).</summary>
     public Action<IServiceCollection>? ConfigureServices { get; init; }
 
+    /// <summary>Jobs de execução ligados neste teste; por padrão todos desligados e os testes chamam os commands direto.</summary>
+    public bool EnableRunWorker { get; init; }
+    public bool EnableScheduler { get; init; }
+    public bool EnableRecovery { get; init; }
+
     public NoctuaWebApplicationFactory() : this(new TempDirectory()) { }
 
     internal NoctuaWebApplicationFactory(TempDirectory home)
@@ -68,6 +73,9 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting(InfrastructureDependencyInjection.HomeConfigurationKey, Home.Path);
+        builder.UseSetting("Jobs:RunWorkerEnabled", EnableRunWorker.ToString());
+        builder.UseSetting("Jobs:SchedulerEnabled", EnableScheduler.ToString());
+        builder.UseSetting("Jobs:RecoveryEnabled", EnableRecovery.ToString());
 
         builder.ConfigureTestServices(services =>
         {

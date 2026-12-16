@@ -1,0 +1,94 @@
+using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.CancelRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.RerunRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunNow;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunTest;
+using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetQueueStatus;
+using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Queries.ListRuns;
+using ExtendFile.Noctua.Application.Modules.Execution.Requests;
+using ExtendFile.Noctua.Application.Modules.Execution.Responses;
+using ExtendFile.Noctua.BuildingBlocks.Pagination;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
+using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+using ExtendFile.Noctua.Presentation.Extensions;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ExtendFile.Noctua.Presentation.Controllers.V1;
+
+[Route("api/v{version:apiVersion}")]
+[ApiVersion("1.0")]
+[ApiController]
+public class RunController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public RunController(IMediator mediator) => _mediator = mediator;
+
+    /// <summary>Executa agora uma automação Ativa, com valores opcionais para as variáveis só nessa execução</summary>
+    [HttpPost("automations/{automationId:guid}/run-now")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RunNow(Guid automationId, [FromBody] RunAutomationRequest? request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new RunNowCommand(automationId, request ?? new RunAutomationRequest()), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Execução de teste de uma automação em Rascunho que só não tem gatilhos; o resultado sai marcado como "teste"</summary>
+    [HttpPost("automations/{automationId:guid}/test")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RunTest(Guid automationId, [FromBody] RunAutomationRequest? request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new RunTestCommand(automationId, request ?? new RunAutomationRequest()), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Histórico de execuções com filtros por automação, estado, período (horário real) e etiqueta da automação</summary>
+    [HttpGet("runs")]
+    [ProducesResponseType(typeof(PaginedResult<RunSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> List(
+        [FromQuery] Guid? automationId, [FromQuery] RunState? state, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+        [FromQuery] string? tag, [FromQuery] PaginationParams pagination, CancellationToken cancellationToken)
+        => (await _mediator.Send(
+            new ListRunsQuery(new RunFilter(automationId, state, ToUtc(from), ToUtc(to), tag), pagination), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Detalha uma execução: estado, versão usada, gatilho e o retorno de cada etapa</summary>
+    [HttpGet("runs/{id:guid}")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetRunQuery(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Cancela uma execução não final; a etapa em curso é interrompida e o resultado lista as alterações parciais</summary>
+    [HttpPost("runs/{id:guid}/cancel")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new CancelRunCommand(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Reexecuta uma execução final do início ou, com <c>fromFailedStep</c>, da etapa em que parou, reaproveitando as saídas anteriores</summary>
+    [HttpPost("runs/{id:guid}/rerun")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Rerun(Guid id, [FromBody] RerunRequest? request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new RerunRunCommand(id, request ?? new RerunRequest()), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Execuções rodando, na fila e em espera, limite simultâneo e pausa por limite de uso</summary>
+    [HttpGet("runs/queue")]
+    [ProducesResponseType(typeof(QueueStatusResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Queue(CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetQueueStatusQuery(), cancellationToken)).ToActionResult(this);
+
+    private static DateTime? ToUtc(DateTime? value)
+        => value is { } date ? date.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : date.ToUniversalTime() : null;
+}

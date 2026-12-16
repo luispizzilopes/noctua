@@ -1,6 +1,7 @@
 using ExtendFile.Noctua.Domain.Exceptions;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
@@ -12,6 +13,7 @@ using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Infrastructure.Repositories.Automation;
 using ExtendFile.Noctua.Infrastructure.Repositories.Board;
+using ExtendFile.Noctua.Infrastructure.Repositories.Execution;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
 using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
 using ExtendFile.Noctua.Infrastructure.Repositories.Secret;
@@ -41,6 +43,7 @@ public class UnitOfWork : IUnitOfWork
     private TodoListRepository? _todoListRepository;
     private TodoItemRepository? _todoItemRepository;
     private AutomationRepository? _automationRepository;
+    private RunRepository? _runRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -83,6 +86,9 @@ public class UnitOfWork : IUnitOfWork
 
     public IAutomationRepository AutomationRepository
         => _automationRepository ??= new AutomationRepository(_context);
+
+    public IRunRepository RunRepository
+        => _runRepository ??= new RunRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

@@ -1,0 +1,11 @@
+using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+
+namespace ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
+
+/// <param name="RetryAfterUtc">Limite de uso: quando o uso é liberado (pausa a fila toda, RN-L04).</param>
+public sealed record StepFailure(FailureKind Kind, string Message, DateTime? RetryAfterUtc = null)
+{
+    public bool CanRetry => Kind is FailureKind.Temporary or FailureKind.UsageLimit or FailureKind.Interrupted;
+
+    public static StepFailure Interrupted { get; } = new(FailureKind.Interrupted, "Interrompida: o Noctua foi reiniciado durante a etapa.");
+}

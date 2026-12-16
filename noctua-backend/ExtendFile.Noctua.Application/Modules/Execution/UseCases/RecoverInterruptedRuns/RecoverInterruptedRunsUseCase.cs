@@ -1,0 +1,64 @@
+using ErrorOr;
+using ExtendFile.Noctua.Application.Interfaces.UseCases;
+using ExtendFile.Noctua.Application.Modules.Execution.Services;
+using ExtendFile.Noctua.Domain.Interfaces.Services;
+using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
+using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
+
+namespace ExtendFile.Noctua.Application.Modules.Execution.UseCases.RecoverInterruptedRuns;
+
+/// <summary>
+/// Recuperação ao iniciar (RN-L08): a etapa em curso das execuções Em andamento vira falha temporária "interrompida"
+/// (nova tentativa se ainda houver) e a fila em memória é reconstruída do banco. Em espera e Aguardando aprovação seguem como estão.
+/// </summary>
+public class RecoverInterruptedRunsUseCase : IUseCase
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IClock _clock;
+    private readonly IRunQueue _queue;
+    private readonly RunDefinitionLoader _loader;
+
+    public RecoverInterruptedRunsUseCase(IUnitOfWork unitOfWork, IClock clock, IRunQueue queue, RunDefinitionLoader loader)
+    {
+        _unitOfWork = unitOfWork;
+        _clock = clock;
+        _queue = queue;
+        _loader = loader;
+    }
+
+    /// <returns>Quantas execuções estavam interrompidas.</returns>
+    public async Task<ErrorOr<int>> ExecuteAsync(CancellationToken cancellationToken = default)
+    {
+        var now = _clock.UtcNow;
+        var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
+
+        var running = await _unitOfWork.RunRepository.ListByStateAsync(RunState.Running, cancellationToken);
+        foreach (var run in running)
+            run.MarkInterrupted(await HasAttemptsLeftAsync(run, settings.Limits.MaxRetries, cancellationToken), now);
+
+        if (running.Count > 0)
+            await _unitOfWork.CommitAsync(cancellationToken);
+
+        // As que acabaram de voltar à fila já entraram pelo evento; as que estavam na fila antes do reinício entram aqui.
+        foreach (var run in await _unitOfWork.RunRepository.ListByStateAsync(RunState.Queued, cancellationToken))
+            _queue.Enqueue(new QueuedRun(run.Id, run.AutomationId, run.Priority, run.ScheduledAtUtc, run.CreatedAtUtc, run.NextWorkspaceId));
+
+        return running.Count;
+    }
+
+    private async Task<bool> HasAttemptsLeftAsync(Run run, int defaultMaxRetries, CancellationToken cancellationToken)
+    {
+        var step = run.LastStepRun;
+        if (step is null)
+            return true;
+
+        var maxRetries = defaultMaxRetries;
+        var definition = await _loader.LoadAsync(run, cancellationToken);
+        if (!definition.IsError && ExtendFile.Noctua.Domain.Modules.Execution.Services.RunFlow.FindStep(definition.Value, step.StepKey) is { MaxRetries: { } own })
+            maxRetries = own;
+
+        return run.AttemptsFor(step.StepKey, step.ItemIndex) <= maxRetries;
+    }
+}

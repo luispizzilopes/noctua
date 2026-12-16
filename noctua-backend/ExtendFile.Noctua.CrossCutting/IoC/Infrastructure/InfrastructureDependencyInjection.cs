@@ -3,7 +3,9 @@ using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Services;
+using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using ExtendFile.Noctua.Infrastructure.Services.ClaudeCode;
+using ExtendFile.Noctua.Infrastructure.Services.Execution;
 using ExtendFile.Noctua.Infrastructure.Services.Clock;
 using ExtendFile.Noctua.Infrastructure.Services.Git;
 using ExtendFile.Noctua.Infrastructure.Services.Paths;
@@ -54,6 +56,17 @@ public static class InfrastructureDependencyInjection
         services.AddWorkspaceServices(configuration);
         services.AddSecretServices();
         services.AddClaudeCodeServices(configuration);
+        services.AddExecutionServices();
+    }
+
+    private static void AddExecutionServices(this IServiceCollection services)
+    {
+        // Estado de execução em memória: um só por processo, compartilhado pelo worker e pelos commands.
+        services.AddSingleton<IRunQueue, ChannelRunQueue>();
+        services.AddSingleton<IWorkspaceLock, InMemoryWorkspaceLock>();
+        services.AddSingleton<IRunCancellationRegistry, RunCancellationRegistry>();
+        services.AddSingleton<INextStepResolver, LinearNextStepResolver>();
+        services.AddScoped<IStepExecutor, NotImplementedStepExecutor>();
     }
 
     private static void AddClaudeCodeServices(this IServiceCollection services, IConfiguration configuration)

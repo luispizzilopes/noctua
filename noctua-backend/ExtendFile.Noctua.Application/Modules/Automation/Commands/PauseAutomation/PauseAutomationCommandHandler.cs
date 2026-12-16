@@ -15,5 +15,5 @@ public class PauseAutomationCommandHandler : IRequestHandler<PauseAutomationComm
     }
 
     public Task<ErrorOr<AutomationResponse>> Handle(PauseAutomationCommand command, CancellationToken cancellationToken)
-        => _useCase.ExecuteAsync(command.Id, cancellationToken);
+        => _useCase.ExecuteAsync(command.Id, command.CancelRunning, cancellationToken);
 }

@@ -4,4 +4,5 @@ using MediatR;
 
 namespace ExtendFile.Noctua.Application.Modules.Automation.Commands.PauseAutomation;
 
-public record PauseAutomationCommand(Guid Id) : IRequest<ErrorOr<AutomationResponse>>;
+/// <param name="CancelRunning">Pausa cancelando as execuções não finais; falso deixa terminarem (RN-A07).</param>
+public record PauseAutomationCommand(Guid Id, bool CancelRunning = false) : IRequest<ErrorOr<AutomationResponse>>;

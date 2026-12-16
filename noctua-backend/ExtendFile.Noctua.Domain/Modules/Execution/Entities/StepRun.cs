@@ -1,0 +1,58 @@
+using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
+
+namespace ExtendFile.Noctua.Domain.Modules.Execution.Entities;
+
+/// <summary>
+/// Uma passagem por uma etapa (ou por um item de repetição) dentro de uma execução. Cada nova tentativa é outro
+/// <see cref="StepRun"/> com <see cref="Attempt"/> maior; as saídas reaproveitadas de uma reexecução vêm como Reused.
+/// </summary>
+public class StepRun
+{
+    public Guid Id { get; private set; }
+    public Guid StepId { get; private set; }
+    public string StepKey { get; private set; } = string.Empty;
+    public int? ItemIndex { get; private set; }
+    public int Attempt { get; private set; }
+    public StepRunState State { get; private set; }
+    public DateTime StartedAtUtc { get; private set; }
+    public DateTime? FinishedAtUtc { get; private set; }
+    public StepOutput? Output { get; private set; }
+    public StepFailure? Failure { get; private set; }
+
+    private StepRun() { }
+
+    internal StepRun(Guid stepId, string stepKey, int? itemIndex, int attempt, DateTime startedAtUtc)
+    {
+        Id = Guid.NewGuid();
+        StepId = stepId;
+        StepKey = stepKey;
+        ItemIndex = itemIndex;
+        Attempt = attempt;
+        State = StepRunState.Running;
+        StartedAtUtc = startedAtUtc;
+    }
+
+    internal static StepRun Reuse(StepRun source, DateTime nowUtc) => new()
+    {
+        Id = Guid.NewGuid(),
+        StepId = source.StepId,
+        StepKey = source.StepKey,
+        ItemIndex = source.ItemIndex,
+        Attempt = source.Attempt,
+        State = StepRunState.Reused,
+        StartedAtUtc = nowUtc,
+        FinishedAtUtc = nowUtc,
+        Output = source.Output
+    };
+
+    public bool IsOpen => State == StepRunState.Running;
+
+    internal void Finish(StepRunState state, StepOutput? output, StepFailure? failure, DateTime nowUtc)
+    {
+        State = state;
+        Output = output;
+        Failure = failure;
+        FinishedAtUtc = nowUtc;
+    }
+}

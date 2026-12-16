@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
+using ExtendFile.Noctua.Domain.Modules.Execution.Events;
 using ExtendFile.Noctua.Domain.Modules.Shared.Enums;
 
 namespace ExtendFile.Noctua.Domain.Modules.Automation.Aggregates;
@@ -78,6 +79,15 @@ public partial class Automation : AggregateRoot<Guid>
 
     /// <summary>Pausa automática por falhas seguidas (RN-E07), feita pelo motor.</summary>
     public ErrorOr<Success> Suspend(DateTime nowUtc) => Transition(Status == AutomationStatus.Active, AutomationStatus.Suspended, nowUtc);
+
+    /// <summary>Suspensão por falhas seguidas (RN-E07): igual a <see cref="Suspend"/>, e avisa quem notifica.</summary>
+    public ErrorOr<Success> SuspendForFailures(int failures, DateTime nowUtc)
+    {
+        var result = Suspend(nowUtc);
+        if (!result.IsError)
+            AddEvent(new AutomationFailureThresholdReached(Id, failures));
+        return result;
+    }
 
     public ErrorOr<Success> Archive(DateTime nowUtc)
         => Transition(Status != AutomationStatus.Archived && !IsDeleted, AutomationStatus.Archived, nowUtc);

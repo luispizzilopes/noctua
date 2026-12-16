@@ -13,8 +13,8 @@ Ordem de implementação das mudanças em `openspec/changes/`. Cada mudança dep
 | 5 | `add-model-profiles` | Perfis de modelo, perfil padrão, precedência, reserva | RN-M01–M05, M08 | 4 | [x] |
 | 6 | `add-boards-and-todo-lists` | Quadros, colunas, cartões, TODO lists, tarefas manuais, tempo real | RN-K01, K02, K04, K07, K09, K12 | 2 | [x] |
 | 7 | `add-automation-authoring` | Automação, etapas, ligações, grafo, permissões, gatilhos declarados, estados, versões | RN-A01–A11, S01–S16, G03, G04, P04 | 3, 5, 6 | [x] |
-| 8 | `add-automation-import-export` | Formato `.noctua.json`, exportação, importação com resumo e pendências | RN-A12–A16 | 7 | [ ] |
-| 9 | `add-run-engine` | Agregado `Run`, admissão, fila, worker, concorrência, cancelamento, reexecução, recuperação | RN-L01–L03, L08, E04, E07–E10, A06, A07, G08, G09 | 7 | [ ] |
+| 8 | `add-automation-import-export` | Formato `.noctua.json`, exportação, importação com resumo e pendências | RN-A12–A16 | 7 | [x] |
+| 9 | `add-run-engine` | Agregado `Run`, admissão, fila, worker, concorrência, cancelamento, reexecução, recuperação | RN-L01–L03, L08, E04, E07–E10, A06, A07, G08, G09 | 7 | [x] |
 | 10 | `add-step-execution` | Pipeline da etapa, permissões efetivas, branch/PR, log ao vivo, retorno validado, falhas | RN-S02, S03, S12, S13, P01–P08, P10, E01, E05, E06, L04, M04–M06 | 3, 4, 5, 9 | [ ] |
 | 11 | `add-cascade-flow` | Condições, ramificações, repetição por item, atrasos, aprovações e rejeição | RN-S04–S10, S14–S25 | 10 | [ ] |
 | 12 | `add-trigger-scheduling` | Cálculo de ocorrências, disparo, vigência, execuções perdidas, encadeamento | RN-G01–G07, S11 | 9, 11 | [ ] |

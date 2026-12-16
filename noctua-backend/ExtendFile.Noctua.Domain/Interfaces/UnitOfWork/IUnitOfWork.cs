@@ -1,5 +1,6 @@
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
@@ -21,6 +22,7 @@ public interface IUnitOfWork
     ITodoListRepository TodoListRepository { get; }
     ITodoItemRepository TodoItemRepository { get; }
     IAutomationRepository AutomationRepository { get; }
+    IRunRepository RunRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

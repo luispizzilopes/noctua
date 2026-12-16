@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Asp.Versioning;
 using ExtendFile.Noctua.Application.Interfaces.Realtime;
 using ExtendFile.Noctua.CrossCutting.IoC.Application;
+using ExtendFile.Noctua.CrossCutting.IoC.BackgroundJobs;
 using ExtendFile.Noctua.CrossCutting.IoC.Infrastructure;
 using ExtendFile.Noctua.Presentation.Auth;
 using ExtendFile.Noctua.Presentation.Hubs;
@@ -70,6 +71,7 @@ public static class ConfigurationExtension
 
         services.AddInfrastructureDependencyInjection(builder.Configuration);
         services.AddApplicationDependencyInjection(builder.Configuration);
+        services.AddBackgroundJobsDependencyInjection(builder.Configuration);
 
         builder.AddCustomLogger();
     }
