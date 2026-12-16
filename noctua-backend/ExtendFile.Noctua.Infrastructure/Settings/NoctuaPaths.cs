@@ -50,5 +50,9 @@ public sealed class NoctuaPaths : IInstanceEnvironment
         Directory.CreateDirectory(Tmp);
         Directory.CreateDirectory(Worktrees);
         Directory.CreateDirectory(Keys);
+
+        // As chaves decifram os segredos do banco: só o dono da conta pode entrar nesta pasta.
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(Keys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 }

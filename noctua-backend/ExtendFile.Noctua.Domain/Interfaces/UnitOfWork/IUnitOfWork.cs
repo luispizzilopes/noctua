@@ -1,5 +1,7 @@
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Workspace;
 
 namespace ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 
@@ -7,6 +9,8 @@ public interface IUnitOfWork
 {
     IInstanceSettingsRepository InstanceSettingsRepository { get; }
     IAccessTokenRepository AccessTokenRepository { get; }
+    IWorkspaceRepository WorkspaceRepository { get; }
+    ISecretRepository SecretRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

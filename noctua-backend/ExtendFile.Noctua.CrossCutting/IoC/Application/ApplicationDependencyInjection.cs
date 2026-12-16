@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Application.Behaviors;
+using ExtendFile.Noctua.Application.Modules.Workspace.Services;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Configuration;
@@ -27,5 +28,6 @@ public static class ApplicationDependencyInjection
 
         services.AddValidatorsFromAssembly(applicationAssembly);
         services.AddUseCasesDependencyInjection();
+        services.AddScoped<WorkspacePathInspector>();
     }
 }

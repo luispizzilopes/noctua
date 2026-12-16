@@ -8,7 +8,7 @@ Ordem de implementação das mudanças em `openspec/changes/`. Cada mudança dep
 | --- | --- | --- | --- | --- | --- |
 | 1 | `setup-backend-foundation` | Solução .NET, camadas, SQLite/UoW, behaviors, ErrorOr, `IClock`, host em 127.0.0.1:15000 | — | — | [x] |
 | 2 | `add-local-instance-access` | Token local `nct_`, autenticação da API e do hub, Host guard, configurações da instância | RN-P09, limites padrão | 1 | [x] |
-| 3 | `add-workspaces-and-secrets` | Espaços de trabalho, pastas sensíveis, cofre e mascaramento de segredos | RN-P01–P03, P06, P07, P10 | 2 | [ ] |
+| 3 | `add-workspaces-and-secrets` | Espaços de trabalho, pastas sensíveis, cofre e mascaramento de segredos | RN-P01–P03, P06, P07, P10 | 2 | [x] |
 | 4 | `add-claude-code-runner` | Adaptador do `claude` CLI, stream-json, classificação de falhas, status, CLI falso | RN-M03, M06, M07, E05, E06 | 2 | [ ] |
 | 5 | `add-model-profiles` | Perfis de modelo, perfil padrão, precedência, reserva | RN-M01–M05, M08 | 4 | [ ] |
 | 6 | `add-boards-and-todo-lists` | Quadros, colunas, cartões, TODO lists, tarefas manuais, tempo real | RN-K01, K02, K04, K07, K09, K12 | 2 | [ ] |

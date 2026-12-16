@@ -1,11 +1,15 @@
 using ExtendFile.Noctua.Domain.Exceptions;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Workspace;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
+using ExtendFile.Noctua.Infrastructure.Repositories.Secret;
 using ExtendFile.Noctua.Infrastructure.Repositories.Settings;
+using ExtendFile.Noctua.Infrastructure.Repositories.Workspace;
 using ExtendFile.Noctua.Infrastructure.Services.Settings;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +25,8 @@ public class UnitOfWork : IUnitOfWork
 
     private InstanceSettingsRepository? _instanceSettingsRepository;
     private AccessTokenRepository? _accessTokenRepository;
+    private WorkspaceRepository? _workspaceRepository;
+    private SecretRepository? _secretRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -39,6 +45,12 @@ public class UnitOfWork : IUnitOfWork
 
     public IAccessTokenRepository AccessTokenRepository
         => _accessTokenRepository ??= new AccessTokenRepository(_context);
+
+    public IWorkspaceRepository WorkspaceRepository
+        => _workspaceRepository ??= new WorkspaceRepository(_context);
+
+    public ISecretRepository SecretRepository
+        => _secretRepository ??= new SecretRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

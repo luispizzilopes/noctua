@@ -25,6 +25,9 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
 
     public TempDirectory Home { get; }
 
+    /// <summary>Troca serviços da aplicação neste teste (ex.: verificadores de uso falsos).</summary>
+    public Action<IServiceCollection>? ConfigureServices { get; init; }
+
     public NoctuaWebApplicationFactory() : this(new TempDirectory()) { }
 
     internal NoctuaWebApplicationFactory(TempDirectory home)
@@ -72,6 +75,7 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(testAssembly);
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(testAssembly));
             services.AddValidatorsFromAssembly(testAssembly);
+            ConfigureServices?.Invoke(services);
         });
     }
 

@@ -35,6 +35,36 @@ public class StartupTests
     }
 
     [Fact]
+    public async Task Workspace_and_secret_tables_come_from_the_migrations_with_unique_case_insensitive_names()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        _ = factory.CreateClient();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var objects = await context.Database
+            .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type IN ('table','index')")
+            .ToListAsync();
+        Assert.Contains("Workspaces", objects);
+        Assert.Contains("Secrets", objects);
+        Assert.Contains("IX_Workspaces_Name", objects);
+        Assert.Contains("IX_Workspaces_Path", objects);
+        Assert.Contains("IX_Secrets_Name", objects);
+
+        var workspaceSql = await context.Database
+            .SqlQueryRaw<string>("SELECT sql AS Value FROM sqlite_master WHERE name = 'Workspaces'")
+            .SingleAsync();
+        Assert.Contains("COLLATE NOCASE", workspaceSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Version", workspaceSql);
+
+        var secretSql = await context.Database
+            .SqlQueryRaw<string>("SELECT sql AS Value FROM sqlite_master WHERE name = 'Secrets'")
+            .SingleAsync();
+        Assert.Contains("EncryptedValue", secretSql);
+        Assert.DoesNotContain("PlainValue", secretSql);
+    }
+
+    [Fact]
     public async Task Existing_database_is_migrated_and_keeps_its_data()
     {
         var home = new TempDirectory();

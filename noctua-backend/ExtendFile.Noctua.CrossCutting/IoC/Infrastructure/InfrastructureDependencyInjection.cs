@@ -2,9 +2,19 @@ using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
+using ExtendFile.Noctua.Domain.Modules.Workspace.Services;
 using ExtendFile.Noctua.Infrastructure.Services.Clock;
+using ExtendFile.Noctua.Infrastructure.Services.Git;
+using ExtendFile.Noctua.Infrastructure.Services.Paths;
+using ExtendFile.Noctua.Infrastructure.Services.Secrets;
 using ExtendFile.Noctua.Infrastructure.Services.Security;
 using ExtendFile.Noctua.Infrastructure.Services.Settings;
+using ExtendFile.Noctua.Infrastructure.Services.Usage;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using ExtendFile.Noctua.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -39,5 +49,45 @@ public static class InfrastructureDependencyInjection
             .AddInterceptors(provider.GetRequiredService<DomainEventsPublishInterceptor>()));
 
         services.AddScoped<IUnitOfWork, ExtendFile.Noctua.Infrastructure.UnitOfWork.UnitOfWork>();
+
+        services.AddWorkspaceServices(configuration);
+        services.AddSecretServices();
     }
+
+    private static void AddWorkspaceServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IPathResolver, PathResolver>();
+        services.AddSingleton<IGitService>(_ => new GitCliService(configuration["Git:BinaryPath"] ?? "git"));
+
+        // Pasta pessoal e de dados entram também na forma canônica (links resolvidos), porque é
+        // com ela que o caminho do espaço de trabalho é comparado.
+        services.AddSingleton(provider =>
+        {
+            var resolver = provider.GetRequiredService<IPathResolver>();
+            var paths = provider.GetRequiredService<NoctuaPaths>();
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+            static IEnumerable<string> WithCanonical(IPathResolver resolver, string path)
+                => string.IsNullOrWhiteSpace(path) ? [] : new[] { path, resolver.Resolve(path).CanonicalPath };
+
+            return new SensitivePathPolicy(WithCanonical(resolver, home), WithCanonical(resolver, paths.Root));
+        });
+
+        services.AddSingleton<IWorkspaceUsageChecker, NullWorkspaceUsageChecker>();
+    }
+
+    private static void AddSecretServices(this IServiceCollection services)
+    {
+        services.AddDataProtection().SetApplicationName("Noctua");
+        // Chaves na pasta de dados da instância, resolvida só quando o provedor é criado (NoctuaPaths é lazy).
+        services.AddOptions<KeyManagementOptions>().Configure<NoctuaPaths, ILoggerFactory>((options, paths, loggerFactory) =>
+        {
+            paths.EnsureCreated();
+            options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(paths.Keys), loggerFactory);
+        });
+
+        services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddScoped<ISecretMaskerFactory, SecretMaskerFactory>();
+        services.AddScoped<ISecretResolver, SecretResolver>();
+        services.AddSingleton<ISecretUsageChecker, NullSecretUsageChecker>();    }
 }
