@@ -13,6 +13,8 @@ import { NotificationsPage } from '../pages/notifications/NotificationsPage';
 import { TodosPage } from '../pages/todos/TodosPage';
 import { RunsPage } from '../pages/runs/RunsPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
+import { SecretsPage } from '../pages/secrets/SecretsPage';
+import { WorkspacesPage } from '../pages/workspaces/WorkspacesPage';
 import { PrivateRoutes } from './PrivateRoutes';
 
 export const router = createBrowserRouter([
@@ -35,6 +37,8 @@ export const router = createBrowserRouter([
           { path: '/todos/:id?', element: <TodosPage /> },
           { path: '/notifications', element: <NotificationsPage /> },
           { path: '/model-profiles', element: <ModelProfilesPage /> },
+          { path: '/workspaces', element: <WorkspacesPage /> },
+          { path: '/secrets', element: <SecretsPage /> },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

@@ -1,24 +1,26 @@
 import styled from 'styled-components';
 
 export const Profile = styled.div`
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
+  height: 40px;
+  padding: 0 10px 0 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
 `;
 
 export const Avatar = styled.div`
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text);
-  background: var(--panel2);
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  background: rgba(240, 80, 50, 0.12);
+  border-radius: 6px;
 `;
 
 export const Who = styled.div`

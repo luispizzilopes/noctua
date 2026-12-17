@@ -91,6 +91,7 @@ public static class InfrastructureDependencyInjection
     private static void AddWorkspaceServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IPathResolver, PathResolver>();
+        services.AddSingleton<IFolderPicker, FolderPickerService>();
         services.AddSingleton<IGitService>(_ => new GitCliService(configuration["Git:BinaryPath"] ?? "git"));
         services.AddSingleton<IWorktreeManager>(_ => new WorktreeManager(configuration["Git:BinaryPath"] ?? "git"));
         services.AddSingleton<IPullRequestService>(_ => new GhCliService(configuration["Gh:BinaryPath"] ?? "gh"));

@@ -28,3 +28,14 @@ public record WorkspaceResponse(
         workspace.CreatedAtUtc,
         workspace.UpdatedAtUtc);
 }
+
+/// <param name="Path">Nulo quando a pessoa cancelou a escolha.</param>
+public record PickedFolderResponse(string? Path);
+
+/// <summary>O que o Noctua enxerga na pasta: se tem <c>.git</c> ela é um repositório e já vem com as branches.</summary>
+public record WorkspacePathInfoResponse(
+    string Path,
+    string SuggestedName,
+    WorkspaceKind Kind,
+    string? DefaultBranch,
+    IReadOnlyList<string> Branches);

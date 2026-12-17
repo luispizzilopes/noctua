@@ -21,3 +21,9 @@ export function useWorkspaceMutations() {
   const remove = useMutation(useCallback((id: string) => workspaceService.remove(id), []));
   return { create, update, remove };
 }
+
+export function useWorkspacePicker() {
+  const pick = useMutation(useCallback(() => workspaceService.pickFolder(), []));
+  const inspect = useMutation(useCallback((path: string) => workspaceService.inspect(path), []));
+  return { pick, inspect };
+}

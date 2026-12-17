@@ -25,10 +25,36 @@ export interface WorkspacePayload {
   localChangesPolicy: LocalChangesPolicy;
 }
 
+export interface PickedFolder {
+  path: string | null;
+}
+
+export interface WorkspacePathInfo {
+  path: string;
+  suggestedName: string;
+  kind: WorkspaceKind;
+  defaultBranch: string | null;
+  branches: string[];
+}
+
 export const workspaceService = {
   async getAll(page = 1, pageSize = 100): Promise<PaginatedResult<WorkspaceResponse>> {
     const { data } = await api.get<PaginatedResult<WorkspaceResponse>>('/api/v1/workspaces', {
       params: { page, pageSize },
+    });
+    return data;
+  },
+
+  // Abre o Finder/Explorer na máquina do Noctua; `path` vem nulo se a pessoa cancelar.
+  async pickFolder(): Promise<PickedFolder> {
+    const { data } = await api.post<PickedFolder>('/api/v1/workspaces/pick-folder');
+    return data;
+  },
+
+  // Confere a pasta sem cadastrar: com .git ela é um repositório.
+  async inspect(path: string): Promise<WorkspacePathInfo> {
+    const { data } = await api.get<WorkspacePathInfo>('/api/v1/workspaces/inspect', {
+      params: { path },
     });
     return data;
   },

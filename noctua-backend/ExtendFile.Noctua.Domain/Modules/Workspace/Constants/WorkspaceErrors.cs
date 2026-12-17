@@ -14,6 +14,10 @@ public static class WorkspaceErrors
         "Workspace.PathInUse",
         "Essa pasta já está cadastrada como espaço de trabalho. Duas entradas para a mesma pasta burlariam a trava de escrita (RN-L02).");
 
+    public static readonly Error FolderPickerUnavailable = Error.Failure(
+        "Workspace.FolderPicker.Unavailable",
+        "Não foi possível abrir o seletor de pastas neste sistema. Digite o caminho da pasta.");
+
     public static readonly Error NameInvalid = Error.Validation(
         "Workspace.Name",
         $"O nome é obrigatório e deve ter no máximo {Aggregates.Workspace.NameMaxLength} caracteres.");

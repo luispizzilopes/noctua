@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 
 export const List = styled.div`
   display: flex;
@@ -43,9 +43,50 @@ export const Suggestions = styled.div`
   margin-top: 12px;
 `;
 
+const bounce = keyframes`
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+`;
+
+// Alinhada ao centro do avatar da coruja (32px) para o texto e o ícone ficarem na mesma linha.
 export const Thinking = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-height: 32px;
   color: var(--muted);
+`;
+
+export const Dots = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  i {
+    width: 5px;
+    height: 5px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: ${bounce} 1.2s var(--ease) infinite;
+  }
+  i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    i {
+      animation-duration: 2.4s;
+    }
+  }
 `;

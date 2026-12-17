@@ -58,6 +58,86 @@ public class WorkspaceApiTests : IDisposable
 
     private static string CanonicalOf(string path) => new PathResolver().Resolve(path).CanonicalPath;
 
+    // ---------- escolher e conferir a pasta
+
+    private sealed class FakeFolderPicker(string? path) : IFolderPicker
+    {
+        public Task<ErrorOr.ErrorOr<string?>> PickAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<ErrorOr.ErrorOr<string?>>(path);
+    }
+
+    [Fact]
+    public async Task Pick_folder_returns_the_path_chosen_in_the_system_dialog()
+    {
+        var folder = Folder("planilhas");
+        using var factory = NewFactory(services => services.AddSingleton<IFolderPicker>(new FakeFolderPicker(folder)));
+        using var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsync($"{Url}/pick-folder", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await response.ReadJsonAsync();
+        Assert.Equal(folder, json.RootElement.GetProperty("path").GetString());
+    }
+
+    [Fact]
+    public async Task Pick_folder_returns_a_null_path_when_the_dialog_is_cancelled()
+    {
+        using var factory = NewFactory(services => services.AddSingleton<IFolderPicker>(new FakeFolderPicker(null)));
+        using var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsync($"{Url}/pick-folder", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await response.ReadJsonAsync();
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("path").ValueKind);
+    }
+
+    [Fact]
+    public async Task Inspect_treats_a_folder_with_dot_git_as_a_repository_and_lists_branches()
+    {
+        using var factory = NewFactory();
+        using var client = await factory.CreateAuthenticatedClientAsync();
+        var repo = GitTestHelper.InitRepository(_work.Combine("kerdos"));
+        GitTestHelper.Run(repo, "branch", "develop");
+
+        var response = await client.GetAsync($"{Url}/inspect?path={Uri.EscapeDataString(repo)}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await response.ReadJsonAsync();
+        var root = json.RootElement;
+        Assert.Equal("Repository", root.GetProperty("kind").GetString());
+        Assert.Equal("kerdos", root.GetProperty("suggestedName").GetString());
+        Assert.Equal("main", root.GetProperty("defaultBranch").GetString());
+        Assert.Contains(root.GetProperty("branches").EnumerateArray(), b => b.GetString() == "develop");
+    }
+
+    [Fact]
+    public async Task Inspect_treats_a_folder_without_dot_git_as_a_plain_folder()
+    {
+        using var factory = NewFactory();
+        using var client = await factory.CreateAuthenticatedClientAsync();
+        var folder = Folder("planilhas");
+
+        var response = await client.GetAsync($"{Url}/inspect?path={Uri.EscapeDataString(folder)}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await response.ReadJsonAsync();
+        Assert.Equal("Folder", json.RootElement.GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("defaultBranch").ValueKind);
+    }
+
+    [Fact]
+    public async Task Inspect_refuses_a_sensitive_folder()
+    {
+        using var factory = NewFactory();
+        using var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.GetAsync($"{Url}/inspect?path={Uri.EscapeDataString("/etc")}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     // ---------- cadastro
 
     [Fact]

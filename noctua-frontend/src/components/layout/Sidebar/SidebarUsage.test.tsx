@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { initials } from './GitProfile';
 import { SidebarStatus } from './SidebarStatus';
 
 const instance = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
@@ -61,12 +60,8 @@ describe('SidebarStatus: uso do plano e perfil de git', () => {
     });
 
     expect(screen.getByText('Claude Code 2.1.287')).toBeTruthy();
-    expect(
-      screen.getByRole('progressbar', { name: 'Sessão (5 h)' }).getAttribute('aria-valuenow'),
-    ).toBe('12');
-    expect(screen.getByRole('progressbar', { name: 'Semana' }).getAttribute('aria-valuenow')).toBe(
-      '55',
-    );
+    expect(screen.getByLabelText('Sessão (5 h)').getAttribute('aria-valuenow')).toBe('12');
+    expect(screen.getByLabelText('Semana').getAttribute('aria-valuenow')).toBe('55');
     expect(screen.getByText('12%')).toBeTruthy();
     expect(screen.getByText('55%')).toBeTruthy();
     expect(screen.getAllByText(/Reinicia/).length).toBe(2);
@@ -81,9 +76,7 @@ describe('SidebarStatus: uso do plano e perfil de git', () => {
       },
     });
 
-    expect(
-      screen.getByRole('progressbar', { name: 'Sessão (5 h)' }).getAttribute('aria-valuenow'),
-    ).toBe('0');
+    expect(screen.getByLabelText('Sessão (5 h)').getAttribute('aria-valuenow')).toBe('0');
     expect(screen.getByText('Nova janela')).toBeTruthy();
   });
 
@@ -92,7 +85,7 @@ describe('SidebarStatus: uso do plano e perfil de git', () => {
     setup({ usage: { fiveHour: null, sevenDay: null, capturedAtUtc: null }, refreshUsage });
 
     expect(screen.getByText(/Ainda sem leitura/)).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Atualizar o uso do plano' }));
+    await userEvent.click(screen.getByLabelText('Atualizar o uso do plano'));
 
     expect(refreshUsage).toHaveBeenCalledTimes(1);
   });
@@ -100,11 +93,10 @@ describe('SidebarStatus: uso do plano e perfil de git', () => {
   it('desabilita o botão enquanto atualiza e mostra o erro da atualização', () => {
     setup({ refreshingUsage: true, usageError: 'O Claude Code não está pronto' });
 
-    expect(
-      (screen.getByRole('button', { name: 'Atualizar o uso do plano' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    expect(screen.getByRole('alert').textContent).toMatch(/não está pronto/);
+    expect((screen.getByLabelText('Atualizar o uso do plano') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(screen.getByRole('alert', { hidden: true }).textContent).toMatch(/não está pronto/);
   });
 
   it('não mostra o uso quando o Claude não está pronto', () => {
@@ -122,7 +114,9 @@ describe('SidebarStatus: uso do plano e perfil de git', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Atualizar o uso do plano' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Atualizar o uso do plano', hidden: true }),
+    ).toBeNull();
   });
 
   it('mostra o perfil de git com nome e e-mail', () => {
@@ -130,28 +124,18 @@ describe('SidebarStatus: uso do plano e perfil de git', () => {
 
     expect(screen.getByText('Ana Souza')).toBeTruthy();
     expect(screen.getByText('ana@exemplo.com')).toBeTruthy();
-    expect(screen.getByText('AS')).toBeTruthy();
   });
 
-  it('avisa quando o git não tem perfil configurado', () => {
+  it('não mostra o git quando não há perfil configurado', () => {
     setup({ gitProfile: { name: null, email: null } });
 
-    expect(screen.getByText('Git sem perfil')).toBeTruthy();
-    expect(screen.getByText('user.name não configurado')).toBeTruthy();
+    expect(screen.queryByText('Git sem perfil')).toBeNull();
+    expect(screen.queryByText('user.name não configurado')).toBeNull();
   });
 
   it('usa só o e-mail quando não há nome', () => {
     setup({ gitProfile: { name: null, email: 'ana@exemplo.com' } });
 
     expect(screen.getByText('ana@exemplo.com')).toBeTruthy();
-    expect(screen.getByText('AN')).toBeTruthy();
-  });
-});
-
-describe('initials', () => {
-  it('pega a primeira e a última inicial', () => {
-    expect(initials('Luis Felipe Lopes', null)).toBe('LL');
-    expect(initials('Ana', null)).toBe('AN');
-    expect(initials(null, null)).toBe('?');
   });
 });

@@ -1,6 +1,6 @@
 import { Button, OwlMark } from '../../../../components/common';
 import type { ChatMessage } from '../../../../hooks/useAssistantChat';
-import { Avatar, Bubble, List, Row, Suggestions, Thinking } from './MessageList.styles';
+import { Avatar, Bubble, Dots, List, Row, Suggestions, Thinking } from './MessageList.styles';
 
 interface MessageListProps {
   messages: ChatMessage[];
@@ -50,7 +50,14 @@ export function MessageList({ messages, sending, disabled, onSuggestion }: Messa
           <Avatar>
             <OwlMark size={20} />
           </Avatar>
-          <Thinking role="status">Claude está pensando…</Thinking>
+          <Thinking role="status">
+            Claude está pensando
+            <Dots aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </Dots>
+          </Thinking>
         </Row>
       )}
     </List>

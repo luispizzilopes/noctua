@@ -1,7 +1,9 @@
 import {
   Bell,
   Cpu,
+  FolderOpen,
   LayoutDashboard,
+  KeyRound,
   ListChecks,
   Play,
   Settings,
@@ -26,6 +28,8 @@ export const navItems: NavItem[] = [
   { path: '/todos', label: 'TODO lists', icon: ListChecks, section: 'destinos' },
   { path: '/notifications', label: 'Notificações', icon: Bell, section: 'sistema' },
   { path: '/model-profiles', label: 'Perfis de modelo', icon: Cpu, section: 'sistema' },
+  { path: '/workspaces', label: 'Espaços de trabalho', icon: FolderOpen, section: 'sistema' },
+  { path: '/secrets', label: 'Cofre de segredos', icon: KeyRound, section: 'sistema' },
   { path: '/settings', label: 'Configurações', icon: Settings, section: 'sistema' },
 ];
 

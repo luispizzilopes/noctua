@@ -3,16 +3,22 @@ import { RefreshCw } from 'lucide-react';
 import { OwlEye } from '../../common';
 import { useInstance } from '../../../contexts/InstanceContext';
 import { formatRelative } from '../../../utils/formatters';
+import { ClaudeIcon } from './ClaudeIcon';
 import { GitProfile } from './GitProfile';
 import {
   Dot,
   FixLink,
   Group,
+  Icons,
   Line,
+  Popover,
   RefreshButton,
   Stack,
+  UsageAnchor,
   UsageError,
   UsageHead,
+  Updated,
+  UsageTrigger,
 } from './SidebarStatus.styles';
 import { UsageMeter } from './UsageMeter';
 
@@ -35,7 +41,7 @@ function useNow(intervalMs = 60_000) {
   return now;
 }
 
-// Rodapé da sidebar: Claude Code e fila, uso do plano (sessão e semana) e o perfil de git da máquina.
+// Rodapé da sidebar: Claude Code e fila, ícones do uso do plano (popover ao passar o mouse) e do perfil de git da máquina.
 export function SidebarStatus() {
   const {
     status,
@@ -62,59 +68,111 @@ export function SidebarStatus() {
 
   const hasUsage = Boolean(usage?.fiveHour || usage?.sevenDay);
 
-  return (
-    <Stack>
+  const hasGit = Boolean(gitProfile && (gitProfile.name || gitProfile.email));
+
+  const anchor = (
+    <UsageAnchor>
+      <UsageTrigger
+        type="button"
+        aria-label="Uso do plano do Claude"
+        aria-describedby="usage-popover"
+      >
+        <ClaudeIcon size={18} />
+      </UsageTrigger>
+      <Popover
+        $arrow={hasGit ? 'left' : 'right'}
+        id="usage-popover"
+        role="group"
+        aria-label="Claude Code e uso do plano"
+      >
+        {claude.ready ? (
+          <>
+            <Line>
+              <Dot $tone="ok" />
+              {claudeLabel}
+            </Line>
+            <UsageHead>
+              <span>
+                <ClaudeIcon size={14} />
+                Uso do plano
+              </span>
+              <RefreshButton
+                type="button"
+                aria-label="Atualizar o uso do plano"
+                title="Atualizar o uso do plano (faz uma chamada mínima ao Claude e gasta uma fração ínfima do uso)"
+                disabled={refreshingUsage}
+                onClick={() => void refreshUsage()}
+              >
+                <RefreshCw
+                  size={12}
+                  aria-hidden="true"
+                  className={refreshingUsage ? 'spin' : undefined}
+                />
+              </RefreshButton>
+            </UsageHead>
+            {hasUsage ? (
+              <>
+                <UsageMeter label="Sessão (5 h)" window={usage?.fiveHour ?? null} now={now} />
+                <UsageMeter label="Semana" window={usage?.sevenDay ?? null} now={now} />
+              </>
+            ) : (
+              <UsageHead as="div">
+                <span>
+                  {refreshingUsage
+                    ? 'Lendo o uso do plano…'
+                    : 'Ainda sem leitura. Clique em atualizar.'}
+                </span>
+              </UsageHead>
+            )}
+            {usage?.capturedAtUtc && (
+              <Updated>Atualizado {formatRelative(usage.capturedAtUtc, now)}</Updated>
+            )}
+            {usageError && <UsageError role="alert">{usageError}</UsageError>}
+          </>
+        ) : (
+          <UsageHead as="div">
+            <span>{claude.message ?? 'Sem acesso ao Claude Code.'}</span>
+          </UsageHead>
+        )}
+      </Popover>
+    </UsageAnchor>
+  );
+
+  const statusGroup =
+    queue || !claude.ready ? (
       <Group>
-        <Line title={claude.message ?? undefined}>
-          <Dot $tone={claude.ready ? 'ok' : 'err'} />
-          {claudeLabel}
-          {!claude.ready && <FixLink to="/settings">Resolver</FixLink>}
-        </Line>
         {queue && (
           <Line>
             <OwlEye open={queue.running > 0} />
             {queueLabel(queue.running, queue.queued, queue.waiting)}
           </Line>
         )}
+        {!claude.ready && (
+          <Line title={claude.message ?? undefined}>
+            <Dot $tone="err" />
+            {claudeLabel}
+            <FixLink to="/settings">Resolver</FixLink>
+          </Line>
+        )}
       </Group>
+    ) : null;
 
-      {claude.ready && (
-        <Group>
-          <UsageHead>
-            <span>
-              {usage?.capturedAtUtc
-                ? `Uso do plano · ${formatRelative(usage.capturedAtUtc, now)}`
-                : 'Uso do plano'}
-            </span>
-            <RefreshButton
-              type="button"
-              aria-label="Atualizar o uso do plano"
-              title="Atualizar o uso do plano (faz uma chamada mínima ao Claude e gasta uma fração ínfima do uso)"
-              disabled={refreshingUsage}
-              onClick={() => void refreshUsage()}
-            >
-              <RefreshCw size={12} aria-hidden="true" />
-            </RefreshButton>
-          </UsageHead>
-          {hasUsage ? (
-            <>
-              <UsageMeter label="Sessão (5 h)" window={usage?.fiveHour ?? null} now={now} />
-              <UsageMeter label="Semana" window={usage?.sevenDay ?? null} now={now} />
-            </>
-          ) : (
-            <UsageHead as="div">
-              <span>
-                {refreshingUsage
-                  ? 'Lendo o uso do plano…'
-                  : 'Ainda sem leitura. Clique em atualizar.'}
-              </span>
-            </UsageHead>
-          )}
-          {usageError && <UsageError role="alert">{usageError}</UsageError>}
-        </Group>
-      )}
-
-      <GitProfile profile={gitProfile ?? null} />
+  // Com git: o status em cima e, embaixo, o ícone do Claude ao lado do perfil.
+  // Sem git: o status à esquerda e o ícone do Claude à direita.
+  return hasGit ? (
+    <Stack>
+      {statusGroup}
+      <Icons>
+        {anchor}
+        <GitProfile profile={gitProfile ?? null} />
+      </Icons>
+    </Stack>
+  ) : (
+    <Stack>
+      <Icons>
+        {statusGroup}
+        {anchor}
+      </Icons>
     </Stack>
   );
 }

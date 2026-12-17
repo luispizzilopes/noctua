@@ -3,7 +3,9 @@ using ExtendFile.Noctua.Application.Modules.Workspace.Commands.CreateWorkspace;
 using ExtendFile.Noctua.Application.Modules.Workspace.Commands.DeleteWorkspace;
 using ExtendFile.Noctua.Application.Modules.Workspace.Commands.UpdateWorkspace;
 using ExtendFile.Noctua.Application.Modules.Workspace.Queries.GetWorkspace;
+using ExtendFile.Noctua.Application.Modules.Workspace.Queries.InspectWorkspacePath;
 using ExtendFile.Noctua.Application.Modules.Workspace.Queries.ListWorkspaces;
+using ExtendFile.Noctua.Application.Modules.Workspace.Queries.PickWorkspaceFolder;
 using ExtendFile.Noctua.Application.Modules.Workspace.Requests.CreateWorkspace;
 using ExtendFile.Noctua.Application.Modules.Workspace.Requests.UpdateWorkspace;
 using ExtendFile.Noctua.Application.Modules.Workspace.Responses;
@@ -32,6 +34,24 @@ public class WorkspaceController : ControllerBase
         var result = await _mediator.Send(new ListWorkspacesQuery(pagination), cancellationToken);
         return result.ToActionResult(this);
     }
+
+    /// <summary>
+    /// Abre o seletor de pastas do sistema (Finder, Explorer…) na máquina do Noctua e devolve o caminho escolhido.
+    /// <c>path</c> nulo quando a pessoa cancela.
+    /// </summary>
+    [HttpPost("pick-folder")]
+    [ProducesResponseType(typeof(PickedFolderResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> PickFolder(CancellationToken cancellationToken)
+        => (await _mediator.Send(new PickWorkspaceFolderQuery(), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Confere uma pasta sem cadastrá-la: se tem <c>.git</c> é um repositório, e já traz as branches.</summary>
+    [HttpGet("inspect")]
+    [ProducesResponseType(typeof(WorkspacePathInfoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Inspect([FromQuery] string path, CancellationToken cancellationToken)
+        => (await _mediator.Send(new InspectWorkspacePathQuery(path), cancellationToken)).ToActionResult(this);
 
     /// <summary>Detalha um espaço de trabalho</summary>
     [HttpGet("{id:guid}")]
