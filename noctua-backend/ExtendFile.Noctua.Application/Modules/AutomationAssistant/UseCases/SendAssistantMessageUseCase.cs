@@ -62,11 +62,12 @@ public class SendAssistantMessageUseCase : IUseCase
         var informed = paths.Where(p => p.Facts is not null).Select(p => p.Facts!.Path).ToList();
         var informedKeys = paths.Where(p => p.Facts is not null).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var model = await ResolveModelAsync(cancellationToken);
+        var emails = await AssistantEmailCatalog.LoadAsync(_unitOfWork, cancellationToken);
 
         string? correction = null;
         for (var attempt = 0; attempt <= AssistantErrors.MaxCorrections; attempt++)
         {
-            var instruction = AssistantInstructionBuilder.Build(messages, paths, correction);
+            var instruction = AssistantInstructionBuilder.Build(messages, paths, correction, emails);
             var answer = await AskClaudeAsync(instruction, model, cancellationToken);
             if (answer.IsError)
                 return answer.Errors;
@@ -82,7 +83,7 @@ public class SendAssistantMessageUseCase : IUseCase
             if (reply.Kind == AssistantReplyParser.Question)
                 return new AssistantReplyResponse(reply.Kind, reply.Message, reply.Suggestions, reply.Needs, null);
 
-            var problems = ProposalGuard.Check(reply.FileContent!, reply.OpensPullRequests, informed);
+            var problems = ProposalGuard.Check(reply.FileContent!, reply.OpensPullRequests, informed, emails);
             if (problems.Count > 0)
             {
                 correction = "A proposta foi recusada pelo Noctua. Corrija e envie de novo:\n- " + string.Join("\n- ", problems);

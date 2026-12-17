@@ -23,7 +23,8 @@ public static partial class ProposalGuard
     [GeneratedRegex(@"(?<![\w.])(?:/Users/|/home/|/root/|/var/|/etc/|[A-Za-z]:\\)[^\s""'`,;)]*")]
     private static partial Regex AbsolutePath();
 
-    public static IReadOnlyList<string> Check(byte[] fileContent, bool opensPullRequests, IReadOnlyCollection<string> informedPaths)
+    public static IReadOnlyList<string> Check(
+        byte[] fileContent, bool opensPullRequests, IReadOnlyCollection<string> informedPaths, AssistantEmailCatalog? emails = null)
     {
         var problems = new List<string>();
 
@@ -50,6 +51,9 @@ public static partial class ProposalGuard
 
                 CheckText(Text(definition, "description"), $"a descrição de \"{name}\"", problems, informedPaths);
 
+                if (definition.TryGetProperty("email", out var finalEmail) && finalEmail.ValueKind == JsonValueKind.Object)
+                    CheckEmail(finalEmail, $"o e-mail ao terminar de \"{name}\"", emails, problems);
+
                 if (!definition.TryGetProperty("steps", out var steps) || steps.ValueKind != JsonValueKind.Array)
                     continue;
 
@@ -59,6 +63,14 @@ public static partial class ProposalGuard
                 foreach (var step in steps.EnumerateArray())
                 {
                     var stepName = Text(step, "name") ?? Text(step, "key") ?? "etapa";
+
+                    if (string.Equals(Text(step, "actionType"), "Email", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (step.TryGetProperty("email", out var stepEmail) && stepEmail.ValueKind == JsonValueKind.Object)
+                            CheckEmail(stepEmail, $"a etapa de e-mail \"{stepName}\"", emails, problems);
+                        else
+                            problems.Add($"A etapa \"{stepName}\" é do tipo Email e precisa do objeto \"email\" (account, recipients).");
+                    }
 
                     if (Flag(step, "unrestricted") || step.TryGetProperty("unrestrictedConfirmation", out var confirmation) && confirmation.ValueKind == JsonValueKind.Object)
                         problems.Add($"A etapa \"{stepName}\" liga o modo \"sem restrições\", que o assistente não pode usar. Refaça com permissões específicas.");
@@ -83,6 +95,25 @@ public static partial class ProposalGuard
         }
 
         return problems;
+    }
+
+    /// <summary>Conta e modelo precisam ser os cadastrados (pelo nome exato); o resto o Noctua valida ao importar.</summary>
+    private static void CheckEmail(JsonElement email, string where, AssistantEmailCatalog? catalog, List<string> problems)
+    {
+        if (catalog is null)
+            return;
+
+        var account = Text(email, "account");
+        if (string.IsNullOrWhiteSpace(account) || !catalog.Accounts.Contains(account.Trim(), StringComparer.OrdinalIgnoreCase))
+            problems.Add($"{where} usa a conta \"{account}\", que não está cadastrada. " + (catalog.Accounts.Count == 0
+                ? "Não há nenhuma conta: faça uma pergunta (kind question) pedindo para a pessoa cadastrar uma no menu E-mail e avisar."
+                : $"Use exatamente uma destas: {string.Join(", ", catalog.Accounts.Select(a => $"\"{a}\""))}."));
+
+        var template = Text(email, "template");
+        if (!string.IsNullOrWhiteSpace(template) && !catalog.Templates.Contains(template.Trim(), StringComparer.OrdinalIgnoreCase))
+            problems.Add($"{where} usa o modelo \"{template}\", que não está cadastrado. " + (catalog.Templates.Count == 0
+                ? "Não há nenhum modelo: escreva uma mensagem simples (message ou instruction) em vez de template."
+                : $"Use exatamente um destes: {string.Join(", ", catalog.Templates.Select(t => $"\"{t}\""))}."));
     }
 
     private static void CheckText(string? text, string where, List<string> problems, IReadOnlyCollection<string> informedPaths)

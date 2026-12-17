@@ -162,7 +162,8 @@ public partial class Automation : AggregateRoot<Guid>
             Unrestricted: step.Unrestricted,
             UnrestrictedConfirmation: null,
             Links: _links.Where(l => l.FromStepId == step.Id).OrderBy(l => l.Order)
-                .Select(l => new LinkDocument(keyById[l.ToStepId], l.Condition, l.Timing, l.RequiresApproval)).ToList())).ToList();
+                .Select(l => new LinkDocument(keyById[l.ToStepId], l.Condition, l.Timing, l.RequiresApproval)).ToList(),
+            Email: step.Email)).ToList();
 
         var triggers = _triggers.OrderBy(t => t.Position).Select(t =>
             new TriggerDocument(t.Schedule, t.Id, t.StartsAtUtc, t.EndsAtUtc, t.MaxRuns, t.TimeZoneId)).ToList();

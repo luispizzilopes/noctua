@@ -6,6 +6,7 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
+using ExtendFile.Noctua.Domain.Modules.Secret.Services;
 
 namespace ExtendFile.Noctua.Domain.Modules.Automation.Aggregates;
 
@@ -303,12 +304,14 @@ public partial class Automation
 
             var links = (document.Links ?? []).Select(l => l with { To = Rename(l.To?.Trim() ?? string.Empty, renames) }).ToList();
 
+            var email = ValidateStepEmail(document, instruction, path, errors);
+
             if (permissions.IsError || schema.IsError)
                 continue;
 
             result.Add((id, new StepSpec(key, name, instruction, document.ActionType, document.ModelProfileId, document.WorkspaceId,
                 permissions.Value, duration, document.MaxRetries, schema.Value.Fields, contextFiles, document.DestinationOverride,
-                document.Optional, repeat, unrestricted, i), links));
+                document.Optional, repeat, unrestricted, i, email), links));
         }
 
         // Ligações e grafo: só com as etapas básicas válidas, para os caminhos não se perderem.
@@ -316,6 +319,43 @@ public partial class Automation
             ValidateGraph(result, errors);
 
         return result;
+    }
+
+    /// <summary>
+    /// Só a etapa do tipo E-mail tem envio. Salva mesmo incompleta (conta ainda não escolhida, sem destinatários: isso só bloqueia
+    /// a ativação), mas recusa o que nunca poderia funcionar: endereço inválido, modelo e mensagem juntos, segredo no texto.
+    /// </summary>
+    private static StepEmail? ValidateStepEmail(StepDocument document, string instruction, string path, List<Error> errors)
+    {
+        if (document.ActionType != ActionType.Email)
+        {
+            if (document.Email is not null)
+                errors.Add(AutomationErrors.Invalid($"{path}.email", "Só etapas do tipo E-mail têm envio de e-mail."));
+            return null;
+        }
+
+        var source = document.Email ?? new StepEmail(Guid.Empty, []);
+        var recipients = (source.Recipients ?? [])
+            .Select(r => r?.Trim() ?? string.Empty).Where(r => r.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var subject = string.IsNullOrWhiteSpace(source.Subject) ? null : source.Subject.Trim();
+
+        if (recipients.Count > ExtendFile.Noctua.Domain.Modules.Email.Aggregates.AutomationEmail.MaxRecipients)
+            errors.Add(AutomationErrors.Invalid($"{path}.email.recipients",
+                $"Informe no máximo {ExtendFile.Noctua.Domain.Modules.Email.Aggregates.AutomationEmail.MaxRecipients} destinatários."));
+        foreach (var recipient in recipients.Where(r => !ExtendFile.Noctua.Domain.Modules.Email.Services.EmailAddress.IsValid(r)))
+            errors.Add(AutomationErrors.Invalid($"{path}.email.recipients", $"\"{recipient}\" não é um e-mail válido."));
+
+        if (subject is { Length: > ExtendFile.Noctua.Domain.Modules.Email.Aggregates.EmailTemplate.SubjectMaxLength } || subject?.Any(c => c is '\r' or '\n') == true)
+            errors.Add(AutomationErrors.Invalid($"{path}.email.subject", "O assunto deve ter uma linha e no máximo 200 caracteres."));
+
+        if (source.TemplateId is not null && instruction.Trim().Length > 0)
+            errors.Add(AutomationErrors.Invalid($"{path}.instruction", "Use um modelo ou uma mensagem simples, não os dois: deixe a mensagem em branco para usar o modelo."));
+
+        if (SecretReferences.Extract(instruction).Count > 0)
+            errors.Add(AutomationErrors.Invalid($"{path}.instruction", "Segredos não podem ir em e-mail: tire a referência {segredos.…} da mensagem."));
+
+        return new StepEmail(source.AccountId, recipients, source.TemplateId, subject);
     }
 
     private static List<string> ValidateContextFiles(StepDocument document, string path, AuthoringRules rules, List<Error> errors)

@@ -23,7 +23,7 @@ export type AutomationPriority = 'High' | 'Normal' | 'Low';
 export type TaskRunState =
   'Running' | 'Succeeded' | 'Failed' | 'AwaitingApproval' | 'CompletedWithoutAction' | 'Cancelled';
 export type ActionType =
-  'WebResearch' | 'DataCollection' | 'Files' | 'Code' | 'Planning' | 'Script' | 'Free';
+  'WebResearch' | 'DataCollection' | 'Files' | 'Code' | 'Planning' | 'Script' | 'Free' | 'Email';
 export type AutomationStatus = 'Draft' | 'Active' | 'Paused' | 'Suspended' | 'Archived';
 export type PendencyKind = 'Workspace' | 'Secret';
 export type WorkspaceKind = 'Folder' | 'Repository';
@@ -86,6 +86,17 @@ export interface UnrestrictedConfirmation {
   stepName: string;
 }
 
+// Conta ainda não escolhida: salva como rascunho, mas bloqueia a ativação (o backend usa o Guid vazio).
+export const NO_ACCOUNT = '00000000-0000-0000-0000-000000000000';
+
+// Só nas etapas do tipo E-mail. A mensagem simples é a instrução da etapa; com modelo, a instrução fica vazia.
+export interface StepEmail {
+  accountId: string;
+  recipients: string[];
+  templateId?: string | null;
+  subject?: string | null;
+}
+
 export interface StepDocument {
   key: string;
   name: string;
@@ -105,6 +116,7 @@ export interface StepDocument {
   unrestricted?: boolean;
   unrestrictedConfirmation?: UnrestrictedConfirmation | null;
   links?: LinkDocument[] | null;
+  email?: StepEmail | null;
 }
 
 export interface Schedule {

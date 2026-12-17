@@ -9,5 +9,8 @@ public enum ActionType
     Code = 4,
     Planning = 5,
     Script = 6,
-    Free = 7
+    Free = 7,
+
+    /// <summary>Não chama o Claude: envia um e-mail com o que as etapas anteriores produziram.</summary>
+    Email = 8
 }

@@ -48,7 +48,8 @@ public partial class Automation
         var errors = new List<Error>();
         var rules = context.Rules;
 
-        if (!context.ClaudeReady)
+        // Uma automação só de etapas de e-mail não usa o Claude Code.
+        if (!context.ClaudeReady && _steps.Any(s => s.ActionType != ActionType.Email))
             errors.Add(AutomationErrors.ActivationProblem("claude", context.ClaudeMessage ?? "O Claude Code não está disponível."));
 
         if (_steps.Count == 0)
@@ -68,7 +69,9 @@ public partial class Automation
             var path = $"steps[{step.Position}]";
             var label = $"A etapa \"{step.Name}\"";
 
-            if (string.IsNullOrWhiteSpace(step.Instruction))
+            if (step.ActionType == ActionType.Email)
+                CheckEmail(step, path, label, context, errors);
+            else if (string.IsNullOrWhiteSpace(step.Instruction))
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} está sem instrução."));
 
             CheckWorkspace(step, path, label, rules, errors);
@@ -89,6 +92,26 @@ public partial class Automation
         errors.AddRange(FlowGraphValidator.Validate(ToGraph()).Select(e => AutomationErrors.ActivationProblem(e.Code, e.Description)));
 
         return errors;
+    }
+
+    private static void CheckEmail(Step step, string path, string label, ActivationContext context, List<Error> errors)
+    {
+        var email = step.Email;
+        if (email is null || email.AccountId == Guid.Empty)
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.email.accountId", $"{label} precisa de uma conta de e-mail."));
+        else if (context.EmailAccountIds is { } accounts && !accounts.Contains(email.AccountId))
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.email.accountId", $"{label}: a conta de e-mail escolhida não existe mais."));
+
+        if (email is null || email.Recipients.Count == 0)
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.email.recipients", $"{label} precisa de ao menos um destinatário."));
+
+        if (email?.TemplateId is { } templateId)
+        {
+            if (context.EmailTemplateIds is { } templates && !templates.Contains(templateId))
+                errors.Add(AutomationErrors.ActivationProblem($"{path}.email.templateId", $"{label}: o modelo de e-mail escolhido não existe mais."));
+        }
+        else if (string.IsNullOrWhiteSpace(step.Instruction))
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} precisa de um modelo ou de uma mensagem."));
     }
 
     private void CheckWorkspace(Step step, string path, string label, AuthoringRules rules, List<Error> errors)

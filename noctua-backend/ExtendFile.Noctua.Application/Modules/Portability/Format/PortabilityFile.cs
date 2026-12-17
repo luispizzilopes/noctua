@@ -2,6 +2,7 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Claude.Enums;
+using ExtendFile.Noctua.Domain.Modules.Email.Enums;
 using ExtendFile.Noctua.Domain.Modules.Shared.Enums;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Enums;
 
@@ -50,7 +51,21 @@ public sealed record PortableDefinition(
     PortableDestination? Destination = null,
     PortableSettings? Settings = null,
     IReadOnlyList<PortableStep>? Steps = null,
-    IReadOnlyList<PortableTrigger>? Triggers = null);
+    IReadOnlyList<PortableTrigger>? Triggers = null,
+    PortableAutomationEmail? Email = null);
+
+/// <summary>
+/// O e-mail que a automação envia quando uma execução termina, por nome de conta e de modelo (ids e senha nunca viajam).
+/// Usa um modelo <b>ou</b> a mensagem simples.
+/// </summary>
+public sealed record PortableAutomationEmail(
+    string? Account,
+    IReadOnlyList<string>? Recipients = null,
+    bool Enabled = true,
+    EmailSendOn SendOn = EmailSendOn.Always,
+    string? Subject = null,
+    string? Template = null,
+    string? Message = null);
 
 /// <summary>Quadro ou TODO list pelo nome.</summary>
 public sealed record PortableDestination(DestinationKind Kind, string Name);
@@ -90,7 +105,15 @@ public sealed record PortableStep(
     bool Optional = false,
     RepeatSettings? Repeat = null,
     bool Unrestricted = false,
-    IReadOnlyList<LinkDocument>? Links = null);
+    IReadOnlyList<LinkDocument>? Links = null,
+    PortableStepEmail? Email = null);
+
+/// <summary>O envio de uma etapa de e-mail, por nome: ids de conta e de modelo não viajam (a conta tem senha e é de quem a cadastrou).</summary>
+public sealed record PortableStepEmail(
+    string? Account,
+    IReadOnlyList<string>? Recipients = null,
+    string? Template = null,
+    string? Subject = null);
 
 /// <param name="Schedule">A agenda; num gatilho encadeado o <c>sourceAutomationId</c> vai vazio.</param>
 /// <param name="SourceAutomation">Gatilho encadeado: nome da automação de origem.</param>

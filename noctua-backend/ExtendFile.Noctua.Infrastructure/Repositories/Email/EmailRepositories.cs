@@ -24,6 +24,9 @@ public class EmailAccountRepository : IEmailAccountRepository
             .AnyAsync(x => x.Name == trimmed && (exceptId == null || x.Id != exceptId), cancellationToken);
     }
 
+    public Task<EmailAccount?> GetReadOnlyByNameAsync(string name, CancellationToken cancellationToken = default)
+        => _context.Set<EmailAccount>().AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
+
     public async Task AddAsync(EmailAccount account, CancellationToken cancellationToken = default)
         => await _context.Set<EmailAccount>().AddAsync(account, cancellationToken);
 
@@ -51,6 +54,9 @@ public class EmailTemplateRepository : IEmailTemplateRepository
         return _context.Set<EmailTemplate>().AsNoTracking()
             .AnyAsync(x => x.Name == trimmed && (exceptId == null || x.Id != exceptId), cancellationToken);
     }
+
+    public Task<EmailTemplate?> GetReadOnlyByNameAsync(string name, CancellationToken cancellationToken = default)
+        => _context.Set<EmailTemplate>().AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
     public async Task AddAsync(EmailTemplate template, CancellationToken cancellationToken = default)
         => await _context.Set<EmailTemplate>().AddAsync(template, cancellationToken);

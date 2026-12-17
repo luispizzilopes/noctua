@@ -66,6 +66,9 @@ public class ConfirmImportUseCase : IUseCase
             }
         }
 
+        foreach (var automation in plan.Automations.Where(a => a.EmailIsNew && a.Email is not null))
+            await _unitOfWork.AutomationEmailRepository.AddAsync(automation.Email!, cancellationToken);
+
         // Tudo ou nada: um só commit.
         await _unitOfWork.CommitAsync(cancellationToken);
 

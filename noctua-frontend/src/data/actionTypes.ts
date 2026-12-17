@@ -3,6 +3,7 @@ import {
   Database,
   FilePen,
   Globe,
+  Mail,
   ListTree,
   SquareTerminal,
   Wand2,
@@ -34,6 +35,11 @@ export const actionTypes: Record<
   Planning: { label: 'Planejamento', description: 'Produz planos e decisões.', icon: ListTree },
   Script: { label: 'Script', description: 'Executa comandos liberados.', icon: SquareTerminal },
   Free: { label: 'Livre', description: 'Instrução aberta, sem tipo definido.', icon: Wand2 },
+  Email: {
+    label: 'E-mail',
+    description: 'Envia um e-mail com o que as etapas anteriores produziram, sem usar o Claude.',
+    icon: Mail,
+  },
 };
 
 export const actionTypeOptions = (Object.keys(actionTypes) as ActionType[]).map((value) => ({

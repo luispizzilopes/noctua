@@ -1208,6 +1208,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasMaxLength(20)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Email")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Instruction")
                                 .IsRequired()
                                 .HasColumnType("TEXT");

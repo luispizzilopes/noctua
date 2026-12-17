@@ -163,7 +163,8 @@ public class PortabilityExporter
                 Optional: step.Optional,
                 Repeat: step.Repeat,
                 Unrestricted: step.Unrestricted,
-                Links: step.Links));
+                Links: step.Links,
+                Email: await lookups.StepEmailAsync(step.Email)));
         }
 
         var triggers = new List<PortableTrigger>();
@@ -203,7 +204,8 @@ public class PortabilityExporter
                     settings.TaskCreationMode, entryColumns, settings.MissedRunPolicy, settings.OverlapPolicy, settings.Priority,
                     settings.ApprovalDeadlineHours, settings.MaxRunsPerDay, settings.MaxCostPerMonth, settings.CreateTaskWhenNoAction),
                 portableSteps,
-                triggers),
+                triggers,
+                await lookups.AutomationEmailAsync(automation.Id)),
             pendencies.OrderBy(p => p.Kind).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToList());
     }
 
@@ -279,6 +281,27 @@ public class PortabilityExporter
 
         public Task<AutomationAggregate?> AutomationAsync(Guid id)
             => _unitOfWork.AutomationRepository.GetByIdAsync(id, _cancellationToken);
+
+        public async Task<PortableAutomationEmail?> AutomationEmailAsync(Guid automationId)
+        {
+            var rule = await _unitOfWork.AutomationEmailRepository.GetByAutomationAsync(automationId, _cancellationToken);
+            if (rule is null)
+                return null;
+
+            var account = (await _unitOfWork.EmailAccountRepository.GetByIdAsync(rule.AccountId, _cancellationToken))?.Name;
+            var template = rule.TemplateId is { } templateId ? (await _unitOfWork.EmailTemplateRepository.GetReadOnlyAsync(templateId, _cancellationToken))?.Name : null;
+            return new PortableAutomationEmail(account, rule.Recipients, rule.Enabled, rule.SendOn, rule.Subject, template, rule.Message);
+        }
+
+        public async Task<PortableStepEmail?> StepEmailAsync(ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects.StepEmail? email)
+        {
+            if (email is null)
+                return null;
+
+            var account = email.AccountId == Guid.Empty ? null : (await _unitOfWork.EmailAccountRepository.GetByIdAsync(email.AccountId, _cancellationToken))?.Name;
+            var template = email.TemplateId is { } templateId ? (await _unitOfWork.EmailTemplateRepository.GetReadOnlyAsync(templateId, _cancellationToken))?.Name : null;
+            return new PortableStepEmail(account, email.Recipients, template, email.Subject);
+        }
 
         public async Task<string?> ProfileNameAsync(Guid? id)
         {

@@ -39,10 +39,14 @@ public sealed record ModelProfileInfo(string Name, string Model);
 /// <param name="SecretNames">Segredos existentes (RN-P10).</param>
 /// <param name="ModelProfiles">Perfis de modelo existentes, por id.</param>
 /// <param name="FailedModels">Modelos cujo último teste falhou (RN-M03).</param>
+/// <param name="EmailAccountIds">Contas de e-mail existentes entre as usadas pelas etapas de e-mail.</param>
+/// <param name="EmailTemplateIds">Modelos de e-mail existentes entre os usados pelas etapas de e-mail.</param>
 public sealed record ActivationContext(
     AuthoringRules Rules,
     bool ClaudeReady,
     string? ClaudeMessage,
     IReadOnlySet<string> SecretNames,
     IReadOnlyDictionary<Guid, ModelProfileInfo> ModelProfiles,
-    IReadOnlySet<string> FailedModels);
+    IReadOnlySet<string> FailedModels,
+    IReadOnlySet<Guid>? EmailAccountIds = null,
+    IReadOnlySet<Guid>? EmailTemplateIds = null);

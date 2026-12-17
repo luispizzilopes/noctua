@@ -62,6 +62,8 @@ public static class ApplicationDependencyInjection
     private static void AddStepExecutionPipeline(this IServiceCollection services)
     {
         services.AddScoped<ClaudeStepRunner>();
+        // O e-mail vem antes de tudo: encerra a etapa do tipo E-mail sem modelo, espaço nem Claude.
+        services.AddScoped<IStepPipelineStep, SendEmailStep>();
         services.AddScoped<IStepPipelineStep, ResolveModelProfileStep>();
         services.AddScoped<IStepPipelineStep, PrepareWorkspaceStep>();
         services.AddScoped<IStepPipelineStep, RenderInstructionStep>();

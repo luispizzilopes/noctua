@@ -21,10 +21,12 @@ import type {
   RepeatSettings,
   StepDocument,
 } from '../../../../../types/automation';
+import { NO_ACCOUNT } from '../../../../../types/automation';
 import { KEY_PATTERN } from '../../../../../utils/flowGraph';
 import { ListEditor } from './ListEditor';
 import { PermissionsEditor } from './PermissionsEditor';
 import { ReturnFieldsEditor } from './ReturnFieldsEditor';
+import { StepEmailForm } from './StepEmailForm';
 import { Body, PanelBox } from './StepPanel.styles';
 import { UnrestrictedBox } from './UnrestrictedBox';
 
@@ -65,7 +67,13 @@ export function StepPanel({
   onRename,
   onRemove,
 }: StepPanelProps) {
-  const [tab, setTab] = useState('instruction');
+  const [selectedTab, setTab] = useState('instruction');
+  const isEmail = step.actionType === 'Email';
+  // Etapa de e-mail não usa permissões nem retorno do Claude: só a aba da mensagem e as opções gerais.
+  const tabs = isEmail
+    ? TABS.filter((item) => item.id === 'instruction' || item.id === 'advanced')
+    : TABS;
+  const tab = tabs.some((item) => item.id === selectedTab) ? selectedTab : 'instruction';
   const [keyDraft, setKeyDraft] = useState(step.key);
   const keyTaken = steps.some((other) => other !== step && other.key === keyDraft);
   const keyInvalid = !KEY_PATTERN.test(keyDraft) || keyTaken;
@@ -77,6 +85,22 @@ export function StepPanel({
   const destinationValue = step.destinationOverride
     ? `${step.destinationOverride.kind}:${step.destinationOverride.id}`
     : '';
+
+  // Só a etapa de e-mail tem envio: ao entrar no tipo nasce o formulário vazio; ao sair, some (o backend recusa o resto).
+  function changeType(actionType: ActionType) {
+    onChange({
+      actionType,
+      email:
+        actionType === 'Email'
+          ? (step.email ?? {
+              accountId: NO_ACCOUNT,
+              recipients: [],
+              templateId: null,
+              subject: null,
+            })
+          : null,
+    });
+  }
 
   function commitKey() {
     if (keyInvalid) return setKeyDraft(step.key);
@@ -91,7 +115,7 @@ export function StepPanel({
           <Trash2 size={13} /> Remover etapa
         </Button>
       </Row>
-      <Tabs items={TABS} active={tab} onChange={setTab} />
+      <Tabs items={tabs} active={tab} onChange={setTab} />
 
       {tab === 'instruction' && (
         <Body>
@@ -119,39 +143,48 @@ export function StepPanel({
           <Select
             label="Tipo de ação"
             value={step.actionType}
-            onChange={(event) => onChange({ actionType: event.target.value as ActionType })}
+            onChange={(event) => changeType(event.target.value as ActionType)}
             options={actionTypeOptions}
           />
-          <Textarea
-            label="Instrução"
-            rows={10}
-            value={step.instruction}
-            onChange={(event) => onChange({ instruction: event.target.value })}
-            hint="Aceita {variáveis} da automação e o resultado de etapas anteriores, como {etapas.pesquisa.resumo} (RN-S02)."
-          />
-          <FormGrid $min={200}>
-            <Select
-              label="Perfil de modelo"
-              value={step.modelProfileId ?? ''}
-              onChange={(event) => onChange({ modelProfileId: event.target.value || null })}
-              options={[
-                { value: '', label: 'Herdar da automação' },
-                ...profiles.map((profile) => ({
-                  value: profile.id,
-                  label: `${profile.name} (${profile.model})`,
-                })),
-              ]}
+          {isEmail ? (
+            <StepEmailForm step={step} onChange={onChange} />
+          ) : (
+            <Textarea
+              label="Instrução"
+              rows={10}
+              value={step.instruction}
+              onChange={(event) => onChange({ instruction: event.target.value })}
+              hint="Aceita {variáveis} da automação e o resultado de etapas anteriores, como {etapas.pesquisa.resumo} (RN-S02)."
             />
-            <Select
-              label="Espaço de trabalho"
-              value={step.workspaceId ?? ''}
-              onChange={(event) => onChange({ workspaceId: event.target.value || null })}
-              options={[
-                { value: '', label: 'Nenhum' },
-                ...workspaces.map((workspace) => ({ value: workspace.id, label: workspace.name })),
-              ]}
-            />
-          </FormGrid>
+          )}
+          {!isEmail && (
+            <FormGrid $min={200}>
+              <Select
+                label="Perfil de modelo"
+                value={step.modelProfileId ?? ''}
+                onChange={(event) => onChange({ modelProfileId: event.target.value || null })}
+                options={[
+                  { value: '', label: 'Herdar da automação' },
+                  ...profiles.map((profile) => ({
+                    value: profile.id,
+                    label: `${profile.name} (${profile.model})`,
+                  })),
+                ]}
+              />
+              <Select
+                label="Espaço de trabalho"
+                value={step.workspaceId ?? ''}
+                onChange={(event) => onChange({ workspaceId: event.target.value || null })}
+                options={[
+                  { value: '', label: 'Nenhum' },
+                  ...workspaces.map((workspace) => ({
+                    value: workspace.id,
+                    label: workspace.name,
+                  })),
+                ]}
+              />
+            </FormGrid>
+          )}
           {isStart && <Muted>Esta é a etapa inicial (a única sem ligação de entrada).</Muted>}
         </Body>
       )}
@@ -219,13 +252,15 @@ export function StepPanel({
             }}
             options={[{ value: '', label: 'Usar o destino da automação' }, ...destinations]}
           />
-          <ListEditor
-            label="Arquivos de contexto"
-            hint="Caminhos relativos ao espaço de trabalho, enviados junto com a instrução (RN-S03)."
-            items={step.contextFiles ?? []}
-            placeholder="docs/visao-do-produto.md"
-            onChange={(contextFiles) => onChange({ contextFiles })}
-          />
+          {!isEmail && (
+            <ListEditor
+              label="Arquivos de contexto"
+              hint="Caminhos relativos ao espaço de trabalho, enviados junto com a instrução (RN-S03)."
+              items={step.contextFiles ?? []}
+              placeholder="docs/visao-do-produto.md"
+              onChange={(contextFiles) => onChange({ contextFiles })}
+            />
+          )}
           <Stack $gap={10}>
             <Row>
               <Toggle
@@ -283,7 +318,7 @@ export function StepPanel({
               </FormGrid>
             )}
           </Stack>
-          <UnrestrictedBox step={step} onChange={onChange} />
+          {!isEmail && <UnrestrictedBox step={step} onChange={onChange} />}
         </Body>
       )}
     </PanelBox>

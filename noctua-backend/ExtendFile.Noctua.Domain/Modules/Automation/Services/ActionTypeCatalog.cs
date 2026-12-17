@@ -13,7 +13,7 @@ public sealed record ActionTypeProfile(
     int MaxDurationMinutes,
     bool RequiresRepository);
 
-/// <summary>Os sete tipos de ação com permissões, retorno e tempo máximo padrão. A Application só consulta.</summary>
+/// <summary>Os tipos de ação com permissões, retorno e tempo máximo padrão. A Application só consulta.</summary>
 public static class ActionTypeCatalog
 {
     private static readonly IReadOnlyList<string> CodeCommands = ["git", "gh", "npm test", "dotnet test", "pytest"];
@@ -53,6 +53,11 @@ public static class ActionTypeCatalog
         new ActionTypeProfile(ActionType.Free, "Livre",
             PermissionSet.Blocked,
             [],
+            Defaults.DefaultStepDurationMinutes, false),
+
+        new ActionTypeProfile(ActionType.Email, "E-mail",
+            PermissionSet.Blocked,
+            [new("assunto", ReturnFieldType.Text), new("destinatarios", ReturnFieldType.TextList)],
             Defaults.DefaultStepDurationMinutes, false)
     }.ToDictionary(p => p.Type);
 

@@ -11,6 +11,7 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
+using ExtendFile.Noctua.Domain.Modules.Email.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Secret.Services;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Enums;
 using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation;
@@ -39,7 +40,9 @@ public sealed record PlannedAutomation(
     ImportAction? Action,
     AutomationAggregate? Target,
     IReadOnlyList<PendencySpec> Pendencies,
-    IReadOnlyList<string> Warnings)
+    IReadOnlyList<string> Warnings,
+    AutomationEmail? Email = null,
+    bool EmailIsNew = false)
 {
     public bool Conflict => Existing is not null;
     public bool IsReplace => Action == ImportAction.Replace;
@@ -363,7 +366,9 @@ public partial class PortabilityImporter
             }
 
             target!.SetPendencies(build.Pendencies, now);
-            planned.Add(new PlannedAutomation(slot.Index, slot.Source, slot.FinalName, slot.Id, slot.Existing, slot.Action, target, build.Pendencies, itemWarnings));
+            var email = await PlanAutomationEmailAsync(definition.Email, slot.Id, slot.Action == ImportAction.Replace, path, now, itemWarnings, errors, cancellationToken);
+            planned.Add(new PlannedAutomation(slot.Index, slot.Source, slot.FinalName, slot.Id, slot.Existing, slot.Action, target, build.Pendencies, itemWarnings,
+                email.Rule, email.IsNew));
             warnings.AddRange(itemWarnings.Select(w => $"{slot.FinalName}: {w}"));
         }
 
@@ -444,7 +449,8 @@ public partial class PortabilityImporter
                 Repeat: step.Repeat,
                 Unrestricted: false,
                 UnrestrictedConfirmation: null,
-                Links: step.Links));
+                Links: step.Links,
+                Email: await ResolveStepEmailAsync(step, label, warnings, cancellationToken)));
         }
 
         var existingTriggers = replacing?.Triggers.ToList() ?? [];
@@ -492,6 +498,93 @@ public partial class PortabilityImporter
     }
 
     // ---------- resolução de nomes
+
+    /// <summary>
+    /// O e-mail do fim da execução, por nome. Conta ou modelo que não existem aqui não viram configuração (a conta é obrigatória e
+    /// tem senha): a automação entra sem o e-mail, com aviso. Ao substituir, a configuração que já existe é atualizada.
+    /// </summary>
+    private async Task<(AutomationEmail? Rule, bool IsNew)> PlanAutomationEmailAsync(
+        PortableAutomationEmail? email, Guid automationId, bool replacing, string path, DateTime now, List<string> warnings, List<Error> errors,
+        CancellationToken cancellationToken)
+    {
+        if (email is null)
+            return (null, false);
+
+        var account = string.IsNullOrWhiteSpace(email.Account)
+            ? null
+            : await _unitOfWork.EmailAccountRepository.GetReadOnlyByNameAsync(email.Account.Trim(), cancellationToken);
+        if (account is null)
+        {
+            warnings.Add($"O e-mail do fim da execução usa a conta \"{email.Account}\", que não existe aqui; ele não foi configurado. Cadastre a conta em E-mail e configure na aba Destino.");
+            return (null, false);
+        }
+
+        Guid? templateId = null;
+        if (!string.IsNullOrWhiteSpace(email.Template))
+        {
+            var template = await _unitOfWork.EmailTemplateRepository.GetReadOnlyByNameAsync(email.Template.Trim(), cancellationToken);
+            if (template is null)
+            {
+                warnings.Add($"O e-mail do fim da execução usa o modelo \"{email.Template}\", que não existe aqui; ele não foi configurado.");
+                return (null, false);
+            }
+
+            templateId = template.Id;
+        }
+
+        var existing = replacing ? await _unitOfWork.AutomationEmailRepository.GetByAutomationAsync(automationId, cancellationToken) : null;
+        var recipients = email.Recipients ?? [];
+        if (existing is not null)
+        {
+            var updated = existing.Update(email.Enabled, account.Id, recipients, email.SendOn, email.Subject, templateId, email.Message, now);
+            if (updated.IsError)
+                errors.AddRange(updated.Errors.Select(e => Error.Validation($"{path}.definition.email", e.Description)));
+            return (existing, false);
+        }
+
+        var created = AutomationEmail.Create(automationId, email.Enabled, account.Id, recipients, email.SendOn, email.Subject, templateId, email.Message, now);
+        if (created.IsError)
+        {
+            errors.AddRange(created.Errors.Select(e => Error.Validation($"{path}.definition.email", e.Description)));
+            return (null, false);
+        }
+
+        return (created.Value, true);
+    }
+
+    /// <summary>Conta e modelo de e-mail pelo nome. O que não existe aqui fica em branco e bloqueia a ativação, com aviso (a senha nunca viaja).</summary>
+    private async Task<StepEmail?> ResolveStepEmailAsync(PortableStep step, string label, List<string> warnings, CancellationToken cancellationToken)
+    {
+        if (step.ActionType != ActionType.Email)
+            return null;
+
+        var email = step.Email;
+        var accountId = Guid.Empty;
+        if (!string.IsNullOrWhiteSpace(email?.Account))
+        {
+            var account = await _unitOfWork.EmailAccountRepository.GetReadOnlyByNameAsync(email.Account.Trim(), cancellationToken);
+            if (account is not null)
+                accountId = account.Id;
+            else
+                warnings.Add($"{label} envia pela conta de e-mail \"{email.Account}\", que não existe aqui; escolha a conta antes de ativar.");
+        }
+        else
+        {
+            warnings.Add($"{label} não traz conta de e-mail; escolha a conta antes de ativar.");
+        }
+
+        Guid? templateId = null;
+        if (!string.IsNullOrWhiteSpace(email?.Template))
+        {
+            var template = await _unitOfWork.EmailTemplateRepository.GetReadOnlyByNameAsync(email.Template.Trim(), cancellationToken);
+            if (template is not null)
+                templateId = template.Id;
+            else
+                warnings.Add($"{label} usa o modelo de e-mail \"{email.Template}\", que não existe aqui; escolha o modelo ou escreva uma mensagem antes de ativar.");
+        }
+
+        return new StepEmail(accountId, email?.Recipients ?? [], templateId, email?.Subject);
+    }
 
     private async Task<Guid?> ResolveProfileAsync(string? name, string label, LocalNames names, List<string> warnings, CancellationToken cancellationToken)
     {

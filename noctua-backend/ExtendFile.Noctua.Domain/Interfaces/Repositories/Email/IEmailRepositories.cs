@@ -10,6 +10,9 @@ public interface IEmailAccountRepository
 
     Task<bool> ExistsByNameAsync(string name, Guid? exceptId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Somente leitura.</summary>
+    Task<EmailAccount?> GetReadOnlyByNameAsync(string name, CancellationToken cancellationToken = default);
+
     Task AddAsync(EmailAccount account, CancellationToken cancellationToken = default);
 
     void Remove(EmailAccount account);
@@ -27,6 +30,9 @@ public interface IEmailTemplateRepository
     Task<EmailTemplate?> GetReadOnlyAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsByNameAsync(string name, Guid? exceptId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Somente leitura.</summary>
+    Task<EmailTemplate?> GetReadOnlyByNameAsync(string name, CancellationToken cancellationToken = default);
 
     Task AddAsync(EmailTemplate template, CancellationToken cancellationToken = default);
 

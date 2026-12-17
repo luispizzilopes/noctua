@@ -20,7 +20,8 @@ public sealed record StepSpec(
     bool Optional,
     RepeatSettings? Repeat,
     bool Unrestricted,
-    int Position);
+    int Position,
+    StepEmail? Email = null);
 
 /// <summary>
 /// Etapa de uma automação (RN-S01). A identidade estável é o <see cref="Id"/>; a <see cref="Key"/> é a chave
@@ -47,6 +48,9 @@ public class Step
     public bool Optional { get; private set; }
     public RepeatSettings? Repeat { get; private set; }
     public bool Unrestricted { get; private set; }
+
+    /// <summary>Só nas etapas do tipo E-mail.</summary>
+    public StepEmail? Email { get; private set; }
 
     public DestinationRef? DestinationOverride
         => DestinationKind is { } kind && DestinationId is { } id ? new DestinationRef(kind, id) : null;
@@ -78,6 +82,7 @@ public class Step
         Optional = spec.Optional;
         Repeat = spec.Repeat;
         Unrestricted = spec.Unrestricted;
+        Email = spec.Email;
     }
 
     internal void AssignWorkspace(Guid workspaceId) => WorkspaceId = workspaceId;

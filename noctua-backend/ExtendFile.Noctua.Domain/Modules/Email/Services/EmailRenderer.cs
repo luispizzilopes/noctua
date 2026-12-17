@@ -9,6 +9,7 @@ namespace ExtendFile.Noctua.Domain.Modules.Email.Services;
 /// <param name="State">O estado em português ("Concluída", "Falhou"...).</param>
 /// <param name="Summary">O resumo da execução: o que cada etapa fez.</param>
 /// <param name="Steps">O retorno mais recente de cada etapa, por chave.</param>
+/// <param name="Item">Etapa dentro de uma repetição por item: o item atual (<c>{item}</c>).</param>
 public sealed record EmailRenderContext(
     string AutomationName,
     Guid RunId,
@@ -18,17 +19,18 @@ public sealed record EmailRenderContext(
     DateTime LocalTime,
     TimeSpan Duration,
     IReadOnlyDictionary<string, string> Variables,
-    IReadOnlyDictionary<string, StepOutput> Steps);
+    IReadOnlyDictionary<string, StepOutput> Steps,
+    string? Item = null);
 
 /// <summary>
-/// Preenche os marcadores de um modelo de e-mail: <c>{automacao}</c>, <c>{execucao.estado|motivo|resumo|data|hora|duracao|id}</c>,
+/// Preenche os marcadores de um modelo de e-mail: <c>{automacao}</c>, <c>{item}</c> (dentro de repetições), <c>{execucao.estado|motivo|resumo|data|hora|duracao|id}</c>,
 /// <c>{etapas.chave}</c> / <c>{etapas.chave.campo}</c> e <c>{variaveis.nome}</c>. Diferente da instrução de uma etapa, marcador
 /// desconhecido ou sem valor fica como está (o e-mail sai depois da execução e não pode falhar por causa do texto), e nunca existe
 /// <c>{segredos.NOME}</c>: segredo não vai para e-mail. Em HTML, os valores entram escapados.
 /// </summary>
 public static partial class EmailRenderer
 {
-    [GeneratedRegex(@"\{(?:(automacao)|execucao\.(estado|motivo|resumo|data|hora|duracao|id)|etapas\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|variaveis\.([a-z][a-z0-9_]*))\}")]
+    [GeneratedRegex(@"\{(?:(automacao|item)|execucao\.(estado|motivo|resumo|data|hora|duracao|id)|etapas\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|variaveis\.([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
     public static string Render(string text, EmailFormat format, EmailRenderContext context)
@@ -46,7 +48,7 @@ public static partial class EmailRenderer
     private static string? ValueOf(Match match, EmailRenderContext context)
     {
         if (match.Groups[1].Success)
-            return context.AutomationName;
+            return match.Groups[1].Value == "item" ? context.Item : context.AutomationName;
 
         if (match.Groups[2].Success)
             return match.Groups[2].Value switch

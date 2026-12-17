@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 /// <summary>Monta a instrução de um turno: a conversa e os fatos dos caminhos, tudo delimitado como dados.</summary>
 public static partial class AssistantInstructionBuilder
 {
-    [GeneratedRegex("</?(conversa|caminhos_validados|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
     private static partial Regex Delimiters();
 
     // O que vem do usuário, do Claude ou do disco não pode fechar nem abrir os blocos de dados.
@@ -17,7 +17,8 @@ public static partial class AssistantInstructionBuilder
     public static string Build(
         IReadOnlyList<AssistantMessageRequest> messages,
         IReadOnlyList<(string Key, PathFactsResponse? Facts, string? Problem)> paths,
-        string? correction)
+        string? correction,
+        AssistantEmailCatalog? emails = null)
     {
         var text = new StringBuilder();
 
@@ -46,6 +47,15 @@ public static partial class AssistantInstructionBuilder
             text.AppendLine($"- {Clean(key)}: {kind}, nome \"{Clean(facts.Name)}\", {branch}, arquivos: {files}");
         }
         text.AppendLine("</caminhos_validados>");
+
+        text.AppendLine("<emails_cadastrados>");
+        text.AppendLine(emails is { Accounts.Count: > 0 }
+            ? "Contas: " + string.Join("; ", emails.Accounts.Select(a => $"\"{Clean(a)}\""))
+            : "Contas: (nenhuma conta de e-mail cadastrada)");
+        text.AppendLine(emails is { Templates.Count: > 0 }
+            ? "Modelos: " + string.Join("; ", emails.Templates.Select(t => $"\"{Clean(t)}\""))
+            : "Modelos: (nenhum modelo cadastrado)");
+        text.AppendLine("</emails_cadastrados>");
 
         if (!string.IsNullOrWhiteSpace(correction))
         {

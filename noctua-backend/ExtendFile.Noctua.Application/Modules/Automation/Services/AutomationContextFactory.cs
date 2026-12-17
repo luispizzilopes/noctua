@@ -81,7 +81,18 @@ public class AutomationContextFactory
         }
 
         var failed = await _modelTestHistory.GetFailedModelsAsync(cancellationToken);
-        return new ActivationContext(rules, ready, message, existingSecrets, profiles, failed);
+
+        var emailAccounts = new HashSet<Guid>();
+        var emailTemplates = new HashSet<Guid>();
+        foreach (var email in (document.Steps ?? []).Where(s => s.ActionType == ActionType.Email).Select(s => s.Email).Where(e => e is not null))
+        {
+            if (email!.AccountId != Guid.Empty && await _unitOfWork.EmailAccountRepository.GetByIdAsync(email.AccountId, cancellationToken) is not null)
+                emailAccounts.Add(email.AccountId);
+            if (email.TemplateId is { } templateId && await _unitOfWork.EmailTemplateRepository.GetReadOnlyAsync(templateId, cancellationToken) is not null)
+                emailTemplates.Add(templateId);
+        }
+
+        return new ActivationContext(rules, ready, message, existingSecrets, profiles, failed, emailAccounts, emailTemplates);
     }
 
     private async Task<DestinationInfo?> FindDestinationAsync(DestinationKind kind, Guid id, CancellationToken cancellationToken)

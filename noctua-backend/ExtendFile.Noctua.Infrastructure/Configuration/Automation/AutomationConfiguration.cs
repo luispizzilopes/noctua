@@ -74,6 +74,7 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
             step.Property(s => s.Optional).IsRequired();
             step.Property(s => s.Repeat).HasJsonConversion();
             step.Property(s => s.Unrestricted).IsRequired();
+            step.Property(s => s.Email).HasJsonConversion();
             step.HasIndex(s => s.WorkspaceId);
             step.HasIndex(s => s.ModelProfileId);
             step.HasIndex(s => s.DestinationId);

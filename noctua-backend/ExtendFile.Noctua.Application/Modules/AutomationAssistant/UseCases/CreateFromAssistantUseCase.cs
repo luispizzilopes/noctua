@@ -75,7 +75,8 @@ public class CreateFromAssistantUseCase : IUseCase
             facts[requested.Key.Trim()] = inspected.Value;
         }
 
-        var problems = ProposalGuard.Check(content, request.OpensPullRequests, facts.Values.Select(f => f.Path).ToList());
+        var emails = await AssistantEmailCatalog.LoadAsync(_unitOfWork, cancellationToken);
+        var problems = ProposalGuard.Check(content, request.OpensPullRequests, facts.Values.Select(f => f.Path).ToList(), emails);
         if (problems.Count > 0)
             return Error.Validation("Assistant.ProposalRefused", string.Join(" ", problems));
 
