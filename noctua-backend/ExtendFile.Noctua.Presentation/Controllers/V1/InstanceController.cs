@@ -1,7 +1,10 @@
 using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Instance.Commands.RefreshClaudeUsage;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.RotateAccessToken;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.SetupInstance;
+using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetClaudeUsage;
+using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetGitProfile;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceHealth;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceStatus;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetPublicInstanceStatus;
@@ -94,4 +97,29 @@ public class InstanceController : ControllerBase
         var result = await _mediator.Send(new TestClaudeModelCommand(request), cancellationToken);
         return result.ToActionResult(this);
     }
+
+    /// <summary>
+    /// O uso do plano do Claude (sessão de 5 horas e semana) como o Claude Code informou na última chamada. Não consulta o
+    /// Claude: o valor só muda quando alguma chamada acontece, e vem com a hora da leitura.
+    /// </summary>
+    [HttpGet("claude/usage")]
+    [ProducesResponseType(typeof(ClaudeUsageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ClaudeUsage(CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetClaudeUsageQuery(), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Atualiza o uso do plano com uma chamada mínima ao Claude Code (gasta uma fração ínfima do uso, só sob demanda).</summary>
+    [HttpPost("claude/usage/refresh")]
+    [ProducesResponseType(typeof(ClaudeUsageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RefreshClaudeUsage(CancellationToken cancellationToken)
+        => (await _mediator.Send(new RefreshClaudeUsageCommand(), cancellationToken)).ToActionResult(this);
+
+    /// <summary>O nome e o e-mail que o git da máquina usa nos commits. Nulos quando não há perfil configurado.</summary>
+    [HttpGet("git-profile")]
+    [ProducesResponseType(typeof(GitProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GitProfile(CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetGitProfileQuery(), cancellationToken)).ToActionResult(this);
 }

@@ -13,6 +13,13 @@ public sealed record ClaudeToolDenied(string ToolName, string? Target, string? T
 
 public sealed record ClaudeText(string Text) : ClaudeEvent;
 
+/// <summary>Uma janela de limite de uso do plano: <c>five_hour</c> (sessão) ou <c>seven_day</c> (semanal).</summary>
+/// <param name="Utilization">De 0 a 1: o quanto da janela já foi usado.</param>
+public sealed record ClaudeUsageWindow(string Kind, double Utilization, DateTime ResetsAtUtc);
+
+/// <summary>O estado dos limites do plano, informado pelo próprio Claude Code durante a execução (sem tocar em credenciais).</summary>
+public sealed record ClaudeRateLimit(IReadOnlyList<ClaudeUsageWindow> Windows, string? Status, bool IsUsingOverage) : ClaudeEvent;
+
 /// <summary>Consumo da execução inteira, informado no resultado final (RN-M06).</summary>
 public sealed record ClaudeUsage(
     string? Model,

@@ -77,9 +77,49 @@ public sealed partial class StreamJsonParser
                 "assistant" => ParseAssistant(root, line, type, subtype),
                 "user" => ParseUser(root, line, type, subtype),
                 "result" => ParseResult(root, line, type, subtype),
+                "rate_limit_event" => ParseRateLimit(root, line, type, subtype),
                 _ => [new ClaudeRaw(line, type, subtype)]
             };
         }
+    }
+
+    // O Claude Code informa os limites do plano (sessão de 5 horas e semana) num evento próprio; nada disso exige credencial.
+    private static IReadOnlyList<ClaudeEvent> ParseRateLimit(JsonElement root, string line, string? type, string? subtype)
+    {
+        if (!root.TryGetProperty("rate_limit_info", out var info) || info.ValueKind != JsonValueKind.Object)
+            return [new ClaudeRaw(line, type, subtype)];
+
+        var windows = new List<ClaudeUsageWindow>();
+
+        void Add(string? kind, JsonElement element)
+        {
+            if (kind is not ("five_hour" or "seven_day") || element.ValueKind != JsonValueKind.Object)
+                return;
+            if (!element.TryGetProperty("utilization", out var utilization) || utilization.ValueKind != JsonValueKind.Number
+                || !element.TryGetProperty("resetsAt", out var resetsAt) || resetsAt.ValueKind != JsonValueKind.Number)
+                return;
+
+            windows.Add(new ClaudeUsageWindow(
+                kind,
+                Math.Clamp(utilization.GetDouble(), 0, 1),
+                DateTimeOffset.FromUnixTimeSeconds(resetsAt.GetInt64()).UtcDateTime));
+        }
+
+        if (info.TryGetProperty("unifiedWindows", out var unified) && unified.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var window in unified.EnumerateObject())
+                Add(window.Name, window.Value);
+        }
+        else
+        {
+            Add(GetString(info, "rateLimitType"), info);
+        }
+
+        if (windows.Count == 0)
+            return [new ClaudeRaw(line, type, subtype)];
+
+        var overage = info.TryGetProperty("isUsingOverage", out var flag) && flag.ValueKind == JsonValueKind.True;
+        return [new ClaudeRateLimit(windows, GetString(info, "status"), overage)];
     }
 
     private IReadOnlyList<ClaudeEvent> ParseInit(JsonElement root, string line, string? type, string? subtype)

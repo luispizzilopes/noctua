@@ -23,13 +23,16 @@ public sealed class ClaudeCodeCliRunner : IClaudeCodeRunner
     private readonly ClaudeEnvironmentProbe _probe;
     private readonly IClock _clock;
     private readonly IInstanceTimeZoneProvider _timeZones;
+    private readonly IClaudeUsageStore? _usage;
 
     public ClaudeCodeCliRunner(
         ClaudeCodeSettings settings,
         ClaudeEnvironmentProbe probe,
         IClock clock,
-        IInstanceTimeZoneProvider timeZones)
+        IInstanceTimeZoneProvider timeZones,
+        IClaudeUsageStore? usage = null)
     {
+        _usage = usage;
         _settings = settings;
         _probe = probe;
         _clock = clock;
@@ -49,7 +52,13 @@ public sealed class ClaudeCodeCliRunner : IClaudeCodeRunner
         try
         {
             await foreach (var claudeEvent in channel.Reader.ReadAllAsync(CancellationToken.None))
+            {
+                // Toda chamada ao Claude (etapa, assistente, teste) atualiza o último estado dos limites do plano.
+                if (claudeEvent is ClaudeRateLimit limit)
+                    _usage?.Record(limit);
+
                 yield return claudeEvent;
+            }
         }
         finally
         {

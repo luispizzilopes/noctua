@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatDuration,
   formatRelative,
+  formatReset,
   formatTokens,
 } from './formatters';
 
@@ -58,5 +59,21 @@ describe('formatRelative', () => {
     expect(formatRelative(new Date(2026, 11, 17, 14, 0), now)).toBe('em 2 h');
     expect(formatRelative(new Date(2026, 11, 14, 12, 0), now)).toBe('há 3 dias');
     expect(formatRelative(new Date(2026, 11, 17, 12, 0, 10), now)).toBe('agora');
+  });
+});
+
+describe('formatReset', () => {
+  it('conta o tempo até o reinício nas próximas 24 h e usa dia da semana depois', () => {
+    expect(formatReset(new Date(2026, 11, 17, 12, 30), now)).toBe('em 30 min');
+    expect(formatReset(new Date(2026, 11, 17, 15, 10), now)).toBe('em 3 h 10 min');
+    expect(formatReset(new Date(2026, 11, 17, 17, 0), now)).toBe('em 5 h');
+    expect(formatReset(new Date(2026, 11, 18, 9, 0), now)).toBe('em 21 h');
+    expect(formatReset(new Date(2026, 11, 19, 9, 0), now)).toBe('sáb 09:00'); // 19/12/2026 é um sábado
+  });
+
+  it('trata passado e vazio', () => {
+    expect(formatReset(new Date(2026, 11, 17, 11, 0), now)).toBe('agora');
+    expect(formatReset(null)).toBe('—');
+    expect(formatReset('nada')).toBe('—');
   });
 });

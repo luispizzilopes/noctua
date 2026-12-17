@@ -10,10 +10,33 @@ public class GitCliService : IGitService
     public static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(20);
 
     private readonly string _gitBinary;
+    private readonly IReadOnlyDictionary<string, string>? _environment;
 
-    public GitCliService(string gitBinary = "git")
+    // O ambiente extra existe para os testes isolarem a configuração global do git.
+    public GitCliService(string gitBinary = "git", IReadOnlyDictionary<string, string>? environment = null)
     {
         _gitBinary = gitBinary;
+        _environment = environment;
+    }
+
+    public async Task<GitUserProfile?> GetUserProfileAsync(CancellationToken cancellationToken = default)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var workingDirectory = Directory.Exists(home) ? home : Path.GetTempPath();
+
+        async Task<string?> ReadAsync(string key)
+        {
+            var result = await GitProcess.RunAsync(
+                _gitBinary, workingDirectory, ["config", "--get", key], CommandTimeout, cancellationToken, _environment);
+            if (result.IsError || result.Value.ExitCode != 0)
+                return null;
+            var value = FirstLine(result.Value.StandardOutput).Trim();
+            return value.Length == 0 ? null : value;
+        }
+
+        var name = await ReadAsync("user.name");
+        var email = await ReadAsync("user.email");
+        return name is null && email is null ? null : new GitUserProfile(name, email);
     }
 
     public async Task<ErrorOr<GitInspection>> InspectAsync(string directory, CancellationToken cancellationToken = default)

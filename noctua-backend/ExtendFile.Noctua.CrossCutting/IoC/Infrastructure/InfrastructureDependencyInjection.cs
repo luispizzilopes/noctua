@@ -84,6 +84,7 @@ public static class InfrastructureDependencyInjection
         // O probe guarda o status em cache entre requisições; o runner é por escopo porque lê o fuso da instância.
         services.AddSingleton<ClaudeEnvironmentProbe>();
         services.AddScoped<IInstanceTimeZoneProvider, InstanceTimeZoneProvider>();
+        services.AddSingleton<IClaudeUsageStore, ClaudeUsageStore>();
         services.AddScoped<IClaudeCodeRunner, ClaudeCodeCliRunner>();
     }
 

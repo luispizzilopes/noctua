@@ -67,3 +67,25 @@ export function formatRelative(
   }
   return diffMs < 0 ? `há ${text}` : `em ${text}`;
 }
+
+const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+// Quando uma janela de uso reinicia: "em 3 h 10 min" se for nas próximas 24 h; senão "sex 09:00".
+export function formatReset(
+  value: string | Date | null | undefined,
+  now: Date = new Date(),
+): string {
+  if (!value) return '—';
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '—';
+  const diffMs = date.getTime() - now.getTime();
+  if (diffMs <= 0) return 'agora';
+  if (diffMs < 24 * 3_600_000) {
+    const totalMinutes = Math.max(1, Math.round(diffMs / 60_000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours === 0) return `em ${minutes} min`;
+    return minutes ? `em ${hours} h ${minutes} min` : `em ${hours} h`;
+  }
+  return `${WEEKDAYS[date.getDay()]} ${time(date)}`;
+}

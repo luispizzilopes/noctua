@@ -26,3 +26,58 @@ export const FixLink = styled(RouterLink)`
   margin-left: auto;
   font-size: 12px;
 `;
+
+// O rodapé empilha três blocos separados por um respiro de 16px: Claude e fila, uso do plano e perfil de git.
+export const Stack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+export const Group = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+export const UsageHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--dim);
+`;
+
+export const RefreshButton = styled.button`
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  transition:
+    background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+
+  &:hover:not(:disabled) {
+    background: var(--panel2);
+    color: var(--text);
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+`;
+
+export const UsageError = styled.span`
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--err);
+`;
+
+export const Divider = styled.div`
+  height: 1px;
+  background: var(--line);
+`;

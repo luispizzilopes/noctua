@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useFetch } from '../hooks/useFetch';
-import { instanceService, type InstanceStatusResponse } from '../services/instance/instanceService';
+import { extractApiError } from '../utils/apiError';
+import {
+  instanceService,
+  type ClaudeUsage,
+  type GitProfile,
+  type InstanceStatusResponse,
+} from '../services/instance/instanceService';
 import type { QueueStatus } from '../types/realtime';
 import { useOnReconnect, useRealtimeEvent } from './RealtimeContext';
 
@@ -10,6 +16,11 @@ interface InstanceContextValue {
   loading: boolean;
   error: string | null;
   reload: () => void;
+  usage: ClaudeUsage | null;
+  gitProfile: GitProfile | null;
+  refreshingUsage: boolean;
+  usageError: string | null;
+  refreshUsage: () => Promise<void>;
 }
 
 const InstanceContext = createContext<InstanceContextValue | null>(null);
@@ -18,12 +29,34 @@ const InstanceContext = createContext<InstanceContextValue | null>(null);
 export function InstanceProvider({ children }: { children: ReactNode }) {
   const { data, loading, error, refresh } = useFetch(() => instanceService.getStatus(), []);
   const [liveQueue, setLiveQueue] = useState<QueueStatus | null>(null);
+  const usageFetch = useFetch(() => instanceService.getClaudeUsage(), []);
+  const gitFetch = useFetch(() => instanceService.getGitProfile(), []);
+  const [refreshingUsage, setRefreshingUsage] = useState(false);
+  const [usageError, setUsageError] = useState<string | null>(null);
 
-  useRealtimeEvent('QueueStatusChanged', setLiveQueue);
+  // Uma execução que começa ou termina é uma chamada ao Claude: o uso do plano pode ter mudado (só lê, não gasta uso).
+  useRealtimeEvent('QueueStatusChanged', (queue) => {
+    setLiveQueue(queue);
+    usageFetch.refresh();
+  });
   useOnReconnect(() => {
     setLiveQueue(null);
     refresh();
+    usageFetch.refresh();
   });
+
+  const { setData: setUsage } = usageFetch;
+  const refreshUsage = useCallback(async () => {
+    setRefreshingUsage(true);
+    setUsageError(null);
+    try {
+      setUsage(await instanceService.refreshClaudeUsage());
+    } catch (err) {
+      setUsageError(extractApiError(err));
+    } finally {
+      setRefreshingUsage(false);
+    }
+  }, [setUsage]);
 
   const reload = useCallback(() => {
     setLiveQueue(null);
@@ -31,8 +64,30 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ status: data, queue: liveQueue ?? data?.queue ?? null, loading, error, reload }),
-    [data, liveQueue, loading, error, reload],
+    () => ({
+      status: data,
+      queue: liveQueue ?? data?.queue ?? null,
+      loading,
+      error,
+      reload,
+      usage: usageFetch.data,
+      gitProfile: gitFetch.data,
+      refreshingUsage,
+      usageError,
+      refreshUsage,
+    }),
+    [
+      data,
+      liveQueue,
+      loading,
+      error,
+      reload,
+      usageFetch.data,
+      gitFetch.data,
+      refreshingUsage,
+      usageError,
+      refreshUsage,
+    ],
   );
 
   return <InstanceContext.Provider value={value}>{children}</InstanceContext.Provider>;
