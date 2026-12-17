@@ -2,11 +2,17 @@ import { createBrowserRouter } from 'react-router-dom';
 import { RouteErrorFallback } from '../components/common';
 import { AppLayout } from '../components/layout/AppLayout/AppLayout';
 import { NotFoundPage } from '../pages/notfound/NotFoundPage';
-import { PlaceholderPage } from '../pages/placeholder/PlaceholderPage';
 import { SetupPage } from '../pages/setup/SetupPage';
+import { AutomationsPage } from '../pages/automations/AutomationsPage';
+import { AutomationEditorPage } from '../pages/automations/editor/AutomationEditorPage';
+import { BoardsPage } from '../pages/boards/BoardsPage';
+import { ModelProfilesPage } from '../pages/model-profiles/ModelProfilesPage';
+import { DashboardPage } from '../pages/dashboard/DashboardPage';
+import { NotificationsPage } from '../pages/notifications/NotificationsPage';
+import { TodosPage } from '../pages/todos/TodosPage';
+import { RunsPage } from '../pages/runs/RunsPage';
+import { SettingsPage } from '../pages/settings/SettingsPage';
 import { PrivateRoutes } from './PrivateRoutes';
-
-const placeholder = (title: string) => <PlaceholderPage title={title} />;
 
 export const router = createBrowserRouter([
   { path: '/setup', element: <SetupPage /> },
@@ -17,17 +23,17 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         errorElement: <RouteErrorFallback />,
         children: [
-          { path: '/', element: placeholder('Painel') },
-          { path: '/automations', element: placeholder('Automações') },
-          { path: '/automations/new', element: placeholder('Nova automação') },
-          { path: '/automations/:id', element: placeholder('Automação') },
-          { path: '/runs', element: placeholder('Execuções') },
-          { path: '/runs/:id', element: placeholder('Execução') },
-          { path: '/boards/:id?', element: placeholder('Quadros') },
-          { path: '/todos/:id?', element: placeholder('TODO lists') },
-          { path: '/notifications', element: placeholder('Notificações') },
-          { path: '/model-profiles', element: placeholder('Perfis de modelo') },
-          { path: '/settings', element: placeholder('Configurações') },
+          { path: '/', element: <DashboardPage /> },
+          { path: '/automations', element: <AutomationsPage /> },
+          { path: '/automations/new', element: <AutomationEditorPage /> },
+          { path: '/automations/:id', element: <AutomationEditorPage /> },
+          { path: '/runs', element: <RunsPage /> },
+          { path: '/runs/:id', element: <RunsPage /> },
+          { path: '/boards/:id?', element: <BoardsPage /> },
+          { path: '/todos/:id?', element: <TodosPage /> },
+          { path: '/notifications', element: <NotificationsPage /> },
+          { path: '/model-profiles', element: <ModelProfilesPage /> },
+          { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

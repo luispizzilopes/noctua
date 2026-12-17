@@ -1,8 +1,20 @@
 import { render, screen, act } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrivateRoutes } from './PrivateRoutes';
 import { setToken, UNAUTHORIZED_EVENT } from '../services/api/api';
+
+// Os providers de tempo real e instância têm testes próprios; aqui só interessa a guarda.
+vi.mock('../contexts/RealtimeContext', () => ({
+  RealtimeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('../contexts/InstanceContext', () => ({
+  InstanceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+vi.mock('../contexts/NotificationsContext', () => ({
+  NotificationsProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 function renderAt(path: string) {
   const router = createMemoryRouter(

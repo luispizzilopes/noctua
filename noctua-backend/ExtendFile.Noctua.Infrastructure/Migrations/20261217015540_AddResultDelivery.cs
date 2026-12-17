@@ -30,7 +30,7 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                 table: "Runs",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "[]");
 
             migrationBuilder.AddColumn<string>(
                 name: "ResultJson",

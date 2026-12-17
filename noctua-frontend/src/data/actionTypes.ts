@@ -1,0 +1,42 @@
+import {
+  Code2,
+  Database,
+  FilePen,
+  Globe,
+  ListTree,
+  SquareTerminal,
+  Wand2,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ActionType } from '../types/automation';
+
+// Rótulos e ícones dos tipos de ação; as permissões padrão de cada tipo vêm do backend (permissions ausente).
+export const actionTypes: Record<
+  ActionType,
+  { label: string; description: string; icon: LucideIcon }
+> = {
+  WebResearch: {
+    label: 'Pesquisa na web',
+    description: 'Busca e resume informações online.',
+    icon: Globe,
+  },
+  DataCollection: {
+    label: 'Coleta de dados',
+    description: 'Reúne dados de fontes liberadas.',
+    icon: Database,
+  },
+  Files: {
+    label: 'Arquivos',
+    description: 'Lê e edita arquivos do espaço de trabalho.',
+    icon: FilePen,
+  },
+  Code: { label: 'Código', description: 'Altera código, roda comandos e abre PR.', icon: Code2 },
+  Planning: { label: 'Planejamento', description: 'Produz planos e decisões.', icon: ListTree },
+  Script: { label: 'Script', description: 'Executa comandos liberados.', icon: SquareTerminal },
+  Free: { label: 'Livre', description: 'Instrução aberta, sem tipo definido.', icon: Wand2 },
+};
+
+export const actionTypeOptions = (Object.keys(actionTypes) as ActionType[]).map((value) => ({
+  value,
+  label: actionTypes[value].label,
+}));

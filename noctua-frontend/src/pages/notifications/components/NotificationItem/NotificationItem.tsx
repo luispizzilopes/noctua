@@ -1,0 +1,88 @@
+import { Link } from 'react-router-dom';
+import { Button, Chip, Muted, Row } from '../../../../components/common';
+import { notificationPriorities, notificationTypes } from '../../../../data/notificationTypes';
+import type {
+  NotificationAction,
+  NotificationResponse,
+} from '../../../../services/notification/notificationService';
+import { formatDateTime } from '../../../../utils/formatters';
+import { notificationLink } from '../../../../utils/notificationLink';
+import { Item } from './NotificationItem.styles';
+
+const ACTION_LABEL: Record<NotificationAction, string> = {
+  Approve: 'Aprovar',
+  Reject: 'Rejeitar',
+  Rerun: 'Reexecutar',
+  Reactivate: 'Reativar automação',
+  RunNow: 'Executar agora',
+  OpenSettings: 'Abrir configuração',
+  GrantPermission: 'Liberar permissão',
+};
+
+interface NotificationItemProps {
+  notification: NotificationResponse;
+  busy: boolean;
+  onAction: (notification: NotificationResponse, action: NotificationAction) => void;
+  onRead: (notification: NotificationResponse) => void;
+}
+
+export function NotificationItem({ notification, busy, onAction, onRead }: NotificationItemProps) {
+  const type = notificationTypes[notification.type];
+  const priority = notificationPriorities[notification.priority];
+  const link = notificationLink(notification);
+  // Só navegam (sem ação do servidor): levam à configuração da automação.
+  const navigates = (action: NotificationAction) =>
+    action === 'OpenSettings' || action === 'GrantPermission';
+  const settingsLink = notification.automationId
+    ? `/automations/${notification.automationId}`
+    : null;
+
+  return (
+    <Item $unread={!notification.read}>
+      <Row $wrap $gap={8}>
+        <strong>
+          {notification.title}
+          {notification.count > 1 ? ` (${notification.count}×)` : ''}
+        </strong>
+        <Chip tone={priority.tone}>{priority.label}</Chip>
+        <Chip>{type?.label ?? notification.type}</Chip>
+        {notification.resolved && <Chip tone="ok">Resolvida</Chip>}
+        <Muted>{formatDateTime(notification.lastAtUtc)}</Muted>
+      </Row>
+      <div>{notification.message}</div>
+      {notification.automationName && <Muted>Automação: {notification.automationName}</Muted>}
+      <Row $wrap $gap={8}>
+        {link && (
+          <Link to={link} onClick={() => !notification.read && onRead(notification)}>
+            Abrir
+          </Link>
+        )}
+        {!notification.read && (
+          <Button size="sm" onClick={() => onRead(notification)}>
+            Marcar como lida
+          </Button>
+        )}
+        {!notification.resolved &&
+          notification.actions.map((action) =>
+            navigates(action) ? (
+              settingsLink && (
+                <Link key={action} to={settingsLink}>
+                  <Button size="sm">{ACTION_LABEL[action]}</Button>
+                </Link>
+              )
+            ) : (
+              <Button
+                key={action}
+                size="sm"
+                variant={action === 'Approve' ? 'ok' : action === 'Reject' ? 'danger' : 'ghost'}
+                disabled={busy}
+                onClick={() => onAction(notification, action)}
+              >
+                {ACTION_LABEL[action]}
+              </Button>
+            ),
+          )}
+      </Row>
+    </Item>
+  );
+}

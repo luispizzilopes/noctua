@@ -5,7 +5,14 @@ tags: [noctua, estrutura, frontend]
 ---
 # Estrutura de Pastas — Frontend
 
-Mesmo esqueleto do `kerdos-frontend`.
+Mesmo esqueleto do `kerdos-frontend`. Convenções adotadas na implementação:
+
+- Cada componente fica em **pasta própria** com `X.tsx` e `X.styles.ts` (os nomes abaixo são as pastas).
+- Componente usado em uma página só: `pages/<feature>/components/<X>/`; em duas ou mais: `components/common` (genéricos) ou `components/forms` (de domínio, como `RejectModal` e `TaskDetailModal`).
+- Hooks planos em `hooks/`; `useFetch` e `useMutation` são a base dos hooks de leitura e de mutação.
+- Tipos `*Response`/`*Payload` no service do módulo; `types/` só para o compartilhado (`automation.ts`, `run.ts`, `task.ts`, `realtime.ts`).
+- `routes/router.tsx` define o `createBrowserRouter`; `AppRoutes.tsx` só renderiza o `RouterProvider`.
+- Posições dos nós do fluxo ficam no `localStorage` (`noctua:flow:<automação>`): a API não as guarda.
 
 ```
 noctua-frontend/src/

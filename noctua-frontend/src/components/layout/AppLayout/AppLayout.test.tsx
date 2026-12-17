@@ -1,10 +1,26 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../../contexts/ThemeContext';
 import { navItems } from '../../../data/navItems';
 import { AppLayout } from './AppLayout';
+
+vi.mock('../../../contexts/InstanceContext', () => ({
+  useInstance: () => ({ status: null, queue: null, loading: true, error: null, reload: vi.fn() }),
+}));
+vi.mock('../../../contexts/NotificationsContext', () => ({
+  useNotificationsContext: () => ({
+    unread: 0,
+    recent: [],
+    markRead: vi.fn(),
+    markAllRead: vi.fn(),
+    reload: vi.fn(),
+  }),
+}));
+vi.mock('../../../contexts/RealtimeContext', () => ({
+  useRealtime: () => ({ status: 'connected', epoch: 1, subscribe: vi.fn() }),
+}));
 
 function renderAt(path: string) {
   const router = createMemoryRouter(

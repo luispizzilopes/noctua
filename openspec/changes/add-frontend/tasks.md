@@ -12,63 +12,63 @@
 
 ## 2. Tempo real e instância
 
-- [ ] 2.1 `services/realtime/hub.ts` e `RealtimeContext` (`status`, `subscribe`); verificar com testes e `hub` falso
-- [ ] 2.2 Recarga ao reconectar e indicador "Reconectando…"; verificar derrubando o backend
-- [ ] 2.3 `InstanceContext` e rodapé da sidebar (Claude e fila, `QueueStatusChanged`); verificar com instância sem Claude autenticado
+- [x] 2.1 `services/realtime/hub.ts` e `RealtimeContext` (`status`, `subscribe`); verificar com testes e `hub` falso
+- [x] 2.2 Recarga ao reconectar e indicador "Reconectando…"; verificar derrubando o backend
+- [x] 2.3 `InstanceContext` e rodapé da sidebar (Claude e fila, `QueueStatusChanged`); verificar com instância sem Claude autenticado
 
 ## 3. Configurações e perfis de modelo
 
-- [ ] 3.1 `settingsService`, `useSettings`, cartões Limites e Instância (rotação de token com aviso); verificar que o novo token é guardado e o antigo cai
-- [ ] 3.2 `ClaudeAccessCard` com status e teste de modelo; verificar que nenhuma credencial é pedida
-- [ ] 3.3 `workspaceService`, hooks e `WorkspacesCard` (pastas sensíveis); verificar recusa de exclusão em uso
-- [ ] 3.4 `secretService`, hooks e `SecretsCard` sem exibir valores; verificar substituição e exclusão
-- [ ] 3.5 `modelProfileService`, hooks e `ModelProfilesPage` (padrão, reserva, modelos sugeridos, consumo); verificar um único padrão
+- [x] 3.1 `settingsService`, `useSettings`, cartões Limites e Instância (rotação de token com aviso); verificar que o novo token é guardado e o antigo cai
+- [x] 3.2 `ClaudeAccessCard` com status e teste de modelo; verificar que nenhuma credencial é pedida
+- [x] 3.3 `workspaceService`, hooks e `WorkspacesCard` (pastas sensíveis); verificar recusa de exclusão em uso
+- [x] 3.4 `secretService`, hooks e `SecretsCard` sem exibir valores; verificar substituição e exclusão
+- [x] 3.5 `modelProfileService`, hooks e `ModelProfilesPage` (padrão, reserva, modelos sugeridos, consumo); verificar um único padrão
 
 ## 4. Automações
 
-- [ ] 4.1 `automationService`, tipos e hooks (`useAutomations`, `useAutomation`, `useSaveAutomation`, `useAutomationActions`); verificar com testes
-- [ ] 4.2 `AutomationsPage` (filtros, estados, ativar/pausar/retomar/duplicar/arquivar/excluir com confirmação); verificar erros de ativação exibidos
-- [ ] 4.3 `TemplatePickerModal` e criação do zero/por modelo/duplicando
-- [ ] 4.4 `AutomationEditorPage` com dados gerais, variáveis, etiquetas e aviso de alterações não salvas; verificar erros por campo
-- [ ] 4.5 Aba Gatilhos com vigência, perdidas, sobreposição, prioridade e `useNextOccurrences`; verificar próximas 5
-- [ ] 4.6 Aba Destino e notificações (destino, modo, coluna por estado, preferências, silenciar); verificar alta não desligável
-- [ ] 4.7 Aba Versões com diff e restauração; verificar nova versão após restaurar
-- [ ] 4.8 Exportar e `ImportModal` (resumo, conflito de nome, formato mais novo, pendências); verificar com arquivo exportado pelo backend
+- [x] 4.1 `automationService`, tipos e hooks (`useAutomations`, `useAutomation`, `useSaveAutomation`, `useAutomationActions`); verificar com testes
+- [x] 4.2 `AutomationsPage` (filtros, estados, ativar/pausar/retomar/duplicar/arquivar/excluir com confirmação); verificar erros de ativação exibidos
+- [x] 4.3 `TemplatePickerModal` e criação do zero/por modelo/duplicando
+- [x] 4.4 `AutomationEditorPage` com dados gerais, variáveis, etiquetas e aviso de alterações não salvas; verificar erros por campo
+- [x] 4.5 Aba Gatilhos com vigência, perdidas, sobreposição, prioridade e `useNextOccurrences`; verificar próximas 5
+- [x] 4.6 Aba Destino e notificações (destino, modo, coluna por estado, preferências, silenciar); verificar alta não desligável
+- [x] 4.7 Aba Versões com diff e restauração; verificar nova versão após restaurar
+- [x] 4.8 Exportar e `ImportModal` (resumo, conflito de nome, formato mais novo, pendências); verificar com arquivo exportado pelo backend
 
 ## 5. Editor de fluxo
 
-- [ ] 5.1 Conversão grafo ⇄ DTO em função pura e `useFlowGraph` com desfazer; verificar com testes
-- [ ] 5.2 `FlowCanvas`, `StepNode`, `LinkEdge` (adicionar, mover, remover, ligar); verificar recusa de ciclo
-- [ ] 5.3 `StepPanel` (instrução com variáveis, modelo, permissões, retorno, tempo e tentativas)
-- [ ] 5.4 Condições, ramificação, repetição por item, atraso e estado final nos nós e ligações
-- [ ] 5.5 Etapa de aprovação com prazo e saídas; verificar exibição no nó
-- [ ] 5.6 Erros de validação da API destacados no grafo; verificar salvar e reabrir preservando posições
+- [x] 5.1 Conversão grafo ⇄ DTO em função pura e `useFlowGraph` com desfazer; verificar com testes
+- [x] 5.2 `FlowCanvas`, `StepNode`, `LinkEdge` (adicionar, mover, remover, ligar); verificar recusa de ciclo
+- [x] 5.3 `StepPanel` (instrução com variáveis, modelo, permissões, retorno, tempo e tentativas)
+- [x] 5.4 Condições, ramificação, repetição por item, atraso e estado final nos nós e ligações
+- [x] 5.5 Etapa de aprovação com prazo e saídas; verificar exibição no nó
+- [x] 5.6 Erros de validação da API destacados no grafo; verificar salvar e reabrir preservando posições
 
 ## 6. Execuções
 
-- [ ] 6.1 `runService`, tipos, `data/runStates.ts` e hooks (`useRuns`, `useRun`, `useRunActions`); verificar com testes
-- [ ] 6.2 `RunsPage` com filtros e atualização por `RunStateChanged`; verificar mudança de estado ao vivo
-- [ ] 6.3 `RunDetail` e `StepTimeline` (retorno por etapa, artefatos, resultado final)
-- [ ] 6.4 `useRunLiveLog` e `LiveLog` (buffer limitado, rolagem pausável, carregar anteriores); verificar com `hub` falso e log grande
-- [ ] 6.5 Ações: executar agora, teste, cancelar, reexecutar (início ou etapa), aprovar e `RejectModal`; verificar habilitação por estado
-- [ ] 6.6 Fila exibida na página; verificar com duas execuções
+- [x] 6.1 `runService`, tipos, `data/runStates.ts` e hooks (`useRuns`, `useRun`, `useRunActions`); verificar com testes
+- [x] 6.2 `RunsPage` com filtros e atualização por `RunStateChanged`; verificar mudança de estado ao vivo
+- [x] 6.3 `RunDetail` e `StepTimeline` (retorno por etapa, artefatos, resultado final)
+- [x] 6.4 `useRunLiveLog` e `LiveLog` (buffer limitado, rolagem pausável, carregar anteriores); verificar com `hub` falso e log grande
+- [x] 6.5 Ações: executar agora, teste, cancelar, reexecutar (início ou etapa), aprovar e `RejectModal`; verificar habilitação por estado
+- [x] 6.6 Fila exibida na página; verificar com duas execuções
 
 ## 7. Quadros e TODO
 
-- [ ] 7.1 `boardService`, hooks e `BoardsPage` com colunas (criar, renomear, reordenar, remover); verificar recusa em destino ativo
-- [ ] 7.2 Cartões com `@dnd-kit`, atualização otimista e reversão; verificar `CardChanged` vindo de outra aba
-- [ ] 7.3 `TaskCard` com artefatos e ações (abrir execução, reexecutar, aprovar, rejeitar, disparar outra automação)
-- [ ] 7.4 `todoService`, hooks e `TodosPage` (listas, itens, concluir, reordenar); verificar `TodoItemChanged`
+- [x] 7.1 `boardService`, hooks e `BoardsPage` com colunas (criar, renomear, reordenar, remover); verificar recusa em destino ativo
+- [x] 7.2 Cartões com `@dnd-kit`, atualização otimista e reversão; verificar `CardChanged` vindo de outra aba
+- [x] 7.3 `TaskCard` com artefatos e ações (abrir execução, reexecutar, aprovar, rejeitar, disparar outra automação)
+- [x] 7.4 `todoService`, hooks e `TodosPage` (listas, itens, concluir, reordenar); verificar `TodoItemChanged`
 
 ## 8. Notificações e Painel
 
-- [ ] 8.1 `notificationService`, `NotificationsContext` e `NotificationBell`; verificar contador por `NotificationCreated` e `NotificationsRead`
-- [ ] 8.2 Avisos na tela para alta/média com alerta, respeitando silêncio; verificar sem aviso durante o silêncio
-- [ ] 8.3 `NotificationsPage` com filtros, agrupadas, marcar lidas e ações; verificar resolvida após aprovar pelo cartão
+- [x] 8.1 `notificationService`, `NotificationsContext` e `NotificationBell`; verificar contador por `NotificationCreated` e `NotificationsRead`
+- [x] 8.2 Avisos na tela para alta/média com alerta, respeitando silêncio; verificar sem aviso durante o silêncio
+- [x] 8.3 `NotificationsPage` com filtros, agrupadas, marcar lidas e ações; verificar resolvida após aprovar pelo cartão
 - [ ] 8.4 `dashboardService`, `useDashboard` e `DashboardPage` (24 h, execução em andamento, aprovações, próximas, recentes, consumo e orçamento); verificar ao vivo
 
 ## 9. Fechamento
 
 - [ ] 9.1 Revisão contra `prototipo/index.html` tela a tela e em tela pequena
-- [ ] 9.2 Corrigir `docs/07 - Estrutura de Pastas/Frontend.md` e `Frontend - Arquitetura.md`; atualizar `CLAUDE.md` do monorepo e `scripts/`
+- [x] 9.2 Corrigir `docs/07 - Estrutura de Pastas/Frontend.md` e `Frontend - Arquitetura.md`; atualizar `CLAUDE.md` do monorepo e `scripts/`
 - [ ] 9.3 `npm run lint`, `test` e `build` verdes; fluxo ponta a ponta manual (criar automação → executar → aprovar → ver tarefa e notificação)

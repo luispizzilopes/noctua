@@ -23,19 +23,19 @@ public sealed class RunScratch : IRunScratch
         return folder;
     }
 
-    private string BranchFile(Guid runId, int? itemIndex)
-        => Path.Combine(RunFolder(runId), itemIndex is { } index ? $"branch-{index + 1}.txt" : "branch.txt");
+    private string BranchFile(Guid runId, int? itemIndex, Guid workspaceId)
+        => Path.Combine(RunFolder(runId), itemIndex is { } index ? $"branch-{workspaceId:N}-{index + 1}.txt" : $"branch-{workspaceId:N}.txt");
 
-    public string? ReadBranch(Guid runId, int? itemIndex)
+    public string? ReadBranch(Guid runId, int? itemIndex, Guid workspaceId)
     {
-        var file = BranchFile(runId, itemIndex);
+        var file = BranchFile(runId, itemIndex, workspaceId);
         return File.Exists(file) ? File.ReadAllText(file).Trim() : null;
     }
 
-    public void WriteBranch(Guid runId, int? itemIndex, string branch)
+    public void WriteBranch(Guid runId, int? itemIndex, Guid workspaceId, string branch)
     {
         Directory.CreateDirectory(RunFolder(runId));
-        File.WriteAllText(BranchFile(runId, itemIndex), branch);
+        File.WriteAllText(BranchFile(runId, itemIndex, workspaceId), branch);
     }
 
     public string WorktreePath(Guid runId, int? itemIndex)

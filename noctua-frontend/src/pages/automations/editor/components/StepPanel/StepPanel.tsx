@@ -1,0 +1,291 @@
+import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import {
+  Button,
+  FormGrid,
+  Input,
+  Muted,
+  Row,
+  Select,
+  Stack,
+  Tabs,
+  Textarea,
+  Toggle,
+} from '../../../../../components/common';
+import { actionTypeOptions } from '../../../../../data/actionTypes';
+import type { ModelProfileResponse } from '../../../../../services/modelProfile/modelProfileService';
+import type { WorkspaceResponse } from '../../../../../services/workspace/workspaceService';
+import type {
+  ActionType,
+  DestinationRef,
+  RepeatSettings,
+  StepDocument,
+} from '../../../../../types/automation';
+import { KEY_PATTERN } from '../../../../../utils/flowGraph';
+import { ListEditor } from './ListEditor';
+import { PermissionsEditor } from './PermissionsEditor';
+import { ReturnFieldsEditor } from './ReturnFieldsEditor';
+import { Body, PanelBox } from './StepPanel.styles';
+import { UnrestrictedBox } from './UnrestrictedBox';
+
+interface DestinationOption {
+  value: string;
+  label: string;
+}
+
+interface StepPanelProps {
+  step: StepDocument;
+  steps: StepDocument[];
+  profiles: ModelProfileResponse[];
+  workspaces: WorkspaceResponse[];
+  destinations: DestinationOption[];
+  isStart: boolean;
+  onChange: (patch: Partial<StepDocument>) => void;
+  onRename: (newKey: string) => void;
+  onRemove: () => void;
+}
+
+const TABS = [
+  { id: 'instruction', label: 'Instrução' },
+  { id: 'permissions', label: 'Permissões' },
+  { id: 'return', label: 'Retorno' },
+  { id: 'advanced', label: 'Avançado' },
+];
+
+const numberOrNull = (value: string) => (value === '' ? null : Number(value));
+
+export function StepPanel({
+  step,
+  steps,
+  profiles,
+  workspaces,
+  destinations,
+  isStart,
+  onChange,
+  onRename,
+  onRemove,
+}: StepPanelProps) {
+  const [tab, setTab] = useState('instruction');
+  const [keyDraft, setKeyDraft] = useState(step.key);
+  const keyTaken = steps.some((other) => other !== step && other.key === keyDraft);
+  const keyInvalid = !KEY_PATTERN.test(keyDraft) || keyTaken;
+  const others = steps.filter((other) => other.key !== step.key);
+  const repeat = step.repeat ?? null;
+
+  const setRepeat = (patch: Partial<RepeatSettings>) =>
+    onChange({ repeat: { ...(repeat as RepeatSettings), ...patch } });
+  const destinationValue = step.destinationOverride
+    ? `${step.destinationOverride.kind}:${step.destinationOverride.id}`
+    : '';
+
+  function commitKey() {
+    if (keyInvalid) return setKeyDraft(step.key);
+    if (keyDraft !== step.key) onRename(keyDraft);
+  }
+
+  return (
+    <PanelBox>
+      <Row $wrap>
+        <strong>{step.name || 'Etapa sem nome'}</strong>
+        <Button size="sm" variant="danger" onClick={onRemove}>
+          <Trash2 size={13} /> Remover etapa
+        </Button>
+      </Row>
+      <Tabs items={TABS} active={tab} onChange={setTab} />
+
+      {tab === 'instruction' && (
+        <Body>
+          <FormGrid $min={180}>
+            <Input
+              label="Nome"
+              value={step.name}
+              onChange={(event) => onChange({ name: event.target.value })}
+            />
+            <Input
+              label="Chave técnica"
+              value={keyDraft}
+              error={
+                keyInvalid
+                  ? keyTaken
+                    ? 'Já existe uma etapa com essa chave.'
+                    : 'Letra minúscula inicial; só letras minúsculas, números e _.'
+                  : null
+              }
+              onChange={(event) => setKeyDraft(event.target.value)}
+              onBlur={commitKey}
+              hint="Usada em {etapas.chave.campo}."
+            />
+          </FormGrid>
+          <Select
+            label="Tipo de ação"
+            value={step.actionType}
+            onChange={(event) => onChange({ actionType: event.target.value as ActionType })}
+            options={actionTypeOptions}
+          />
+          <Textarea
+            label="Instrução"
+            rows={10}
+            value={step.instruction}
+            onChange={(event) => onChange({ instruction: event.target.value })}
+            hint="Aceita {variáveis} da automação e o resultado de etapas anteriores, como {etapas.pesquisa.resumo} (RN-S02)."
+          />
+          <FormGrid $min={200}>
+            <Select
+              label="Perfil de modelo"
+              value={step.modelProfileId ?? ''}
+              onChange={(event) => onChange({ modelProfileId: event.target.value || null })}
+              options={[
+                { value: '', label: 'Herdar da automação' },
+                ...profiles.map((profile) => ({
+                  value: profile.id,
+                  label: `${profile.name} (${profile.model})`,
+                })),
+              ]}
+            />
+            <Select
+              label="Espaço de trabalho"
+              value={step.workspaceId ?? ''}
+              onChange={(event) => onChange({ workspaceId: event.target.value || null })}
+              options={[
+                { value: '', label: 'Nenhum' },
+                ...workspaces.map((workspace) => ({ value: workspace.id, label: workspace.name })),
+              ]}
+            />
+          </FormGrid>
+          {isStart && <Muted>Esta é a etapa inicial (a única sem ligação de entrada).</Muted>}
+        </Body>
+      )}
+
+      {tab === 'permissions' && (
+        <Body>
+          {step.unrestricted ? (
+            <Muted>No modo "sem restrições" as permissões abaixo não se aplicam.</Muted>
+          ) : (
+            <PermissionsEditor
+              permissions={step.permissions}
+              onChange={(permissions) => onChange({ permissions })}
+            />
+          )}
+        </Body>
+      )}
+
+      {tab === 'return' && (
+        <Body>
+          <ReturnFieldsEditor
+            fields={step.returnFields}
+            onChange={(returnFields) => onChange({ returnFields })}
+          />
+        </Body>
+      )}
+
+      {tab === 'advanced' && (
+        <Body>
+          <FormGrid $min={180}>
+            <Input
+              label="Tempo máximo (min)"
+              type="number"
+              min={1}
+              value={step.maxDurationMinutes ?? ''}
+              onChange={(event) =>
+                onChange({ maxDurationMinutes: numberOrNull(event.target.value) })
+              }
+              hint="Em branco: padrão do tipo (RN-E05)."
+            />
+            <Input
+              label="Tentativas extras"
+              type="number"
+              min={0}
+              value={step.maxRetries ?? ''}
+              onChange={(event) => onChange({ maxRetries: numberOrNull(event.target.value) })}
+              hint="Em branco: padrão da instância (RN-E06)."
+            />
+          </FormGrid>
+          <Row>
+            <Toggle
+              label="Etapa opcional"
+              checked={step.optional ?? false}
+              onChange={(optional) => onChange({ optional })}
+            />
+            Opcional: se falhar, a execução continua (RN-S10)
+          </Row>
+          <Select
+            label="Destino desta etapa"
+            value={destinationValue}
+            onChange={(event) => {
+              const [kind, id] = event.target.value.split(':');
+              onChange({
+                destinationOverride: event.target.value ? ({ kind, id } as DestinationRef) : null,
+              });
+            }}
+            options={[{ value: '', label: 'Usar o destino da automação' }, ...destinations]}
+          />
+          <ListEditor
+            label="Arquivos de contexto"
+            hint="Caminhos relativos ao espaço de trabalho, enviados junto com a instrução (RN-S03)."
+            items={step.contextFiles ?? []}
+            placeholder="docs/visao-do-produto.md"
+            onChange={(contextFiles) => onChange({ contextFiles })}
+          />
+          <Stack $gap={10}>
+            <Row>
+              <Toggle
+                label="Repetir por item"
+                checked={repeat !== null}
+                onChange={(on) =>
+                  onChange({
+                    repeat: on
+                      ? {
+                          sourceStepKey: others[0]?.key ?? '',
+                          field: '',
+                          maxItems: null,
+                          endStepKey: null,
+                        }
+                      : null,
+                  })
+                }
+              />
+              Repetir para cada item de uma lista de uma etapa anterior (RN-S17)
+            </Row>
+            {repeat && (
+              <FormGrid $min={170}>
+                <Select
+                  label="Etapa de origem"
+                  value={repeat.sourceStepKey}
+                  onChange={(event) => setRepeat({ sourceStepKey: event.target.value })}
+                  options={[
+                    { value: '', label: 'Escolha…' },
+                    ...others.map((o) => ({ value: o.key, label: o.name || o.key })),
+                  ]}
+                />
+                <Input
+                  label="Campo da lista"
+                  value={repeat.field}
+                  onChange={(event) => setRepeat({ field: event.target.value })}
+                  hint="Um campo de lista do retorno."
+                />
+                <Input
+                  label="Máximo de itens"
+                  type="number"
+                  min={1}
+                  value={repeat.maxItems ?? ''}
+                  onChange={(event) => setRepeat({ maxItems: numberOrNull(event.target.value) })}
+                  hint="Em branco: padrão da instância (RN-S18)."
+                />
+                <Select
+                  label="Última etapa dentro da repetição"
+                  value={repeat.endStepKey ?? ''}
+                  onChange={(event) => setRepeat({ endStepKey: event.target.value || null })}
+                  options={[
+                    { value: '', label: 'Só esta etapa' },
+                    ...others.map((o) => ({ value: o.key, label: o.name || o.key })),
+                  ]}
+                />
+              </FormGrid>
+            )}
+          </Stack>
+          <UnrestrictedBox step={step} onChange={onChange} />
+        </Body>
+      )}
+    </PanelBox>
+  );
+}

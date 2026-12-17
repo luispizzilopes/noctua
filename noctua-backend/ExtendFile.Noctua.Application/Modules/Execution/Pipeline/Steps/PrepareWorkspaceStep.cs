@@ -49,7 +49,7 @@ public sealed partial class PrepareWorkspaceStep : IStepPipelineStep
         context.RepositoryPath = workspace.Path;
         context.BaseBranch = workspace.BaseBranch;
 
-        var existing = _scratch.ReadBranch(request.RunId, request.ItemIndex);
+        var existing = _scratch.ReadBranch(request.RunId, request.ItemIndex, workspaceId);
         var writes = RunFlow.WritableWorkspace(request.Step) is not null;
 
         // Etapa só de leitura, antes de qualquer escrita da execução: lê o repositório como está, sem criar branch.
@@ -75,7 +75,7 @@ public sealed partial class PrepareWorkspaceStep : IStepPipelineStep
             return StepFailures.Configuration(context, added.FirstError.Description);
 
         if (existing is null)
-            _scratch.WriteBranch(request.RunId, request.ItemIndex, branch);
+            _scratch.WriteBranch(request.RunId, request.ItemIndex, workspaceId, branch);
 
         context.Branch = branch;
         context.WorktreePath = worktree;

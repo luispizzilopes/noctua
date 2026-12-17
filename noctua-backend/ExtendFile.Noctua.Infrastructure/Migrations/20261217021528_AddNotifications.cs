@@ -23,7 +23,7 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                 table: "Automations",
                 type: "TEXT",
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "{}");
 
             migrationBuilder.AddColumn<bool>(
                 name: "NotificationsMutedIndefinitely",

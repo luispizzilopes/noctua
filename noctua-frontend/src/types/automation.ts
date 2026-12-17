@@ -1,0 +1,172 @@
+// Documento da automação (Domain/Modules/Automation/Documents/AutomationDocument.cs), camelCase no JSON.
+// Compartilhado entre lista, editor, fluxo, execuções e importação.
+
+export type DestinationKind = 'Board' | 'TodoList';
+export type ReturnFieldType = 'Text' | 'Number' | 'Boolean' | 'TextList' | 'ObjectList';
+export type ConditionKind = 'Status' | 'Field' | 'NaturalLanguage' | 'Otherwise';
+export type StatusConditionValue = 'Success' | 'Failure' | 'NothingFound';
+export type ConditionOperator =
+  | 'Equals'
+  | 'NotEquals'
+  | 'GreaterThan'
+  | 'GreaterThanOrEqual'
+  | 'LessThan'
+  | 'LessThanOrEqual'
+  | 'Contains'
+  | 'IsEmpty'
+  | 'IsNotEmpty';
+export type TriggerType = 'Interval' | 'FixedTimes' | 'OneTime' | 'Cron' | 'Manual' | 'Chained';
+export type TaskCreationMode = 'PerRun' | 'PerStep' | 'PerItem' | 'OnlyOnExceptions';
+export type MissedRunPolicy = 'Ignore' | 'RunOnce' | 'RunAll';
+export type OverlapPolicy = 'Skip' | 'Queue' | 'CancelPrevious';
+export type AutomationPriority = 'High' | 'Normal' | 'Low';
+export type TaskRunState =
+  'Running' | 'Succeeded' | 'Failed' | 'AwaitingApproval' | 'CompletedWithoutAction' | 'Cancelled';
+export type ActionType =
+  'WebResearch' | 'DataCollection' | 'Files' | 'Code' | 'Planning' | 'Script' | 'Free';
+export type AutomationStatus = 'Draft' | 'Active' | 'Paused' | 'Suspended' | 'Archived';
+export type PendencyKind = 'Workspace' | 'Secret';
+export type WorkspaceKind = 'Folder' | 'Repository';
+export type DayOfWeek =
+  'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
+
+export interface DestinationRef {
+  kind: DestinationKind;
+  id: string;
+}
+
+export interface PermissionSet {
+  writeFiles: boolean;
+  deleteFiles: boolean;
+  webAccess: boolean;
+  allowedSites: string[];
+  allowedCommands: string[];
+  allowedMcpServers: string[];
+  pushCode: boolean;
+}
+
+export interface ReturnField {
+  name: string;
+  type: ReturnFieldType;
+  min?: number | null;
+  max?: number | null;
+  description?: string | null;
+}
+
+export interface RepeatSettings {
+  sourceStepKey: string;
+  field: string;
+  maxItems?: number | null;
+  endStepKey?: string | null;
+}
+
+export interface Condition {
+  kind: ConditionKind;
+  status?: StatusConditionValue | null;
+  field?: string | null;
+  operator?: ConditionOperator | null;
+  value?: string | null;
+  question?: string | null;
+}
+
+export interface LinkTiming {
+  delayMinutes?: number | null;
+  startAt?: string | null;
+}
+
+export interface LinkDocument {
+  to: string;
+  condition?: Condition | null;
+  timing?: LinkTiming | null;
+  requiresApproval?: boolean;
+}
+
+export interface UnrestrictedConfirmation {
+  confirmed: boolean;
+  stepName: string;
+}
+
+export interface StepDocument {
+  key: string;
+  name: string;
+  instruction: string;
+  actionType: ActionType;
+  id?: string | null;
+  modelProfileId?: string | null;
+  workspaceId?: string | null;
+  permissions?: PermissionSet | null;
+  maxDurationMinutes?: number | null;
+  maxRetries?: number | null;
+  returnFields?: ReturnField[] | null;
+  contextFiles?: string[] | null;
+  destinationOverride?: DestinationRef | null;
+  optional?: boolean;
+  repeat?: RepeatSettings | null;
+  unrestricted?: boolean;
+  unrestrictedConfirmation?: UnrestrictedConfirmation | null;
+  links?: LinkDocument[] | null;
+}
+
+export interface Schedule {
+  type: TriggerType;
+  everyMinutes?: number | null;
+  windowStart?: string | null;
+  windowEnd?: string | null;
+  daysOfWeek?: DayOfWeek[] | null;
+  times?: string[] | null;
+  daysOfMonth?: number[] | null;
+  runAtUtc?: string | null;
+  cronExpression?: string | null;
+  sourceAutomationId?: string | null;
+  chainCondition?: Condition | null;
+}
+
+export interface TriggerDocument {
+  schedule: Schedule;
+  id?: string | null;
+  startsAtUtc?: string | null;
+  endsAtUtc?: string | null;
+  maxRuns?: number | null;
+  timeZoneId?: string | null;
+}
+
+export interface VariableDocument {
+  name: string;
+  defaultValue?: string | null;
+  description?: string | null;
+}
+
+export interface EntryColumnDocument {
+  state: TaskRunState;
+  columnId: string;
+}
+
+export interface ItemSourceDocument {
+  stepKey: string;
+  field: string;
+}
+
+export interface SettingsDocument {
+  taskCreationMode?: TaskCreationMode | null;
+  entryColumns?: EntryColumnDocument[] | null;
+  missedRunPolicy?: MissedRunPolicy | null;
+  overlapPolicy?: OverlapPolicy | null;
+  priority?: AutomationPriority | null;
+  approvalDeadlineHours?: number | null;
+  maxRunsPerDay?: number | null;
+  maxCostPerMonth?: number | null;
+  createTaskWhenNoAction?: boolean | null;
+  itemSource?: ItemSourceDocument | null;
+}
+
+export interface AutomationDocument {
+  name: string;
+  description?: string | null;
+  tags?: string[] | null;
+  variables?: VariableDocument[] | null;
+  modelProfileId?: string | null;
+  destination?: DestinationRef | null;
+  settings?: SettingsDocument | null;
+  steps?: StepDocument[] | null;
+  triggers?: TriggerDocument[] | null;
+}

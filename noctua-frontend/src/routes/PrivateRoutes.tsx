@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { InstanceProvider } from '../contexts/InstanceContext';
+import { NotificationsProvider } from '../contexts/NotificationsContext';
+import { RealtimeProvider } from '../contexts/RealtimeContext';
 import { getToken, UNAUTHORIZED_EVENT } from '../services/api/api';
 
 // Sem token local (ou com token recusado pela API) o único caminho é /setup (RN-P09).
@@ -13,5 +16,13 @@ export function PrivateRoutes() {
   }, [navigate]);
 
   if (!getToken()) return <Navigate to="/setup" replace />;
-  return <Outlet />;
+  return (
+    <RealtimeProvider>
+      <InstanceProvider>
+        <NotificationsProvider>
+          <Outlet />
+        </NotificationsProvider>
+      </InstanceProvider>
+    </RealtimeProvider>
+  );
 }

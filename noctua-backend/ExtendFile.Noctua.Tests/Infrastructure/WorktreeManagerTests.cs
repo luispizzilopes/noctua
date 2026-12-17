@@ -146,15 +146,18 @@ public class WorktreeManagerTests : IDisposable
 
         var work = scratch.EnsureWorkFolder(runId);
         File.WriteAllText(Path.Combine(work, "relatorio.md"), "texto");
-        scratch.WriteBranch(runId, null, "noctua/x/1");
+        var workspaceId = Guid.NewGuid();
+        scratch.WriteBranch(runId, null, workspaceId, "noctua/x/1");
         scratch.CopyToArtifacts(runId, work, "relatorio.md");
-        Assert.Equal("noctua/x/1", scratch.ReadBranch(runId, null));
-        Assert.Null(scratch.ReadBranch(runId, 0));
+        Assert.Equal("noctua/x/1", scratch.ReadBranch(runId, null, workspaceId));
+        Assert.Null(scratch.ReadBranch(runId, 0, workspaceId));
+        // Outro repositório na mesma execução não herda a branch (ela não existe lá).
+        Assert.Null(scratch.ReadBranch(runId, null, Guid.NewGuid()));
 
         scratch.Cleanup(runId);
 
         Assert.False(Directory.Exists(work));
-        Assert.Null(scratch.ReadBranch(runId, null));
+        Assert.Null(scratch.ReadBranch(runId, null, workspaceId));
         Assert.True(File.Exists(Path.Combine(paths.Artifacts, runId.ToString("N"), "relatorio.md")));
     }
 

@@ -37,3 +37,15 @@ export function extractFieldErrors(err: unknown): Record<string, string> {
   if (!errors) return {};
   return Object.fromEntries(Object.entries(errors).map(([field, msgs]) => [field, msgs.join(' ')]));
 }
+
+// Todas as mensagens de uma falha (validação por campo ou o detail), para listar na tela.
+export function extractApiMessages(err: unknown): string[] {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as ProblemDetails | undefined;
+    if (data && typeof data === 'object' && data.errors) {
+      const messages = Object.values(data.errors).flat();
+      if (messages.length > 0) return messages;
+    }
+  }
+  return [extractApiError(err)];
+}

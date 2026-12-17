@@ -1,5 +1,6 @@
 import { Logo } from '../../common';
 import { navItems, navSections } from '../../../data/navItems';
+import { SidebarStatus } from './SidebarStatus';
 import { Aside, Backdrop, Brand, Footer, Link, SectionLabel } from './Sidebar.styles';
 
 interface SidebarProps {
@@ -30,7 +31,9 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
             </div>
           ))}
         </nav>
-        <Footer>Noctua</Footer>
+        <Footer>
+          <SidebarStatus />
+        </Footer>
       </Aside>
     </>
   );

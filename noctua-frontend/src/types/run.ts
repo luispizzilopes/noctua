@@ -1,0 +1,205 @@
+import type { AutomationPriority, ConditionKind } from './automation';
+
+export type RunState =
+  | 'Scheduled'
+  | 'Queued'
+  | 'Running'
+  | 'Waiting'
+  | 'AwaitingApproval'
+  | 'Completed'
+  | 'CompletedWithoutAction'
+  | 'CompletedWithFailures'
+  | 'Failed'
+  | 'Rejected'
+  | 'Cancelled'
+  | 'Expired'
+  | 'Skipped';
+
+export type TriggerKind = 'Manual' | 'Schedule' | 'Chained' | 'Rerun';
+export type StepRunState =
+  'Running' | 'Succeeded' | 'NothingFound' | 'Failed' | 'Cancelled' | 'Reused';
+export type ApprovalDecision = 'Pending' | 'Approved' | 'RejectedEnd' | 'RejectedRedo' | 'Expired';
+export type ItemRunState = 'Pending' | 'Running' | 'Succeeded' | 'Failed' | 'NotProcessed';
+export type FailureKind =
+  'Temporary' | 'Configuration' | 'UsageLimit' | 'Interrupted' | 'Timeout' | 'InvalidOutput';
+export type ResultArtifactKind = 'File' | 'Link' | 'Branch' | 'PullRequest';
+
+export interface StepOutput {
+  summary: string;
+  fieldsJson: string;
+}
+
+export interface StepFailure {
+  kind: FailureKind;
+  message: string;
+  retryAfterUtc: string | null;
+  retryLimit: number | null;
+}
+
+export interface StepUsage {
+  durationMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+  costUsd: number | null;
+}
+
+export interface StepRunDetails {
+  effectiveModel: string | null;
+  switchedFromModel: string | null;
+  unrestricted: boolean;
+  usage: StepUsage | null;
+  blockedActions: { tool: string; target: string | null }[] | null;
+  artifacts: {
+    files: string[];
+    links: string[];
+    branch: string | null;
+    pullRequestUrl: string | null;
+  } | null;
+  sessionId: string | null;
+  warning: string | null;
+}
+
+export interface StepRunResponse {
+  id: string;
+  stepId: string;
+  stepKey: string;
+  itemIndex: number | null;
+  attempt: number;
+  state: StepRunState;
+  startedAtUtc: string;
+  finishedAtUtc: string | null;
+  output: StepOutput | null;
+  failure: StepFailure | null;
+  details: StepRunDetails | null;
+}
+
+export interface ApprovalResponse {
+  id: string;
+  stepRunId: string;
+  sourceStepKey: string;
+  itemIndex: number | null;
+  nextStepKey: string;
+  requestedAtUtc: string;
+  expiresAtUtc: string;
+  warnedAtUtc: string | null;
+  decidedAtUtc: string | null;
+  decision: ApprovalDecision;
+  comment: string | null;
+}
+
+export interface ItemRunResponse {
+  repeatStepKey: string;
+  index: number;
+  value: string;
+  state: ItemRunState;
+  summary: string | null;
+  failureMessage: string | null;
+}
+
+export interface ConditionEvaluationResponse {
+  stepRunId: string;
+  linkIndex: number;
+  kind: ConditionKind;
+  result: boolean;
+  reason: string | null;
+}
+
+export interface RunSummaryResponse {
+  id: string;
+  automationId: string;
+  automationName: string;
+  automationVersion: number;
+  state: RunState;
+  trigger: TriggerKind;
+  isTest: boolean;
+  scheduledAtUtc: string;
+  startedAtUtc: string | null;
+  finishedAtUtc: string | null;
+  wasDelayed: boolean;
+  reason: string | null;
+}
+
+export interface RunResponse extends RunSummaryResponse {
+  priority: AutomationPriority;
+  variables: Record<string, string>;
+  createdAtUtc: string;
+  rerunOfId: string | null;
+  startFromStepKey: string | null;
+  nextStepKey: string | null;
+  resumeAtUtc: string | null;
+  cancellationRequested: boolean;
+  partialChanges: string[];
+  unrestricted: boolean;
+  steps: StepRunResponse[];
+  approvals: ApprovalResponse[];
+  items: ItemRunResponse[];
+  outputVersions: {
+    stepRunId: string;
+    version: number;
+    output: StepOutput;
+    edited: boolean;
+    createdAtUtc: string;
+  }[];
+  evaluations: ConditionEvaluationResponse[];
+  originRunId: string | null;
+  triggerId: string | null;
+}
+
+export interface ResultStep {
+  stepKey: string;
+  itemIndex: number | null;
+  attempt: number;
+  state: StepRunState;
+  summary: string | null;
+  model: string | null;
+  durationMs: number;
+  usage: StepUsage | null;
+  failure: string | null;
+}
+
+export interface ResultArtifact {
+  kind: ResultArtifactKind;
+  label: string;
+  target: string;
+  stepKey: string;
+  itemIndex: number | null;
+}
+
+export interface RunResult {
+  state: RunState;
+  reason: string | null;
+  isTest: boolean;
+  wasDelayed: boolean;
+  unrestricted: boolean;
+  startedAtUtc: string | null;
+  finishedAtUtc: string | null;
+  durationMs: number;
+  steps: ResultStep[];
+  artifacts: ResultArtifact[];
+  models: string[];
+  usage: StepUsage | null;
+  blockedActions: { stepKey: string; tool: string; target: string | null }[];
+  unprocessedItems: { stepKey: string; index: number; value: string }[];
+  warnings: string[];
+}
+
+// Linha do log, igual na leitura por REST e no evento RunLogAppended.
+export interface LogEntry {
+  timestamp: string;
+  stepRunId: string;
+  attempt: number;
+  type: string;
+  payload: Record<string, unknown>;
+}
+
+export interface RunFilter {
+  automationId?: string;
+  state?: RunState;
+  from?: string;
+  to?: string;
+  tag?: string;
+}
+
+export type RejectMode = 'End' | 'Redo';
