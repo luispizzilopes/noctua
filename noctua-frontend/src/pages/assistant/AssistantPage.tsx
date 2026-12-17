@@ -22,9 +22,9 @@ import {
 } from './AssistantPage.styles';
 
 const EXAMPLES = [
-  'Procurar MacBook com preço abaixo de R$ 5.000 no Brasil a cada hora e salvar o resultado em um documento na pasta Downloads',
-  'Todo dia às 8h, pesquisar as novidades sobre inteligência artificial e me entregar um resumo',
-  'Verificar bugs no meu repositório a cada hora, corrigir e abrir um PR',
+  'Toda segunda às 9h, listar os PRs abertos há mais de 3 dias no meu repositório e me avisar com um resumo',
+  'Todo dia às 18h, organizar os arquivos da pasta Downloads por tipo e me dizer o que foi movido',
+  'Toda sexta às 17h, resumir os commits da semana do meu repositório em um changelog salvo na pasta Documentos',
 ];
 
 export function AssistantPage() {

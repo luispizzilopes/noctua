@@ -110,9 +110,9 @@ describe('AssistantPage', () => {
     renderPage();
     expect(screen.getByText('O que você quer automatizar?')).toBeTruthy();
     expect(screen.getByText(/consome um pouco do seu uso/)).toBeTruthy();
-    expect(screen.getAllByRole('button').some((b) => /MacBook/.test(b.textContent ?? ''))).toBe(
-      true,
-    );
+    expect(
+      screen.getAllByRole('button').some((b) => /pasta Downloads/.test(b.textContent ?? '')),
+    ).toBe(true);
   });
 
   it('pede o caminho, valida e continua a conversa sozinho', async () => {
