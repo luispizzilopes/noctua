@@ -1,6 +1,7 @@
 using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
 using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
+using ExtendFile.Noctua.Application.Modules.Email.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Delivery;
 using ExtendFile.Noctua.Application.Modules.Notification.Services;
@@ -47,6 +48,7 @@ public static class ApplicationDependencyInjection
         services.AddConditionEvaluation();
         services.AddTaskDelivery();
         services.AddScoped<NotificationPublisher>();
+        services.AddScoped<EmailDispatcher>();
         services.AddScoped<NextOccurrencesService>();
         services.AddScoped<RunAdmissionService>();
         services.AddScoped<RunCancellationService>();

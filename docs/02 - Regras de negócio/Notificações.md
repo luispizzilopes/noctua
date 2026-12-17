@@ -4,7 +4,7 @@ prefixo: RN-N
 ---
 # Notificações
 
-Todas as notificações são geradas e exibidas pelo próprio Noctua, na interface local. Canais externos (e-mail, Slack, celular) ficam fora da versão inicial — ver [[Fora de escopo]].
+Todas as notificações são geradas e exibidas pelo próprio Noctua, na interface local. Canais externos (e-mail, Slack, celular) para as notificações ficam fora da versão inicial — ver [[Fora de escopo]]. O envio de e-mail que uma automação faz ao terminar é outra coisa — ver [[E-mail]].
 
 ## Central de notificações
 - **RN-N01.** A interface tem uma central de notificações sempre acessível, com contador de não lidas em todas as telas.

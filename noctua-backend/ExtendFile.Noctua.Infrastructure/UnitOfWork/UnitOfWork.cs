@@ -1,6 +1,7 @@
 using ExtendFile.Noctua.Domain.Exceptions;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Email;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
@@ -14,6 +15,7 @@ using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Infrastructure.Repositories.Automation;
 using ExtendFile.Noctua.Infrastructure.Repositories.Board;
+using ExtendFile.Noctua.Infrastructure.Repositories.Email;
 using ExtendFile.Noctua.Infrastructure.Repositories.Execution;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
 using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
@@ -48,6 +50,9 @@ public class UnitOfWork : IUnitOfWork
     private RunRepository? _runRepository;
     private RunTaskLinkRepository? _runTaskLinkRepository;
     private NotificationRepository? _notificationRepository;
+    private EmailAccountRepository? _emailAccountRepository;
+    private EmailTemplateRepository? _emailTemplateRepository;
+    private AutomationEmailRepository? _automationEmailRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -99,6 +104,15 @@ public class UnitOfWork : IUnitOfWork
 
     public INotificationRepository NotificationRepository
         => _notificationRepository ??= new NotificationRepository(_context);
+
+    public IEmailAccountRepository EmailAccountRepository
+        => _emailAccountRepository ??= new EmailAccountRepository(_context);
+
+    public IEmailTemplateRepository EmailTemplateRepository
+        => _emailTemplateRepository ??= new EmailTemplateRepository(_context);
+
+    public IAutomationEmailRepository AutomationEmailRepository
+        => _automationEmailRepository ??= new AutomationEmailRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

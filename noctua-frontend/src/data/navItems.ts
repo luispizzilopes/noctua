@@ -4,6 +4,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   KeyRound,
+  Mail,
   ListChecks,
   Play,
   Settings,
@@ -29,6 +30,7 @@ export const navItems: NavItem[] = [
   { path: '/notifications', label: 'Notificações', icon: Bell, section: 'sistema' },
   { path: '/model-profiles', label: 'Perfis de modelo', icon: Cpu, section: 'sistema' },
   { path: '/workspaces', label: 'Espaços de trabalho', icon: FolderOpen, section: 'sistema' },
+  { path: '/email', label: 'E-mail', icon: Mail, section: 'sistema' },
   { path: '/secrets', label: 'Cofre de segredos', icon: KeyRound, section: 'sistema' },
   { path: '/settings', label: 'Configurações', icon: Settings, section: 'sistema' },
 ];

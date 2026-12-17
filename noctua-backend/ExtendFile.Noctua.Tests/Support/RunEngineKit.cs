@@ -30,6 +30,7 @@ public sealed class RunEngineKit : IDisposable
     public ScriptedNextStepResolver Resolver { get; } = new();
     public DomainEventRecorder Events { get; } = new();
     public RecordingOsNotifier OsAlerts { get; } = new();
+    public RecordingEmailSender Email { get; } = new();
     public FakeServiceDetector ServiceDetector { get; } = new();
     public HttpClient Client { get; private set; } = null!;
     public string Token { get; private set; } = string.Empty;
@@ -92,6 +93,8 @@ public sealed class RunEngineKit : IDisposable
         services.AddSingleton<IServiceRegistrationDetector>(ServiceDetector);
         services.RemoveAll<IOsNotifier>();
         services.AddSingleton<IOsNotifier>(OsAlerts);
+        services.RemoveAll<IEmailSender>();
+        services.AddSingleton<IEmailSender>(Email);
         services.RemoveAll<IClock>();
         services.AddSingleton<IClock>(Clock);
         if (_pipeline is null || _pipeline.FakeExecutor)

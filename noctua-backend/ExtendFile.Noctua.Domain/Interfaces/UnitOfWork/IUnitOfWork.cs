@@ -1,5 +1,6 @@
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Email;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
@@ -26,6 +27,9 @@ public interface IUnitOfWork
     IRunRepository RunRepository { get; }
     IRunTaskLinkRepository RunTaskLinkRepository { get; }
     INotificationRepository NotificationRepository { get; }
+    IEmailAccountRepository EmailAccountRepository { get; }
+    IEmailTemplateRepository EmailTemplateRepository { get; }
+    IAutomationEmailRepository AutomationEmailRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

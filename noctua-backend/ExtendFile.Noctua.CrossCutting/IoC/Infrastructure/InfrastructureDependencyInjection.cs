@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Services;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using ExtendFile.Noctua.Infrastructure.Services.ClaudeCode;
+using ExtendFile.Noctua.Infrastructure.Services.Email;
 using ExtendFile.Noctua.Infrastructure.Services.Execution;
 using ExtendFile.Noctua.Infrastructure.Services.Clock;
 using ExtendFile.Noctua.Infrastructure.Services.Git;
@@ -131,5 +132,6 @@ public static class InfrastructureDependencyInjection
         services.AddScoped<IDestinationUsageChecker, DestinationUsageChecker>();
         services.AddScoped<IColumnUsageChecker, ColumnUsageChecker>();
         services.AddSingleton<IModelTestHistory, NullModelTestHistory>();
+        services.AddScoped<IEmailSender, MailKitEmailSender>();
     }
 }

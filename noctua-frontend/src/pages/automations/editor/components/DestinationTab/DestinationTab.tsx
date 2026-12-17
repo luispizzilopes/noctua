@@ -19,6 +19,7 @@ import type {
   TaskRunState,
 } from '../../../../../types/automation';
 import { withSettings } from '../../../../../utils/automationDraft';
+import { AutomationEmailCard } from './AutomationEmailCard';
 import { NotificationPreferencesCard } from './NotificationPreferencesCard';
 
 interface DestinationTabProps {
@@ -156,6 +157,14 @@ export function DestinationTab({ automationId, draft, onChange }: DestinationTab
               ))}
             </FormGrid>
           </Stack>
+        </Card>
+      )}
+
+      {automationId ? (
+        <AutomationEmailCard automationId={automationId} />
+      ) : (
+        <Card title="E-mail ao terminar">
+          <Muted>Salve a automação para configurar o envio de e-mail dela.</Muted>
         </Card>
       )}
 

@@ -187,6 +187,7 @@
   },
   "active": "23945abe60823138",
   "lastOpenFiles": [
+    "02 - Regras de negócio/E-mail.md",
     "04 - Decisões/ADR/ADR-10 Assistente de automações sem estado e sem ferramentas.md",
     "02 - Regras de negócio/Assistente de automações.md",
     "file:/Users/luis/Downloads/macbook-ofertas-2026-12-17-08h14.md",
@@ -212,7 +213,6 @@
     "04 - Decisões/ADR/ADR-07 SignalR para tempo real.md",
     "04 - Decisões/ADR/ADR-06 Execução avançada passo a passo pela fila.md",
     "04 - Decisões/ADR/ADR-05 Integração via claude CLI e não via API.md",
-    "04 - Decisões/ADR/ADR-04 Processo único servindo API e frontend.md",
     "99 - Templates",
     "04 - Decisões/ADR",
     "08 - Princípios e Boas Práticas",
