@@ -7,13 +7,20 @@ import {
   ConfirmDialog,
   Modal,
   Muted,
-  Row,
   Stack,
   useToast,
 } from '../../../../components/common';
 import { useInstance } from '../../../../contexts/InstanceContext';
 import { useRotateToken } from '../../../../hooks/useInstanceActions';
 import { setToken } from '../../../../services/api/api';
+import { Access, AccessText, Facts, Notice } from './InstanceCard.styles';
+
+// Destaca caminhos de script ("scripts/install-service.sh") no texto de aviso vindo do backend.
+function withCode(text: string) {
+  return text
+    .split(/(scripts\/\S+?\.sh)/g)
+    .map((part, index) => (index % 2 === 1 ? <Code key={index}>{part}</Code> : part));
+}
 
 export function InstanceCard() {
   const { status } = useInstance();
@@ -42,44 +49,53 @@ export function InstanceCard() {
     }
   }
 
+  const availability = status?.availability;
+  const startsWithSystem = availability?.startsWithSystem ?? false;
+
   return (
     <Card title="Instância">
-      <Stack $gap={12}>
-        {status && (
-          <Stack $gap={4}>
-            <Row $wrap>
-              <Chip>Versão {status.version}</Chip>
-              <Chip>Fuso {status.timeZoneId}</Chip>
-              <Chip tone={status.availability?.startsWithSystem ? 'ok' : 'muted'}>
-                {status.availability?.startsWithSystem
-                  ? 'Inicia com o sistema'
-                  : 'Não inicia com o sistema'}
+      {status && (
+        <>
+          <Facts>
+            <dt>Versão</dt>
+            <dd>{status.version}</dd>
+            <dt>Fuso horário</dt>
+            <dd>{status.timeZoneId}</dd>
+            <dt>Pasta de dados</dt>
+            <dd>
+              <Code>{status.dataFolder}</Code>
+            </dd>
+            <dt>Início com o sistema</dt>
+            <dd>
+              <Chip tone={startsWithSystem ? 'ok' : 'muted'}>
+                {startsWithSystem ? 'Ativo' : 'Desativado'}
               </Chip>
-            </Row>
-            <Muted>
-              Dados em <Code>{status.dataFolder}</Code>
-            </Muted>
-            {status.availability?.warning && <Muted>{status.availability.warning}</Muted>}
-            {status.availability?.detail && !status.availability.startsWithSystem && (
-              <Muted>{status.availability.detail}</Muted>
-            )}
-          </Stack>
-        )}
-        <div>
+            </dd>
+          </Facts>
+          {!startsWithSystem && (availability?.warning || availability?.detail) && (
+            <Notice $tone="warn">
+              {availability.warning && <strong>{withCode(availability.warning)}</strong>}
+              {availability.detail && <span>{availability.detail}</span>}
+            </Notice>
+          )}
+        </>
+      )}
+
+      <Access>
+        <AccessText>
+          <strong>Token de acesso</strong>
           <Muted>O token protege o acesso à API e à interface desta instância.</Muted>
-          <div>
-            <Button
-              variant="danger"
-              onClick={() => {
-                rotate.reset();
-                setConfirming(true);
-              }}
-            >
-              Gerar novo token
-            </Button>
-          </div>
-        </div>
-      </Stack>
+        </AccessText>
+        <Button
+          variant="danger"
+          onClick={() => {
+            rotate.reset();
+            setConfirming(true);
+          }}
+        >
+          Gerar novo token
+        </Button>
+      </Access>
 
       {confirming && (
         <ConfirmDialog
