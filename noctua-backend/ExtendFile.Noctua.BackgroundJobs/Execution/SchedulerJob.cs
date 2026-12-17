@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.EnqueueDueRuns;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.WakeWaitingRuns;
 using ExtendFile.Noctua.Domain.Interfaces.Logger;
 using MediatR;
@@ -7,8 +8,8 @@ using Microsoft.Extensions.Hosting;
 namespace ExtendFile.Noctua.BackgroundJobs.Execution;
 
 /// <summary>
-/// Tique do agendador (30 s): hoje acorda as execuções em espera cujo horário chegou. add-trigger-scheduling acrescenta
-/// o disparo dos gatilhos vencidos ao mesmo tique.
+/// Tique do agendador (30 s): primeiro acorda as execuções em espera cujo horário chegou e só depois dispara os gatilhos
+/// vencidos, para que as que já esperavam não percam a vez para as novas (RN-G01).
 /// </summary>
 public class SchedulerJob : BackgroundService
 {
@@ -32,9 +33,16 @@ public class SchedulerJob : BackgroundService
             try
             {
                 await using var scope = _scopes.CreateAsyncScope();
-                var result = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new WakeWaitingRunsCommand(), stoppingToken);
-                if (result.IsError)
-                    _logger.LogError("Falha ao acordar as execuções em espera: {Erro}", result.FirstError.Description);
+                var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+                var woken = await mediator.Send(new WakeWaitingRunsCommand(), stoppingToken);
+                if (woken.IsError)
+                    _logger.LogError("Falha ao acordar as execuções em espera: {Erro}", woken.FirstError.Description);
+
+                // Uma falha ao acordar não impede de disparar os gatilhos: são trabalhos independentes.
+                var due = await mediator.Send(new EnqueueDueRunsCommand(), stoppingToken);
+                if (due.IsError)
+                    _logger.LogError("Falha ao disparar os gatilhos vencidos: {Erro}", due.FirstError.Description);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

@@ -32,7 +32,7 @@ public record RunResponse(
     string? Reason, Guid? RerunOfId, string? StartFromStepKey, string? NextStepKey, DateTime? ResumeAtUtc,
     bool CancellationRequested, IReadOnlyList<string> PartialChanges, bool Unrestricted, IReadOnlyList<StepRunResponse> Steps,
     IReadOnlyList<ApprovalResponse> Approvals, IReadOnlyList<ItemRunResponse> Items, IReadOnlyList<OutputVersionResponse> OutputVersions,
-    IReadOnlyList<ConditionEvaluationResponse> Evaluations)
+    IReadOnlyList<ConditionEvaluationResponse> Evaluations, Guid? OriginRunId = null, Guid? TriggerId = null)
 {
     public static RunResponse From(Run run) => new(
         run.Id, run.AutomationId, run.AutomationName, run.AutomationVersion, run.State, run.Trigger, run.IsTest,
@@ -48,7 +48,8 @@ public record RunResponse(
         run.OutputVersions.OrderBy(v => v.StepRunId).ThenBy(v => v.Version).Select(v => new OutputVersionResponse(
             v.StepRunId, v.Version, v.Output, v.Edited, v.CreatedAtUtc)).ToList(),
         run.ConditionEvaluations.OrderBy(e => e.EvaluatedAtUtc).ThenBy(e => e.LinkIndex).Select(e => new ConditionEvaluationResponse(
-            e.StepRunId, e.LinkIndex, e.Kind, e.Result, e.Reason)).ToList());
+            e.StepRunId, e.LinkIndex, e.Kind, e.Result, e.Reason)).ToList(),
+        run.OriginRunId, run.TriggerId);
 }
 
 /// <summary>Estado da fila e das execuções, também enviado ao vivo e no status da instância.</summary>

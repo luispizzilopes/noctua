@@ -294,6 +294,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<Guid?>("NextWorkspaceId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("OriginRunId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PartialChanges")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -330,6 +333,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<string>("Trigger")
                         .IsRequired()
                         .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TriggerId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Variables")
@@ -944,10 +950,28 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateTime?>("AnchorUtc")
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid>("AutomationId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("ConsecutiveMisses")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<bool>("Disabled")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<DateTime?>("EndsAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("FireCount")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<DateTime?>("LastEvaluatedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("LastFiredAtUtc")
                                 .HasColumnType("TEXT");
 
                             b1.Property<int?>("MaxRuns")

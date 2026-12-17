@@ -101,6 +101,12 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
             trigger.Property(t => t.EndsAtUtc);
             trigger.Property(t => t.MaxRuns);
             trigger.Property(t => t.TimeZoneId).HasMaxLength(100);
+            trigger.Property(t => t.AnchorUtc);
+            trigger.Property(t => t.LastEvaluatedAtUtc);
+            trigger.Property(t => t.LastFiredAtUtc);
+            trigger.Property(t => t.FireCount).IsRequired();
+            trigger.Property(t => t.ConsecutiveMisses).IsRequired();
+            trigger.Property(t => t.Disabled).IsRequired();
             trigger.HasIndex(t => t.SourceAutomationId);
         });
 

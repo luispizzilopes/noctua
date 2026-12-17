@@ -14,9 +14,12 @@ namespace ExtendFile.Noctua.Application.Modules.Execution.Services;
 
 /// <param name="RerunOf">Execução final que está sendo repetida: usa a mesma versão e referencia a original (RN-E08).</param>
 /// <param name="FromFailedStep">Na reexecução, recomeça da etapa em que parou, reaproveitando as saídas anteriores.</param>
+/// <param name="OriginRunId">Gatilho encadeado: a execução da automação de origem.</param>
+/// <param name="TriggerId">O gatilho que disparou a execução (agendado ou encadeado).</param>
 public sealed record AdmissionRequest(
     AutomationAggregate Automation, TriggerKind Trigger, bool IsTest, DateTime? ScheduledAtUtc = null,
-    IReadOnlyDictionary<string, string>? Variables = null, Run? RerunOf = null, bool FromFailedStep = false);
+    IReadOnlyDictionary<string, string>? Variables = null, Run? RerunOf = null, bool FromFailedStep = false,
+    Guid? OriginRunId = null, Guid? TriggerId = null);
 
 /// <param name="RunsToSignal">Execuções que estão rodando uma etapa e precisam do sinal de cancelamento depois do commit.</param>
 public sealed record AdmissionResult(Run Run, IReadOnlyList<Guid> RunsToSignal);
@@ -60,7 +63,7 @@ public class RunAdmissionService
         var run = Run.Create(
             automation.Id, automation.Name, version, snapshot, request.Trigger, request.IsTest, automation.Priority,
             request.ScheduledAtUtc ?? now, request.Variables, entry.Value.Key, RunFlow.WritableWorkspace(entry.Value), now,
-            request.RerunOf?.Id, request.FromFailedStep ? entry.Value.Key : null);
+            request.RerunOf?.Id, request.FromFailedStep ? entry.Value.Key : null, request.OriginRunId, request.TriggerId);
 
         if (request.RerunOf is not null && request.FromFailedStep)
         {

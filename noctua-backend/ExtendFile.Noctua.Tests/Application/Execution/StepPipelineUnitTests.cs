@@ -203,6 +203,38 @@ public class StepPipelineUnitTests
     }
 
     [Fact]
+    public void Origin_placeholders_read_the_result_of_the_chained_origin_run()
+    {
+        var variables = new Dictionary<string, string>
+        {
+            ["origem.resumo"] = "Achei 2 features.", ["origem.estado"] = "Completed", ["origem.campos.encontrou"] = "true"
+        };
+
+        var result = InstructionRenderer.Render(
+            "{origem.resumo} / {origem.estado} / {origem.campos.encontrou}", Render(values: variables));
+
+        Assert.Equal("Achei 2 features. / Completed / true", result.Value);
+    }
+
+    [Fact]
+    public void An_origin_placeholder_in_a_run_that_was_not_chained_is_a_configuration_error()
+    {
+        var result = InstructionRenderer.Render("{origem.resumo}", Render());
+
+        Assert.True(result.IsError);
+        Assert.Contains("gatilho encadeado", result.FirstError.Description);
+    }
+
+    [Fact]
+    public void An_origin_field_the_origin_did_not_return_is_a_configuration_error_naming_it()
+    {
+        var result = InstructionRenderer.Render("{origem.campos.nada}", Render(values: new Dictionary<string, string> { ["origem.estado"] = "Completed" }));
+
+        Assert.True(result.IsError);
+        Assert.Contains("\"nada\"", result.FirstError.Description);
+    }
+
+    [Fact]
     public void Braces_that_are_not_placeholders_stay_as_text()
     {
         var text = "Responda {\"a\": 1} e [colchetes] e {Maiúscula}";

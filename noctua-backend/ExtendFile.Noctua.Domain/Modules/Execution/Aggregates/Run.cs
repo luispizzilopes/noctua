@@ -17,7 +17,7 @@ namespace ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 public class Run : AggregateRoot<Guid>
 {
     /// <summary>Quanto o início real pode passar do previsto antes de a execução contar como atrasada.</summary>
-    public static readonly TimeSpan DelayTolerance = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan DelayTolerance = TimeSpan.FromMinutes(2);
 
     private readonly List<StepRun> _stepRuns = [];
     private readonly List<Approval> _approvals = [];
@@ -48,6 +48,12 @@ public class Run : AggregateRoot<Guid>
     public string? Reason { get; private set; }
 
     public Guid? RerunOfId { get; private set; }
+
+    /// <summary>Gatilho encadeado: a execução da automação de origem cujo término disparou esta (RN-G03).</summary>
+    public Guid? OriginRunId { get; private set; }
+
+    /// <summary>O gatilho que disparou esta execução (agendado ou encadeado).</summary>
+    public Guid? TriggerId { get; private set; }
     public string? StartFromStepKey { get; private set; }
 
     /// <summary>A etapa que roda quando a execução voltar a andar; ao terminar, a etapa em que parou.</summary>
@@ -85,7 +91,8 @@ public class Run : AggregateRoot<Guid>
     public static Run Create(
         Guid automationId, string automationName, int automationVersion, string? definitionSnapshotJson, TriggerKind trigger,
         bool isTest, AutomationPriority priority, DateTime scheduledAtUtc, IReadOnlyDictionary<string, string>? variables,
-        string? entryStepKey, Guid? entryWorkspaceId, DateTime nowUtc, Guid? rerunOfId = null, string? startFromStepKey = null)
+        string? entryStepKey, Guid? entryWorkspaceId, DateTime nowUtc, Guid? rerunOfId = null, string? startFromStepKey = null,
+        Guid? originRunId = null, Guid? triggerId = null)
     {
         var run = new Run(Guid.NewGuid())
         {
@@ -102,6 +109,8 @@ public class Run : AggregateRoot<Guid>
             ScheduledAtUtc = scheduledAtUtc,
             RerunOfId = rerunOfId,
             StartFromStepKey = startFromStepKey,
+            OriginRunId = originRunId,
+            TriggerId = triggerId,
             NextStepKey = entryStepKey,
             NextWorkspaceId = entryWorkspaceId
         };

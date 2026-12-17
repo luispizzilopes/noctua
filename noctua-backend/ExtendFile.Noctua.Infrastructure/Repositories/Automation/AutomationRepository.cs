@@ -7,6 +7,7 @@ using ExtendFile.Noctua.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
 using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation;
 using AutomationStatus = ExtendFile.Noctua.Domain.Modules.Automation.Enums.AutomationStatus;
+using TriggerType = ExtendFile.Noctua.Domain.Modules.Automation.Enums.TriggerType;
 
 namespace ExtendFile.Noctua.Infrastructure.Repositories.Automation;
 
@@ -72,6 +73,20 @@ public class AutomationRepository : IAutomationRepository
 
         return rows.ToDictionary(r => r.Id, r => new ChainNode(r.Name, r.Sources));
     }
+
+    public async Task<IReadOnlyList<AutomationAggregate>> ListActiveScheduledAsync(CancellationToken cancellationToken = default)
+        => await _context.Set<AutomationAggregate>()
+            .Where(x => x.DeletedAtUtc == null && x.Status == AutomationStatus.Active
+                        && x.Triggers.Any(t => t.Type != TriggerType.Manual && t.Type != TriggerType.Chained))
+            .OrderBy(x => x.Name).ThenBy(x => x.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AutomationAggregate>> ListActiveChainedFromAsync(Guid sourceAutomationId, CancellationToken cancellationToken = default)
+        => await _context.Set<AutomationAggregate>()
+            .Where(x => x.DeletedAtUtc == null && x.Status == AutomationStatus.Active
+                        && x.Triggers.Any(t => t.Type == TriggerType.Chained && t.SourceAutomationId == sourceAutomationId))
+            .OrderBy(x => x.Name).ThenBy(x => x.Id)
+            .ToListAsync(cancellationToken);
 
     public async Task AddVersionAsync(AutomationVersion version, CancellationToken cancellationToken = default)
         => await _context.Set<AutomationVersion>().AddAsync(version, cancellationToken);

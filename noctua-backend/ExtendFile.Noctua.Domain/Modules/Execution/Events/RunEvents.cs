@@ -36,3 +36,9 @@ public record ApprovalRequested(Guid RunId, Guid AutomationId, string StepKey, s
 public record ApprovalExpiringSoon(Guid RunId, Guid AutomationId, DateTime ExpiresAtUtc) : IDomainEvent;
 
 public record ApprovalResolved(Guid RunId, Guid AutomationId, ApprovalDecision Decision) : IDomainEvent;
+
+/// <summary>
+/// Um gatilho teve ocorrências perdidas seguidas porque a máquina estava desligada (RN-G07): o horário costuma cair com ela
+/// parada. Emitido quando o contador chega a 3.
+/// </summary>
+public record MissedRunsDetected(Guid AutomationId, Guid TriggerId, int ConsecutiveMisses) : IDomainEvent;

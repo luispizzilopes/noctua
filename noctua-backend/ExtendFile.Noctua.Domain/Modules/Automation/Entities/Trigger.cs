@@ -20,6 +20,22 @@ public class Trigger
     public int? MaxRuns { get; private set; }
     public string? TimeZoneId { get; private set; }
 
+    // ---- estado de disparo (RN-G04 a RN-G07)
+
+    /// <summary>Âncora dos intervalos: o início da vigência ou, sem ela, o instante em que o gatilho passou a valer.</summary>
+    public DateTime? AnchorUtc { get; private set; }
+
+    /// <summary>Até onde o agendador já olhou: o tick seguinte só considera ocorrências depois deste instante.</summary>
+    public DateTime? LastEvaluatedAtUtc { get; private set; }
+    public DateTime? LastFiredAtUtc { get; private set; }
+    public int FireCount { get; private set; }
+
+    /// <summary>Ocorrências perdidas seguidas (máquina desligada); zera quando uma dispara no horário (RN-G07).</summary>
+    public int ConsecutiveMisses { get; private set; }
+
+    /// <summary>Gatilho de data única que já disparou (RN-G04).</summary>
+    public bool Disabled { get; private set; }
+
     private Trigger() { }
 
     internal Trigger(Guid id, TriggerSpec spec, int position)
@@ -39,4 +55,22 @@ public class Trigger
         MaxRuns = spec.MaxRuns;
         TimeZoneId = spec.TimeZoneId;
     }
+
+    internal void StartClock(DateTime nowUtc)
+    {
+        AnchorUtc ??= StartsAtUtc ?? nowUtc;
+        LastEvaluatedAtUtc = nowUtc;
+        ConsecutiveMisses = 0;
+    }
+
+    internal void Record(DateTime evaluatedUntilUtc, int fired, DateTime nowUtc)
+    {
+        LastEvaluatedAtUtc = evaluatedUntilUtc;
+        FireCount += fired;
+        if (fired > 0)
+            LastFiredAtUtc = nowUtc;
+    }
+
+    internal void SetMisses(int misses) => ConsecutiveMisses = misses;
+    internal void Disable() => Disabled = true;
 }

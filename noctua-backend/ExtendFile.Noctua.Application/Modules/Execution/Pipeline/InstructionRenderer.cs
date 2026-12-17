@@ -25,7 +25,7 @@ public sealed record RenderContext(
 /// </summary>
 public static partial class InstructionRenderer
 {
-    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|([a-z][a-z0-9_]*))\}")]
+    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
     public static ErrorOr<string> Render(string text, RenderContext context)
@@ -52,7 +52,20 @@ public static partial class InstructionRenderer
                     ? context.ExecutionLocalTime.ToString("yyyy-MM-dd")
                     : context.ExecutionLocalTime.ToString("HH:mm");
 
-            var variable = match.Groups[8].Value;
+            if (match.Groups[8].Success)
+            {
+                // Gatilho encadeado: o resultado da execução de origem chega como variáveis "origem.*" (RN-S11).
+                var key = "origem." + match.Groups[9].Value;
+                if (context.Variables.TryGetValue(key, out var origin))
+                    return origin;
+
+                errors.Add(Invalid(context.Variables.ContainsKey("origem.estado")
+                    ? $"A execução de origem não retornou o campo \"{match.Groups[9].Value.Replace("campos.", "")}\" ({match.Value})."
+                    : $"{match.Value} só existe em execuções disparadas por um gatilho encadeado."));
+                return match.Value;
+            }
+
+            var variable = match.Groups[10].Value;
             if (variable == "item")
             {
                 if (context.Item is not null)

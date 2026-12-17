@@ -32,6 +32,12 @@ public interface IAutomationRepository
     /// <summary>Gatilhos encadeados de todas as automações não arquivadas e não excluídas (RN-S11).</summary>
     Task<IReadOnlyDictionary<Guid, ChainNode>> GetChainGraphAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreadas: automações Ativas (não excluídas) com algum gatilho que dispara por horário, para o tick do agendador.</summary>
+    Task<IReadOnlyList<AutomationAggregate>> ListActiveScheduledAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Rastreadas: automações Ativas com gatilho encadeado à automação <paramref name="sourceAutomationId"/> (RN-S11).</summary>
+    Task<IReadOnlyList<AutomationAggregate>> ListActiveChainedFromAsync(Guid sourceAutomationId, CancellationToken cancellationToken = default);
+
     Task AddVersionAsync(AutomationVersion version, CancellationToken cancellationToken = default);
 
     /// <summary>Somente leitura, da mais nova para a mais antiga.</summary>

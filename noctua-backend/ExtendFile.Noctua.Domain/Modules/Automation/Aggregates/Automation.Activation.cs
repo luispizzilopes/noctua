@@ -35,6 +35,7 @@ public partial class Automation
 
         Status = AutomationStatus.Active;
         EverActivated = true;
+        StartTriggerClocks(context.Rules.NowUtc, restart: true);   // o tempo parado não vira "execução perdida"
         UpdatedAtUtc = context.Rules.NowUtc;
         return Result.Success;
     }

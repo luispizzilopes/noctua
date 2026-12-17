@@ -8,6 +8,7 @@ using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Modules.Claude.ValueObjects;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+using ExtendFile.Noctua.Domain.Modules.Execution.Events;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ public sealed class RunEngineKit : IDisposable
     public FakeClock Clock { get; } = new();
     public FakeStepExecutor Executor { get; } = new();
     public ScriptedNextStepResolver Resolver { get; } = new();
+    public DomainEventRecorder Events { get; } = new();
     public HttpClient Client { get; private set; } = null!;
     public string Token { get; private set; } = string.Empty;
 
@@ -83,6 +85,7 @@ public sealed class RunEngineKit : IDisposable
         if (fake is not null)
             services.AddSingleton(ClaudeTestKit.Settings(fake.ScriptPath));
 
+        services.AddSingleton<INotificationHandler<MissedRunsDetected>>(Events);
         services.RemoveAll<IClock>();
         services.AddSingleton<IClock>(Clock);
         if (_pipeline is null || _pipeline.FakeExecutor)
@@ -275,5 +278,24 @@ public static class RunEngineKitSettings
             dailyDigest = new { enabled = false, time = "08:00" }
         });
         await RunEngineKit.ReadAsync(response);
+    }
+}
+
+/// <summary>Guarda os eventos de domínio que os testes querem conferir depois do commit.</summary>
+public sealed class DomainEventRecorder : INotificationHandler<MissedRunsDetected>
+{
+    private readonly object _gate = new();
+    private readonly List<MissedRunsDetected> _missed = [];
+
+    public IReadOnlyList<MissedRunsDetected> Missed
+    {
+        get { lock (_gate) return _missed.ToList(); }
+    }
+
+    public Task Handle(MissedRunsDetected notification, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+            _missed.Add(notification);
+        return Task.CompletedTask;
     }
 }

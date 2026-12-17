@@ -5,6 +5,7 @@
 
     <!-- Aplicação -->
     <PackageVersion Include="ErrorOr" Version="2.1.1" />
+    <PackageVersion Include="Cronos" Version="0.13.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="MediatR" Version="14.0.0" />

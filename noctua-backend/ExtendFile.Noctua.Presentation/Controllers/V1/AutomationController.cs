@@ -14,6 +14,7 @@ using ExtendFile.Noctua.Application.Modules.Portability.Requests;
 using ExtendFile.Noctua.Application.Modules.Automation.Commands.UpdateAutomation;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.DiffAutomationVersions;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.GetAutomation;
+using ExtendFile.Noctua.Application.Modules.Automation.Queries.GetNextOccurrences;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomations;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomationTemplates;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomationVersions;
@@ -67,6 +68,14 @@ public class AutomationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new GetAutomationQuery(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>As próximas 5 execuções previstas, juntando todos os gatilhos, no fuso de cada um (inclui o deslocamento do horário de verão)</summary>
+    [HttpGet("{id:guid}/next-occurrences")]
+    [ProducesResponseType(typeof(NextOccurrencesResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> NextOccurrences(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetNextOccurrencesQuery(id), cancellationToken)).ToActionResult(this);
 
     // ---------- cadastro
 

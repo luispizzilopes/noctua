@@ -36,6 +36,8 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.WasDelayed).IsRequired();
         builder.Property(x => x.Reason);
         builder.Property(x => x.RerunOfId);
+        builder.Property(x => x.OriginRunId);
+        builder.Property(x => x.TriggerId);
         builder.Property(x => x.StartFromStepKey).HasMaxLength(100);
         builder.Property(x => x.NextStepKey).HasMaxLength(100);
         builder.Property(x => x.NextWorkspaceId);
