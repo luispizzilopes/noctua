@@ -19,6 +19,9 @@ using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomations;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomationTemplates;
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomationVersions;
 using ExtendFile.Noctua.Application.Modules.Automation.Requests;
+using ExtendFile.Noctua.Application.Modules.Notification.Commands;
+using ExtendFile.Noctua.Application.Modules.Notification.Queries;
+using ExtendFile.Noctua.Application.Modules.Notification.Responses;
 using ExtendFile.Noctua.Application.Modules.Automation.Responses;
 using ExtendFile.Noctua.BuildingBlocks.Pagination;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
@@ -76,6 +79,34 @@ public class AutomationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> NextOccurrences(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new GetNextOccurrencesQuery(id), cancellationToken)).ToActionResult(this);
+
+    // ---------- notificações da automação (RN-N06, RN-N09)
+
+    /// <summary>Quais tipos de notificação estão ligados nesta automação e se ela está silenciada</summary>
+    [HttpGet("{id:guid}/notification-preferences")]
+    [ProducesResponseType(typeof(NotificationSettingsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetNotificationPreferences(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetNotificationSettingsQuery(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Liga ou desliga tipos de notificação da automação; os de prioridade alta não podem ser desligados (400), só silenciados</summary>
+    [HttpPut("{id:guid}/notification-preferences")]
+    [ProducesResponseType(typeof(NotificationSettingsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UpdateNotificationPreferences(Guid id, [FromBody] UpdateNotificationPreferencesRequest request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new UpdateNotificationPreferencesCommand(id, request), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Silencia as notificações da automação por 1 hora, 1 dia ou até reativar (continuam registradas, sem alerta); <c>Off</c> volta a alertar</summary>
+    [HttpPost("{id:guid}/notifications/mute")]
+    [ProducesResponseType(typeof(NotificationSettingsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> MuteNotifications(Guid id, [FromBody] MuteNotificationsRequest request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new MuteAutomationNotificationsCommand(id, request), cancellationToken)).ToActionResult(this);
 
     // ---------- cadastro
 

@@ -17,6 +17,7 @@ public class InstanceSettingsConfiguration : IEntityTypeConfiguration<InstanceSe
         builder.Property(x => x.TimeZoneId).IsRequired().HasMaxLength(100);
         builder.Property(x => x.SetupCompletedAtUtc);
         builder.Property(x => x.AuthorName).HasMaxLength(SettingsRanges.AuthorNameMaxLength);
+        builder.Property(x => x.OsAlertsEnabled).IsRequired();
         builder.Property(x => x.DefaultModelProfileId);
 
         // Value objects viram colunas da própria tabela. Complex properties (e não owned types)

@@ -31,7 +31,7 @@ public interface ITaskDestination
     Task<TaskView?> FindOpenByDedupKeyAsync(Guid automationId, string dedupKey, CancellationToken cancellationToken);
 
     Task<TaskRef> CreateAsync(
-        Guid destinationId, TaskContent content, string dedupKey, AutomationAggregate automation, DateTime nowUtc, CancellationToken cancellationToken);
+        Guid destinationId, TaskContent content, string dedupKey, AutomationAggregate? automation, DateTime nowUtc, CancellationToken cancellationToken);
 
     /// <summary>Atualiza o conteúdo e, no quadro, leva o cartão à coluna do estado, a não ser que o usuário já o tenha movido (RN-K09).</summary>
     Task UpdateAsync(
@@ -68,7 +68,7 @@ public sealed class KanbanDestination : ITaskDestination
     }
 
     public async Task<TaskRef> CreateAsync(
-        Guid destinationId, TaskContent content, string dedupKey, AutomationAggregate automation, DateTime nowUtc, CancellationToken cancellationToken)
+        Guid destinationId, TaskContent content, string dedupKey, AutomationAggregate? automation, DateTime nowUtc, CancellationToken cancellationToken)
     {
         var board = (await _unitOfWork.BoardRepository.GetByIdAsync(destinationId, cancellationToken))!;
         var column = EntryColumn(board, automation, content.RunState);
@@ -115,9 +115,9 @@ public sealed class KanbanDestination : ITaskDestination
     }
 
     /// <summary>A coluna configurada para o estado da execução; sem configuração, a primeira do quadro (RN-K08).</summary>
-    private static Guid EntryColumn(Domain.Modules.Board.Aggregates.Board board, AutomationAggregate automation, TaskRunState? state)
+    private static Guid EntryColumn(Domain.Modules.Board.Aggregates.Board board, AutomationAggregate? automation, TaskRunState? state)
     {
-        var configured = state is { } s ? automation.EntryColumns.FirstOrDefault(e => e.State == s)?.ColumnId : null;
+        var configured = state is { } s ? automation?.EntryColumns.FirstOrDefault(e => e.State == s)?.ColumnId : null;
         if (configured is { } id && board.FindColumn(id) is not null)
             return id;
 
@@ -152,7 +152,7 @@ public sealed class TodoDestination : ITaskDestination
     }
 
     public async Task<TaskRef> CreateAsync(
-        Guid destinationId, TaskContent content, string dedupKey, AutomationAggregate automation, DateTime nowUtc, CancellationToken cancellationToken)
+        Guid destinationId, TaskContent content, string dedupKey, AutomationAggregate? automation, DateTime nowUtc, CancellationToken cancellationToken)
     {
         // Em TODO list o item nasce pendente, no topo (RN-K08).
         var positions = await _unitOfWork.TodoItemRepository.GetPositionsAsync(destinationId, null, cancellationToken);

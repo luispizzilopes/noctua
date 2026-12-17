@@ -29,6 +29,7 @@ public sealed class RunEngineKit : IDisposable
     public FakeStepExecutor Executor { get; } = new();
     public ScriptedNextStepResolver Resolver { get; } = new();
     public DomainEventRecorder Events { get; } = new();
+    public RecordingOsNotifier OsAlerts { get; } = new();
     public HttpClient Client { get; private set; } = null!;
     public string Token { get; private set; } = string.Empty;
 
@@ -86,6 +87,8 @@ public sealed class RunEngineKit : IDisposable
             services.AddSingleton(ClaudeTestKit.Settings(fake.ScriptPath));
 
         services.AddSingleton<INotificationHandler<MissedRunsDetected>>(Events);
+        services.RemoveAll<IOsNotifier>();
+        services.AddSingleton<IOsNotifier>(OsAlerts);
         services.RemoveAll<IClock>();
         services.AddSingleton<IClock>(Clock);
         if (_pipeline is null || _pipeline.FakeExecutor)
@@ -311,6 +314,25 @@ public sealed class DomainEventRecorder : INotificationHandler<MissedRunsDetecte
     {
         lock (_gate)
             _missed.Add(notification);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Alertas do sistema operacional que o Noctua pediu, sem exibir nada de verdade.</summary>
+public sealed class RecordingOsNotifier : IOsNotifier
+{
+    private readonly object _gate = new();
+    private readonly List<(string Title, string Message)> _alerts = [];
+
+    public IReadOnlyList<(string Title, string Message)> Alerts
+    {
+        get { lock (_gate) return _alerts.ToList(); }
+    }
+
+    public Task NotifyAsync(string title, string message, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+            _alerts.Add((title, message));
         return Task.CompletedTask;
     }
 }

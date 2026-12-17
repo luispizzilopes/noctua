@@ -37,6 +37,7 @@ public partial class Automation
         EverActivated = true;
         StartTriggerClocks(context.Rules.NowUtc, restart: true);   // o tempo parado não vira "execução perdida"
         UpdatedAtUtc = context.Rules.NowUtc;
+        AddEvent(new ExtendFile.Noctua.Domain.Modules.Execution.Events.AutomationActivated(Id));
         return Result.Success;
     }
 

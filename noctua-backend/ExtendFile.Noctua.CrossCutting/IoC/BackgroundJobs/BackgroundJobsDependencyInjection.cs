@@ -22,5 +22,7 @@ public static class BackgroundJobsDependencyInjection
             services.AddHostedService<SchedulerJob>();
         if (settings.ApprovalExpirationEnabled)
             services.AddHostedService<ApprovalExpirationJob>();
+        if (settings.NotificationDigestEnabled)
+            services.AddHostedService<NotificationDigestJob>();
     }
 }

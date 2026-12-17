@@ -9,4 +9,7 @@ public static class RealtimeEvents
     public const string QueueStatusChanged = "QueueStatusChanged";
     public const string RunLogAppended = "RunLogAppended";
     public const string UsageLimitReached = "UsageLimitReached";
+    public const string NotificationCreated = "NotificationCreated";
+    public const string NotificationUpdated = "NotificationUpdated";
+    public const string NotificationsRead = "NotificationsRead";
 }

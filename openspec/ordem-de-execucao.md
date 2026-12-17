@@ -19,7 +19,7 @@ Ordem de implementação das mudanças em `openspec/changes/`. Cada mudança dep
 | 11 | `add-cascade-flow` | Condições, ramificações, repetição por item, atrasos, aprovações e rejeição | RN-S04–S10, S14–S25 | 10 | [x] |
 | 12 | `add-trigger-scheduling` | Cálculo de ocorrências, disparo, vigência, execuções perdidas, encadeamento | RN-G01–G07, S11 | 9, 11 | [x] |
 | 13 | `add-result-delivery` | Resultado final, tarefas por modo, colunas por estado, duplicatas, ações na tarefa | RN-E02, E03, K03, K05–K11 | 6, 11 | [x] |
-| 14 | `add-notifications` | Central, tipos, agrupamento, silêncio, alertas do SO, resumo diário | RN-N01–N04, N06–N12 | 12, 13 | [ ] |
+| 14 | `add-notifications` | Central, tipos, agrupamento, silêncio, alertas do SO, resumo diário | RN-N01–N04, N06–N12 | 12, 13 | [x] |
 | 15 | `add-usage-and-retention` | Orçamento, consumo, retenção, serviço do SO, painel inicial | RN-L05–L07, E11, N05 | 14 | [ ] |
 
 ## Grafo de dependências

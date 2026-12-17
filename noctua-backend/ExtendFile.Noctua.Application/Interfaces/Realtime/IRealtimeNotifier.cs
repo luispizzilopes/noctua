@@ -6,6 +6,9 @@ namespace ExtendFile.Noctua.Application.Interfaces.Realtime;
 /// </summary>
 public interface IRealtimeNotifier
 {
+    /// <summary>Há alguma tela conectada ao hub agora? Sem nenhuma, os alertas importantes vão para o sistema operacional (RN-N11).</summary>
+    bool HasConnectedClients { get; }
+
     Task PublishAsync(string eventName, object payload, CancellationToken cancellationToken = default);
 
     /// <summary>

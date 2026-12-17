@@ -65,7 +65,9 @@ public static class ConfigurationExtension
         services.AddEndpointsApiExplorer();
         services.AddSwaggerConfiguration();
 
-        services.AddSignalR();
+        // Os eventos do hub levam enums como texto ("RunFailed", "High"), como a API REST.
+        services.AddSignalR().AddJsonProtocol(options =>
+            options.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddSingleton<HubConnectionTracker>();
         services.AddSingleton<IRealtimeNotifier, SignalRRealtimeNotifier>();
 

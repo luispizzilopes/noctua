@@ -33,6 +33,9 @@ public class InstanceSettings : AggregateRoot<Guid>
     /// <summary>Nome que vai como autor nos arquivos exportados (RN-A16). Opcional.</summary>
     public string? AuthorName { get; private set; }
 
+    /// <summary>Alertas nativos do sistema operacional da máquina quando nenhuma tela está aberta (RN-N11). Desligado por padrão.</summary>
+    public bool OsAlertsEnabled { get; private set; }
+
     private InstanceSettings() : base(SingletonId) { }
 
     public static InstanceSettings CreateDefault() => new();
@@ -59,7 +62,8 @@ public class InstanceSettings : AggregateRoot<Guid>
         Retention retention,
         QuietHours quietHours,
         DailyDigest dailyDigest,
-        string? authorName = null)
+        string? authorName = null,
+        bool osAlertsEnabled = false)
     {
         if (!IsValidTimeZone(timeZoneId))
             return SettingsErrors.InvalidTimeZone;
@@ -74,6 +78,7 @@ public class InstanceSettings : AggregateRoot<Guid>
         QuietHours = quietHours;
         DailyDigest = dailyDigest;
         AuthorName = author;
+        OsAlertsEnabled = osAlertsEnabled;
 
         AddEvent(new InstanceSettingsUpdated());
         return Result.Success;
@@ -100,5 +105,5 @@ public class InstanceSettings : AggregateRoot<Guid>
     }
 
     public InstanceSettingsSnapshot ToSnapshot()
-        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName);
+        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName, OsAlertsEnabled);
 }

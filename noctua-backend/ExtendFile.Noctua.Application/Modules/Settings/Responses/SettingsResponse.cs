@@ -9,7 +9,8 @@ public record SettingsResponse(
     RetentionResponse Retention,
     QuietHoursResponse QuietHours,
     DailyDigestResponse DailyDigest,
-    string? AuthorName = null)
+    string? AuthorName = null,
+    bool OsAlerts = false)
 {
     public static SettingsResponse From(InstanceSettingsSnapshot settings) => new(
         settings.TimeZoneId,
@@ -28,7 +29,8 @@ public record SettingsResponse(
             settings.DailyDigest.Time,
             settings.DailyDigest.DestinationKind,
             settings.DailyDigest.DestinationId),
-        settings.AuthorName);
+        settings.AuthorName,
+        settings.OsAlertsEnabled);
 }
 
 public record LimitsResponse(

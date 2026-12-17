@@ -2,6 +2,7 @@ using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Delivery;
+using ExtendFile.Noctua.Application.Modules.Notification.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Tasks;
 using ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services.Conditions;
@@ -44,6 +45,7 @@ public static class ApplicationDependencyInjection
         services.AddStepExecutionPipeline();
         services.AddConditionEvaluation();
         services.AddTaskDelivery();
+        services.AddScoped<NotificationPublisher>();
         services.AddScoped<RunAdmissionService>();
         services.AddScoped<RunCancellationService>();
         services.AddScoped<QueueStatusProvider>();

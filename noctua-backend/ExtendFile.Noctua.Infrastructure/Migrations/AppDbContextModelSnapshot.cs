@@ -81,6 +81,16 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("NotificationPreferences")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("NotificationsMutedIndefinitely")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("NotificationsMutedUntilUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("OverlapPolicy")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -511,6 +521,93 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.ToTable("ModelProfiles", (string)null);
                 });
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Notification.Aggregates.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Alert")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("AutomationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AutomationName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FirstAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GroupKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LinkKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectRef")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutomationId");
+
+                    b.HasIndex("LastAtUtc");
+
+                    b.HasIndex("SubjectRef");
+
+                    b.HasIndex("GroupKey", "ReadAtUtc");
+
+                    b.ToTable("Notifications", (string)null);
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Secret.Aggregates.Secret", b =>
                 {
                     b.Property<Guid>("Id")
@@ -558,6 +655,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
 
                     b.Property<Guid?>("DefaultModelProfileId")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("OsAlertsEnabled")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("SetupCompletedAtUtc")
                         .HasColumnType("TEXT");

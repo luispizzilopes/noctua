@@ -10,4 +10,5 @@ public sealed record InstanceSettingsSnapshot(
     QuietHours QuietHours,
     DailyDigest DailyDigest,
     Guid? DefaultModelProfileId = null,
-    string? AuthorName = null);
+    string? AuthorName = null,
+    bool OsAlertsEnabled = false);

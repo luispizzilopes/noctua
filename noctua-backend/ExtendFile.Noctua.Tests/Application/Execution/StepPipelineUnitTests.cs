@@ -74,6 +74,7 @@ public class StepPipelineUnitTests
 
     private sealed class NullRealtime : IRealtimeNotifier
     {
+        public bool HasConnectedClients => false;
         public Task PublishAsync(string eventName, object payload, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task DisconnectAllAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

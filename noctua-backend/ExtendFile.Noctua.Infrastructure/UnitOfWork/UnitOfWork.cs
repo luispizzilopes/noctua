@@ -4,6 +4,7 @@ using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Notification;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Todo;
@@ -16,6 +17,7 @@ using ExtendFile.Noctua.Infrastructure.Repositories.Board;
 using ExtendFile.Noctua.Infrastructure.Repositories.Execution;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
 using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
+using ExtendFile.Noctua.Infrastructure.Repositories.Notification;
 using ExtendFile.Noctua.Infrastructure.Repositories.Secret;
 using ExtendFile.Noctua.Infrastructure.Repositories.Settings;
 using ExtendFile.Noctua.Infrastructure.Repositories.Todo;
@@ -45,6 +47,7 @@ public class UnitOfWork : IUnitOfWork
     private AutomationRepository? _automationRepository;
     private RunRepository? _runRepository;
     private RunTaskLinkRepository? _runTaskLinkRepository;
+    private NotificationRepository? _notificationRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -93,6 +96,9 @@ public class UnitOfWork : IUnitOfWork
 
     public IRunTaskLinkRepository RunTaskLinkRepository
         => _runTaskLinkRepository ??= new RunTaskLinkRepository(_context);
+
+    public INotificationRepository NotificationRepository
+        => _notificationRepository ??= new NotificationRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

@@ -3,6 +3,7 @@ using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Notification;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Todo;
@@ -24,6 +25,7 @@ public interface IUnitOfWork
     IAutomationRepository AutomationRepository { get; }
     IRunRepository RunRepository { get; }
     IRunTaskLinkRepository RunTaskLinkRepository { get; }
+    INotificationRepository NotificationRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

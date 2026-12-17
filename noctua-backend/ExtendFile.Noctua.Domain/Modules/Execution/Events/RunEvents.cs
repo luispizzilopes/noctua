@@ -45,3 +45,9 @@ public record MissedRunsDetected(Guid AutomationId, Guid TriggerId, int Consecut
 
 /// <summary>A tarefa do resultado não pôde ser entregue (destino excluído, por exemplo); gera notificação (RN-E03).</summary>
 public record TaskDeliveryFailed(Guid RunId, Guid AutomationId, string Reason) : IDomainEvent;
+
+/// <summary>Um PR foi aberto por uma etapa (RN-P08); alimenta a notificação.</summary>
+public record PullRequestOpened(Guid RunId, Guid AutomationId, string StepKey, string Url) : IDomainEvent;
+
+/// <summary>A automação foi ativada ou retomada; resolve a notificação de suspensão (RN-N04).</summary>
+public record AutomationActivated(Guid AutomationId) : IDomainEvent;

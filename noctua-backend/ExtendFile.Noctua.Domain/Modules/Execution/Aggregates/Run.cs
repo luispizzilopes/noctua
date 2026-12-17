@@ -186,6 +186,8 @@ public class Run : AggregateRoot<Guid>
             AddEvent(new ModelSwitched(Id, AutomationId, stepRun.StepKey, from, to));
         if (failure is { Kind: FailureKind.UsageLimit })
             AddEvent(new UsageLimitReached(Id, AutomationId, failure.RetryAfterUtc));
+        if (details?.Artifacts?.PullRequestUrl is { } pullRequest)
+            AddEvent(new PullRequestOpened(Id, AutomationId, stepRun.StepKey, pullRequest));
 
         return Result.Success;
     }

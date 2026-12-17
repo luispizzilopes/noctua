@@ -14,6 +14,8 @@ public class SignalRRealtimeNotifier : IRealtimeNotifier
         _tracker = tracker;
     }
 
+    public bool HasConnectedClients => _tracker.Count > 0;
+
     public Task PublishAsync(string eventName, object payload, CancellationToken cancellationToken = default)
         => _hubContext.Clients.All.SendAsync(eventName, payload, cancellationToken);
 

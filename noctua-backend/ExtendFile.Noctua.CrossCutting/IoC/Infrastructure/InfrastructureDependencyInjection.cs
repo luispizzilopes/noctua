@@ -68,6 +68,7 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<INextStepResolver, NextStepResolver>();
         services.AddSingleton<IRunScratch, RunScratch>();
         services.AddSingleton<IRunLogStore, FileRunLogStore>();
+        services.AddSingleton<IOsNotifier>(_ => ExtendFile.Noctua.Infrastructure.Services.Notifications.OsNotifierFactory.ForCurrentSystem());
     }
 
     private static void AddClaudeCodeServices(this IServiceCollection services, IConfiguration configuration)
