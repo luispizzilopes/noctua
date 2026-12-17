@@ -1,50 +1,61 @@
+using System.Text.Json;
 using ErrorOr;
 using ExtendFile.Noctua.Application.Interfaces.UseCases;
+using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Services;
 using ExtendFile.Noctua.Domain.Exceptions;
 using ExtendFile.Noctua.Domain.Interfaces.Logger;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
+using ExtendFile.Noctua.Domain.Modules.Execution.Services.Conditions;
 using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 
 namespace ExtendFile.Noctua.Application.Modules.Execution.UseCases.AdvanceRun;
 
 /// <summary>
 /// Executa <b>um</b> passo da execução (ADR-06): abre a passagem pela etapa (commit curto), roda a etapa pelo
-/// <see cref="IStepExecutor"/> sem nenhuma alteração pendente e então grava o resultado e o próximo passo. As duas gravações
-/// são separadas de propósito: uma colisão de versão na segunda (ex.: cancelamento pelo usuário) repete só a gravação,
-/// nunca a etapa, que pode ter durado horas.
+/// <see cref="IStepExecutor"/> sem nenhuma alteração pendente, avalia as condições das saídas e então grava o resultado e o
+/// próximo passo. As duas gravações são separadas de propósito: uma colisão de versão na segunda (ex.: cancelamento pelo
+/// usuário) repete só a gravação, nunca a etapa nem as perguntas ao Claude, que podem ter custado horas e uso.
 /// </summary>
 public class AdvanceRunUseCase : IUseCase
 {
     private const int MaxFinalizeAttempts = 5;
 
+    private sealed record Limits(int MaxRetries, int MaxItems, int ApprovalDeadlineHours);
+
     private sealed record StartedStep(
-        Guid StepRunId, AutomationDocument Definition, StepDocument Step, StepExecutionRequest Request, int MaxRetries);
+        Guid StepRunId, AutomationDocument Definition, StepDocument Step, StepExecutionRequest Request, Limits Limits, TimeZoneInfo Zone);
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly RunDefinitionLoader _loader;
     private readonly IStepExecutor _executor;
     private readonly INextStepResolver _resolver;
+    private readonly ConditionEvaluationService _conditions;
+    private readonly IInstanceTimeZoneProvider _timeZones;
     private readonly IRunCancellationRegistry _registry;
     private readonly IRunQueue _queue;
     private readonly ILoggerManager _logger;
 
     public AdvanceRunUseCase(
         IUnitOfWork unitOfWork, IClock clock, RunDefinitionLoader loader, IStepExecutor executor, INextStepResolver resolver,
-        IRunCancellationRegistry registry, IRunQueue queue, ILoggerManager logger)
+        ConditionEvaluationService conditions, IInstanceTimeZoneProvider timeZones, IRunCancellationRegistry registry, IRunQueue queue,
+        ILoggerManager logger)
     {
         _unitOfWork = unitOfWork;
         _clock = clock;
         _loader = loader;
         _executor = executor;
         _resolver = resolver;
+        _conditions = conditions;
+        _timeZones = timeZones;
         _registry = registry;
         _queue = queue;
         _logger = logger.ForContext<AdvanceRunUseCase>();
@@ -65,7 +76,11 @@ public class AdvanceRunUseCase : IUseCase
         if (cancellationToken.IsCancellationRequested)
             return Result.Success;
 
-        var pauseUntil = await FinalizeAsync(runId, step, outcome, cancellationToken);
+        var evaluation = await EvaluateAsync(step, outcome, cancellationToken);
+        if (evaluation.Usage is { } usage)
+            outcome = outcome with { Details = AddUsage(outcome.Details, usage) };
+
+        var pauseUntil = await FinalizeAsync(runId, step, outcome, evaluation, cancellationToken);
         if (pauseUntil is { } until)
             _queue.PauseUntil(until);
 
@@ -96,7 +111,11 @@ public class AdvanceRunUseCase : IUseCase
         if (started.IsError)
             return started.Errors;
 
-        var stepRun = run.BeginStep(step.Id ?? Guid.Empty, step.Key, null, now);
+        var itemIndex = run.NextItemIndex;
+        var item = run.CurrentItem?.Value;
+        var redo = run.TakePendingRedo(step.Key, itemIndex);
+
+        var stepRun = run.BeginStep(step.Id ?? Guid.Empty, step.Key, itemIndex, now);
         if (stepRun.IsError)
             return stepRun.Errors;
 
@@ -104,10 +123,17 @@ public class AdvanceRunUseCase : IUseCase
 
         var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
         var request = new StepExecutionRequest(
-            run.Id, run.AutomationId, run.AutomationName, definition.Value, step, null, stepRun.Value.Attempt,
-            EffectiveVariables(definition.Value, run), PreviousOutputs(run), run.IsTest, StepRunId: stepRun.Value.Id);
+            run.Id, run.AutomationId, run.AutomationName, definition.Value, step, itemIndex, stepRun.Value.Attempt,
+            EffectiveVariables(definition.Value, run), RunOutputs.Latest(run), run.IsTest, item, stepRun.Value.Id,
+            redo is { } r ? new RedoContext(r.Previous, r.Comment) : null);
 
-        return new StartedStep(stepRun.Value.Id, definition.Value, step, request, step.MaxRetries ?? settings.Limits.MaxRetries);
+        var limits = new Limits(
+            step.MaxRetries ?? settings.Limits.MaxRetries,
+            settings.Limits.MaxItemsPerRepeat,
+            definition.Value.Settings?.ApprovalDeadlineHours ?? settings.Limits.ApprovalDeadlineHours);
+
+        var zone = RunTimeZone.Of(definition.Value, await _timeZones.GetAsync(cancellationToken));
+        return new StartedStep(stepRun.Value.Id, definition.Value, step, request, limits, zone);
     }
 
     private async Task<ErrorOr<StartedStep?>> FailAsync(Run run, string reason, CancellationToken cancellationToken)
@@ -124,10 +150,6 @@ public class AdvanceRunUseCase : IUseCase
             values[name] = value;
         return values;
     }
-
-    private static IReadOnlyDictionary<string, StepOutput> PreviousOutputs(Run run)
-        => run.StepRuns.Where(s => s.Output is not null && s.State is StepRunState.Succeeded or StepRunState.NothingFound or StepRunState.Reused)
-            .OrderBy(s => s.StartedAtUtc).GroupBy(s => s.StepKey).ToDictionary(g => g.Key, g => g.Last().Output!);
 
     // ---------- 2. rodar a etapa
 
@@ -153,10 +175,52 @@ public class AdvanceRunUseCase : IUseCase
         }
     }
 
-    // ---------- 3. gravar o resultado e decidir o próximo passo
+    // ---------- 3. avaliar as condições das saídas (uma vez, fora da gravação que pode se repetir)
+
+    private async Task<EvaluationBatch> EvaluateAsync(StartedStep step, StepOutcome outcome, CancellationToken cancellationToken)
+    {
+        if (!(step.Step.Links ?? []).Any(l => l.Condition is { Kind: not ConditionKind.Otherwise }))
+            return EvaluationBatch.Empty;
+
+        StatusConditionValue? status = outcome.Kind switch
+        {
+            StepOutcomeKind.Succeeded => StatusConditionValue.Success,
+            StepOutcomeKind.NothingFound => StatusConditionValue.NothingFound,
+            // Etapa opcional que falhou de vez segue pelas saídas como se tivesse status "falha" (RN-S10).
+            StepOutcomeKind.Failed when IsFinalOptionalFailure(step, outcome.Failure!) => StatusConditionValue.Failure,
+            _ => null
+        };
+
+        return status is { } value
+            ? await _conditions.EvaluateAsync(step.Step, new StepResultView(value, outcome.Output), cancellationToken)
+            : EvaluationBatch.Empty;
+    }
+
+    private static bool IsFinalOptionalFailure(StartedStep step, StepFailure failure)
+        => step.Step.Optional && !WillRetry(failure, step.Request.Attempt, step.Limits.MaxRetries);
+
+    // Limite de uso não gasta tentativa: a fila toda espera e a etapa roda de novo (RN-L04).
+    private static bool WillRetry(StepFailure failure, int attempts, int maxRetries)
+        => failure.Kind == FailureKind.UsageLimit
+           || (failure.CanRetry && attempts <= Math.Min(maxRetries, failure.RetryLimit ?? maxRetries));
+
+    private static StepRunDetails AddUsage(StepRunDetails? details, StepUsage extra)
+    {
+        details ??= new StepRunDetails();
+        var current = details.Usage ?? new StepUsage(0, 0, 0, 0, 0, null);
+        return details with
+        {
+            Usage = new StepUsage(
+                current.DurationMs + extra.DurationMs, current.InputTokens + extra.InputTokens, current.OutputTokens + extra.OutputTokens,
+                current.CacheReadTokens + extra.CacheReadTokens, current.CacheCreationTokens + extra.CacheCreationTokens, current.CostUsd)
+        };
+    }
+
+    // ---------- 4. gravar o resultado e decidir o próximo passo
 
     /// <returns>Se o limite de uso foi atingido, até quando pausar a fila.</returns>
-    private async Task<DateTime?> FinalizeAsync(Guid runId, StartedStep step, StepOutcome outcome, CancellationToken cancellationToken)
+    private async Task<DateTime?> FinalizeAsync(
+        Guid runId, StartedStep step, StepOutcome outcome, EvaluationBatch evaluation, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -164,7 +228,7 @@ public class AdvanceRunUseCase : IUseCase
             if (run is null || run.State != RunState.Running)
                 return null;
 
-            Apply(run, step, outcome);
+            Apply(run, step, outcome, evaluation);
 
             try
             {
@@ -178,7 +242,7 @@ public class AdvanceRunUseCase : IUseCase
         }
     }
 
-    private void Apply(Run run, StartedStep step, StepOutcome outcome)
+    private void Apply(Run run, StartedStep step, StepOutcome outcome, EvaluationBatch evaluation)
     {
         var now = _clock.UtcNow;
 
@@ -191,26 +255,24 @@ public class AdvanceRunUseCase : IUseCase
 
         if (outcome.Kind == StepOutcomeKind.Failed)
         {
-            ApplyFailure(run, step, outcome, now);
+            ApplyFailure(run, step, outcome, evaluation, now);
             return;
         }
 
         var state = outcome.Kind == StepOutcomeKind.NothingFound ? StepRunState.NothingFound : StepRunState.Succeeded;
         run.CompleteStep(step.StepRunId, state, outcome.Output, null, now, outcome.Details);
-        Follow(run, step.Definition, now);
+        run.RecordEvaluations(step.StepRunId, evaluation.Records, now);
+        Follow(run, step, now, outcome.Output, failureMessage: null);
     }
 
-    private void ApplyFailure(Run run, StartedStep step, StepOutcome outcome, DateTime now)
+    private void ApplyFailure(Run run, StartedStep step, StepOutcome outcome, EvaluationBatch evaluation, DateTime now)
     {
         var failure = outcome.Failure!;
         run.CompleteStep(step.StepRunId, StepRunState.Failed, null, failure, now, outcome.Details);
         run.AddPartialChanges(outcome.PartialChanges ?? []);
 
-        // Limite de uso não gasta tentativa: a fila toda espera e a etapa roda de novo (RN-L04).
-        var attempts = run.AttemptsFor(step.Step.Key, null);
-        var retryLimit = Math.Min(step.MaxRetries, failure.RetryLimit ?? step.MaxRetries);
-        var canRetry = failure.Kind == FailureKind.UsageLimit || (failure.CanRetry && attempts <= retryLimit);
-        if (canRetry)
+        var attempts = run.AttemptsFor(step.Step.Key, step.Request.ItemIndex);
+        if (WillRetry(failure, attempts, step.Limits.MaxRetries))
         {
             run.SetNextStep(step.Step.Key, RunFlow.WritableWorkspace(step.Step));
 
@@ -225,16 +287,76 @@ public class AdvanceRunUseCase : IUseCase
         if (step.Step.Optional)
         {
             run.RecordOptionalFailure();
-            Follow(run, step.Definition, now);
+            run.RecordEvaluations(step.StepRunId, evaluation.Records, now);
+            Follow(run, step, now, output: null, failureMessage: null);
+            return;
+        }
+
+        // Em repetição, a falha é do item: os demais seguem (RN-S20). Fora dela, a execução falha.
+        if (run.CurrentItem is not null && step.Request.ItemIndex is not null)
+        {
+            Follow(run, step, now, output: null, failureMessage: failure.Message);
             return;
         }
 
         run.Finish(RunState.Failed, failure.Message, now);
     }
 
-    private void Follow(Run run, AutomationDocument definition, DateTime now)
+    /// <summary>Depois de uma passagem concluída: fecha o item/bloco quando for o caso e decide o próximo passo.</summary>
+    private void Follow(Run run, StartedStep step, DateTime now, StepOutput? output, string? failureMessage)
     {
-        var next = _resolver.Resolve(definition, run);
+        var definition = step.Definition;
+        string? fromKey = null;
+        Guid? fromRunId = null;
+        NextAction? next = null;
+
+        if (run.ActiveRepeatStepKey is { } repeatKey && step.Request.ItemIndex is not null && RunFlow.FindStep(definition, repeatKey) is { } start)
+        {
+            var endKey = EndOf(start);
+            var itemFailed = failureMessage is not null;
+            var atEnd = itemFailed || step.Step.Key == endKey;
+
+            if (!atEnd)
+            {
+                next = _resolver.Resolve(definition, run, Context(step, now));
+                // O caminho dentro do bloco acabou antes do fim: o item termina aqui.
+                atEnd = next.Kind == NextActionKind.Finish;
+            }
+
+            if (atEnd)
+            {
+                if (itemFailed)
+                    run.FailCurrentItem(failureMessage!);
+                else
+                    run.CompleteCurrentItem(output?.Summary, output?.FieldsJson);
+
+                if (run.AdvanceItem())
+                {
+                    run.SetNextStep(start.Key, RunFlow.WritableWorkspace(start));
+                    run.Queue(now);
+                    return;
+                }
+
+                // Último item: segue as saídas do fim do bloco, que veem a lista com o resultado de todos (RN-S19).
+                fromKey = endKey;
+                fromRunId = itemFailed || step.Step.Key != endKey ? Guid.Empty : step.StepRunId;
+                next = null;
+            }
+        }
+
+        next ??= _resolver.Resolve(definition, run, Context(step, now, fromKey, fromRunId));
+
+        // Entrar no início de uma repetição abre o bloco; sem itens, ele é pulado e a decisão sai do fim dele.
+        for (var guard = 0; guard < definition.Steps!.Count && next.Kind is NextActionKind.RunStep or NextActionKind.Wait or NextActionKind.RequestApproval; guard++)
+        {
+            if (RunFlow.FindStep(definition, next.StepKey!) is not { Repeat: not null } target || run.ActiveRepeatStepKey == target.Key)
+                break;
+
+            if (BeginRepeat(run, target, step.Limits.MaxItems))
+                break;
+
+            next = _resolver.Resolve(definition, run, Context(step, now, EndOf(target), Guid.Empty));
+        }
 
         switch (next.Kind)
         {
@@ -253,13 +375,42 @@ public class AdvanceRunUseCase : IUseCase
             case NextActionKind.RequestApproval:
                 if (!MoveTo(run, definition, next.StepKey!, now))
                     return;
-                run.RequestApproval(now);
+                run.RequestApproval(step.StepRunId, next.StepKey!, now.AddHours(step.Limits.ApprovalDeadlineHours), now);
                 break;
 
             default:
                 run.Finish(next.FinalState!.Value, next.Reason, now);
                 break;
         }
+    }
+
+    private static NextStepContext Context(StartedStep step, DateTime now, string? fromKey = null, Guid? stepRunId = null)
+        => new(now, step.Zone, fromKey ?? step.Step.Key, stepRunId ?? step.StepRunId);
+
+    private static string EndOf(StepDocument start) => string.IsNullOrWhiteSpace(start.Repeat?.EndStepKey) ? start.Key : start.Repeat!.EndStepKey!;
+
+    /// <summary>Cria os itens a partir do campo de lista da etapa de origem. Devolve se há algum item a processar.</summary>
+    private static bool BeginRepeat(Run run, StepDocument start, int defaultMaxItems)
+    {
+        var repeat = start.Repeat!;
+        var values = new List<string>();
+
+        if (RunOutputs.Latest(run).TryGetValue(repeat.SourceStepKey, out var source))
+        {
+            try
+            {
+                using var fields = JsonDocument.Parse(string.IsNullOrWhiteSpace(source.FieldsJson) ? "{}" : source.FieldsJson);
+                if (fields.RootElement.TryGetProperty(repeat.Field, out var list) && list.ValueKind == JsonValueKind.Array)
+                    values.AddRange(list.EnumerateArray().Select(i => i.ValueKind == JsonValueKind.String ? i.GetString() ?? string.Empty : i.GetRawText()));
+            }
+            catch (JsonException)
+            {
+                // Campo ilegível: nenhum item.
+            }
+        }
+
+        run.BeginRepeat(start.Key, values, repeat.MaxItems ?? defaultMaxItems);
+        return run.ActiveRepeatStepKey == start.Key;
     }
 
     private static bool MoveTo(Run run, AutomationDocument definition, string stepKey, DateTime now)

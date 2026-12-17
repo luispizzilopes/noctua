@@ -113,18 +113,18 @@ public sealed class FakeStepExecutor : IStepExecutor
         => ClaudeTestKit.WaitUntilAsync(() => Calls.Count(c => c.Step.Key == stepKey) >= count);
 }
 
-/// <summary>Resolvedor dos testes: o linear, com possibilidade de forçar uma espera ou aprovação depois de uma etapa.</summary>
+/// <summary>Resolvedor dos testes: o de verdade, com possibilidade de forçar uma espera ou aprovação depois de uma etapa.</summary>
 public sealed class ScriptedNextStepResolver : INextStepResolver
 {
-    private readonly LinearNextStepResolver _linear = new();
+    private readonly NextStepResolver _linear = new();
 
     /// <summary>Depois dessa etapa, estaciona a execução até o horário e então roda a etapa seguinte.</summary>
     public (string AfterStep, TimeSpan Delay)? WaitAfter { get; set; }
 
     public NextAction Resolve(ExtendFile.Noctua.Domain.Modules.Automation.Documents.AutomationDocument definition,
-        ExtendFile.Noctua.Domain.Modules.Execution.Aggregates.Run run)
+        ExtendFile.Noctua.Domain.Modules.Execution.Aggregates.Run run, NextStepContext context)
     {
-        var next = _linear.Resolve(definition, run);
+        var next = _linear.Resolve(definition, run, context);
         if (WaitAfter is { } wait && run.LastStepRun?.StepKey == wait.AfterStep && next.Kind == NextActionKind.RunStep)
             return NextAction.Wait(next.StepKey!, run.LastStepRun.FinishedAtUtc!.Value + wait.Delay);
 

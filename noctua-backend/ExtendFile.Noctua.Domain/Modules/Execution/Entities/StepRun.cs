@@ -14,6 +14,9 @@ public class StepRun
     public string StepKey { get; private set; } = string.Empty;
     public int? ItemIndex { get; private set; }
     public int Attempt { get; private set; }
+
+    /// <summary>Quantas vezes a etapa já foi refeita por rejeição quando esta passagem começou (RN-S24); a contagem de tentativas recomeça a cada refação.</summary>
+    public int Revision { get; private set; }
     public StepRunState State { get; private set; }
     public DateTime StartedAtUtc { get; private set; }
     public DateTime? FinishedAtUtc { get; private set; }
@@ -23,8 +26,9 @@ public class StepRun
 
     private StepRun() { }
 
-    internal StepRun(Guid stepId, string stepKey, int? itemIndex, int attempt, DateTime startedAtUtc)
+    internal StepRun(Guid stepId, string stepKey, int? itemIndex, int attempt, DateTime startedAtUtc, int revision = 0)
     {
+        Revision = revision;
         Id = Guid.NewGuid();
         StepId = stepId;
         StepKey = stepKey;
@@ -41,6 +45,7 @@ public class StepRun
         StepKey = source.StepKey,
         ItemIndex = source.ItemIndex,
         Attempt = source.Attempt,
+        Revision = source.Revision,
         State = StepRunState.Reused,
         StartedAtUtc = nowUtc,
         FinishedAtUtc = nowUtc,

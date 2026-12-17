@@ -9,5 +9,7 @@ public enum ConditionOperator
     GreaterThanOrEqual = 4,
     LessThan = 5,
     LessThanOrEqual = 6,
-    Contains = 7
+    Contains = 7,
+    IsEmpty = 8,
+    IsNotEmpty = 9
 }

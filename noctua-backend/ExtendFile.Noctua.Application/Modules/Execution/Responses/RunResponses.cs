@@ -30,14 +30,25 @@ public record RunResponse(
     AutomationPriority Priority, IReadOnlyDictionary<string, string> Variables,
     DateTime CreatedAtUtc, DateTime ScheduledAtUtc, DateTime? StartedAtUtc, DateTime? FinishedAtUtc, bool WasDelayed,
     string? Reason, Guid? RerunOfId, string? StartFromStepKey, string? NextStepKey, DateTime? ResumeAtUtc,
-    bool CancellationRequested, IReadOnlyList<string> PartialChanges, bool Unrestricted, IReadOnlyList<StepRunResponse> Steps)
+    bool CancellationRequested, IReadOnlyList<string> PartialChanges, bool Unrestricted, IReadOnlyList<StepRunResponse> Steps,
+    IReadOnlyList<ApprovalResponse> Approvals, IReadOnlyList<ItemRunResponse> Items, IReadOnlyList<OutputVersionResponse> OutputVersions,
+    IReadOnlyList<ConditionEvaluationResponse> Evaluations)
 {
     public static RunResponse From(Run run) => new(
         run.Id, run.AutomationId, run.AutomationName, run.AutomationVersion, run.State, run.Trigger, run.IsTest,
         run.Priority, run.Variables, run.CreatedAtUtc, run.ScheduledAtUtc, run.StartedAtUtc, run.FinishedAtUtc, run.WasDelayed,
         run.Reason, run.RerunOfId, run.StartFromStepKey, run.NextStepKey, run.ResumeAtUtc,
         run.CancellationRequested, run.PartialChanges, run.WasUnrestricted,
-        run.StepRuns.OrderBy(s => s.StartedAtUtc).Select(StepRunResponse.From).ToList());
+        run.StepRuns.OrderBy(s => s.StartedAtUtc).Select(StepRunResponse.From).ToList(),
+        run.Approvals.OrderBy(a => a.RequestedAtUtc).Select(a => new ApprovalResponse(
+            a.Id, a.StepRunId, a.SourceStepKey, a.ItemIndex, a.NextStepKey, a.RequestedAtUtc, a.ExpiresAtUtc, a.WarnedAtUtc,
+            a.DecidedAtUtc, a.Decision, a.Comment)).ToList(),
+        run.ItemRuns.OrderBy(i => i.RepeatStepKey).ThenBy(i => i.Index).Select(i => new ItemRunResponse(
+            i.RepeatStepKey, i.Index, i.Value, i.State, i.Summary, i.FailureMessage)).ToList(),
+        run.OutputVersions.OrderBy(v => v.StepRunId).ThenBy(v => v.Version).Select(v => new OutputVersionResponse(
+            v.StepRunId, v.Version, v.Output, v.Edited, v.CreatedAtUtc)).ToList(),
+        run.ConditionEvaluations.OrderBy(e => e.EvaluatedAtUtc).ThenBy(e => e.LinkIndex).Select(e => new ConditionEvaluationResponse(
+            e.StepRunId, e.LinkIndex, e.Kind, e.Result, e.Reason)).ToList());
 }
 
 /// <summary>Estado da fila e das execuções, também enviado ao vivo e no status da instância.</summary>
@@ -45,3 +56,14 @@ public record QueueStatusResponse(int Running, int Queued, int Waiting, int MaxC
 
 /// <summary>Uma linha do log da execução (ferramenta usada, texto, bloqueio, consumo...). O payload já vem sem segredos.</summary>
 public record RunLogEntryResponse(DateTime TimestampUtc, Guid StepRunId, int Attempt, string Type, System.Text.Json.JsonElement Payload);
+
+public record ApprovalResponse(
+    Guid Id, Guid StepRunId, string SourceStepKey, int? ItemIndex, string NextStepKey, DateTime RequestedAtUtc, DateTime ExpiresAtUtc,
+    DateTime? WarnedAtUtc, DateTime? DecidedAtUtc, ApprovalDecision Decision, string? Comment);
+
+public record ItemRunResponse(string RepeatStepKey, int Index, string Value, ItemRunState State, string? Summary, string? FailureMessage);
+
+public record OutputVersionResponse(Guid StepRunId, int Version, StepOutput Output, bool Edited, DateTime CreatedAtUtc);
+
+public record ConditionEvaluationResponse(
+    Guid StepRunId, int LinkIndex, ExtendFile.Noctua.Domain.Modules.Automation.Enums.ConditionKind Kind, bool Result, string? Reason);

@@ -15,6 +15,9 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Ignore(x => x.DomainEvents);
         builder.Ignore(x => x.IsFinal);
         builder.Ignore(x => x.LastStepRun);
+        builder.Ignore(x => x.PendingApproval);
+        builder.Ignore(x => x.CurrentItem);
+        builder.Ignore(x => x.WasUnrestricted);
 
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.AutomationId).IsRequired();
@@ -41,6 +44,8 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.CancellationReason);
         builder.Property(x => x.PartialChanges).IsRequired().HasJsonConversion();
         builder.Property(x => x.HadOptionalFailure).IsRequired();
+        builder.Property(x => x.ActiveRepeatStepKey).HasMaxLength(100);
+        builder.Property(x => x.NextItemIndex);
 
         // Excluir a automação sem manter o histórico leva as execuções junto.
         builder.HasOne<AutomationAggregate>().WithMany().HasForeignKey(x => x.AutomationId).OnDelete(DeleteBehavior.Cascade);
@@ -59,6 +64,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             step.Property(s => s.StepKey).IsRequired().HasMaxLength(100);
             step.Property(s => s.ItemIndex);
             step.Property(s => s.Attempt).IsRequired();
+            step.Property(s => s.Revision).IsRequired();
             step.Property(s => s.State).IsRequired().HasConversion<string>().HasMaxLength(20);
             step.Property(s => s.StartedAtUtc).IsRequired();
             step.Property(s => s.FinishedAtUtc);
@@ -66,6 +72,69 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             step.Property(s => s.Failure).HasJsonConversion();
             step.Property(s => s.Details).HasJsonConversion();
             step.HasIndex("RunId", nameof(ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun.StepKey));
+        });
+
+        builder.OwnsMany(x => x.Approvals, approval =>
+        {
+            approval.ToTable("Approvals");
+            approval.WithOwner().HasForeignKey("RunId");
+            approval.HasKey(a => a.Id);
+            approval.Ignore(a => a.IsPending);
+            approval.Property(a => a.Id).ValueGeneratedNever();
+            approval.Property(a => a.StepRunId).IsRequired();
+            approval.Property(a => a.SourceStepKey).IsRequired().HasMaxLength(100);
+            approval.Property(a => a.ItemIndex);
+            approval.Property(a => a.NextStepKey).IsRequired().HasMaxLength(100);
+            approval.Property(a => a.RequestedAtUtc).IsRequired();
+            approval.Property(a => a.ExpiresAtUtc).IsRequired();
+            approval.Property(a => a.WarnedAtUtc);
+            approval.Property(a => a.DecidedAtUtc);
+            approval.Property(a => a.Decision).IsRequired().HasConversion<string>().HasMaxLength(20);
+            approval.Property(a => a.Comment);
+            approval.Property(a => a.RedoConsumed).IsRequired();
+            approval.HasIndex(a => new { a.Decision, a.ExpiresAtUtc });
+        });
+
+        builder.OwnsMany(x => x.ItemRuns, item =>
+        {
+            item.ToTable("ItemRuns");
+            item.WithOwner().HasForeignKey("RunId");
+            item.HasKey(i => i.Id);
+            item.Property(i => i.Id).ValueGeneratedNever();
+            item.Property(i => i.RepeatStepKey).IsRequired().HasMaxLength(100);
+            item.Property(i => i.Index).IsRequired();
+            item.Property(i => i.Value).IsRequired();
+            item.Property(i => i.State).IsRequired().HasConversion<string>().HasMaxLength(20);
+            item.Property(i => i.Summary);
+            item.Property(i => i.FieldsJson);
+            item.Property(i => i.FailureMessage);
+        });
+
+        builder.OwnsMany(x => x.OutputVersions, version =>
+        {
+            version.ToTable("StepOutputVersions");
+            version.WithOwner().HasForeignKey("RunId");
+            version.HasKey(v => v.Id);
+            version.Property(v => v.Id).ValueGeneratedNever();
+            version.Property(v => v.StepRunId).IsRequired();
+            version.Property(v => v.Version).IsRequired();
+            version.Property(v => v.Output).IsRequired().HasJsonConversion();
+            version.Property(v => v.Edited).IsRequired();
+            version.Property(v => v.CreatedAtUtc).IsRequired();
+        });
+
+        builder.OwnsMany(x => x.ConditionEvaluations, evaluation =>
+        {
+            evaluation.ToTable("ConditionEvaluations");
+            evaluation.WithOwner().HasForeignKey("RunId");
+            evaluation.HasKey(e => e.Id);
+            evaluation.Property(e => e.Id).ValueGeneratedNever();
+            evaluation.Property(e => e.StepRunId).IsRequired();
+            evaluation.Property(e => e.LinkIndex).IsRequired();
+            evaluation.Property(e => e.Kind).IsRequired().HasConversion<string>().HasMaxLength(20);
+            evaluation.Property(e => e.Result).IsRequired();
+            evaluation.Property(e => e.Reason);
+            evaluation.Property(e => e.EvaluatedAtUtc).IsRequired();
         });
     }
 }

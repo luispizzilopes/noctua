@@ -173,6 +173,7 @@ public partial class Automation
             if (!ancestors[step.Id].Contains(source.Id))
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} referencia o resultado de \"{source.Name}\", que não vem antes dela no fluxo."));
             else if (reference.Field.Length > 0 && !Defaults.StandardReturnFields.Contains(reference.Field)
+                                                && !(reference.Field == "itens" && source.Repeat is not null)   // lista de resultados de um bloco de repetição (RN-S19)
                                                 && source.ReturnFields.All(f => f.Name != reference.Field))
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} referencia o campo \"{reference.Field}\", que a etapa \"{source.Name}\" não define."));
         }

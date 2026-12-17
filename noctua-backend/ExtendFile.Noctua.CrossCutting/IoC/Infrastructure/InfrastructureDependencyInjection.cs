@@ -65,7 +65,7 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<IRunQueue, ChannelRunQueue>();
         services.AddSingleton<IWorkspaceLock, InMemoryWorkspaceLock>();
         services.AddSingleton<IRunCancellationRegistry, RunCancellationRegistry>();
-        services.AddSingleton<INextStepResolver, LinearNextStepResolver>();
+        services.AddSingleton<INextStepResolver, NextStepResolver>();
         services.AddSingleton<IRunScratch, RunScratch>();
         services.AddSingleton<IRunLogStore, FileRunLogStore>();
     }

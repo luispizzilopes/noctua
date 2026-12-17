@@ -37,10 +37,16 @@ public sealed class RenderInstructionStep : IStepPipelineStep
         if (files.IsError)
             return StepFailures.Configuration(context, files.FirstError.Description);
 
-        context.Instruction = ContextAttachment.Append(rendered.Value, files.Value);
+        context.Instruction = ContextAttachment.Append(rendered.Value + RedoSection(request.Redo), files.Value);
         context.Log.Add("instruction", new { text = context.Instruction, contextFiles = files.Value.Select(f => f.Name) });
         return null;
     }
+
+    /// <summary>Refação (RN-S24): a saída que o revisor recusou e o comentário dele, para a nova passagem corrigir.</summary>
+    private static string RedoSection(RedoContext? redo)
+        => redo is null
+            ? string.Empty
+            : $"\n\n# Saída anterior\n{redo.PreviousOutput?.Summary}\n{redo.PreviousOutput?.FieldsJson}\n\n# Comentário do revisor\n{redo.ReviewerComment}\nRefaça a etapa levando o comentário em conta.";
 
     private static ErrorOr.ErrorOr<IReadOnlyList<(string Name, string Content)>> ReadContextFiles(StepExecutionContext context)
     {

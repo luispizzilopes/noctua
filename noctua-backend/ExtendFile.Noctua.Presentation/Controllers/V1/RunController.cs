@@ -1,5 +1,7 @@
 using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.ApproveStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.CancelRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.RejectStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RerunRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunNow;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunTest;
@@ -81,6 +83,26 @@ public class RunController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new CancelRunCommand(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Aprova a execução que aguarda aprovação, opcionalmente corrigindo a saída da etapa anterior (a versão editada vale para as seguintes)</summary>
+    [HttpPost("runs/{id:guid}/approval/approve")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Approve(Guid id, [FromBody] ApproveRequest? request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new ApproveStepCommand(id, request ?? new ApproveRequest()), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Rejeita: <c>End</c> encerra a execução como Rejeitada (motivo opcional); <c>Redo</c> pede para refazer a etapa anterior (comentário obrigatório, com limite de refações por execução)</summary>
+    [HttpPost("runs/{id:guid}/approval/reject")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Reject(Guid id, [FromBody] RejectRequest request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new RejectStepCommand(id, request), cancellationToken)).ToActionResult(this);
 
     /// <summary>Reexecuta uma execução final do início ou, com <c>fromFailedStep</c>, da etapa em que parou, reaproveitando as saídas anteriores</summary>
     [HttpPost("runs/{id:guid}/rerun")]

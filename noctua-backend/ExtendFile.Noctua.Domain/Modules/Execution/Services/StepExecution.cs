@@ -18,7 +18,11 @@ public sealed record StepExecutionRequest(
     IReadOnlyDictionary<string, StepOutput> PreviousOutputs,
     bool IsTest,
     string? Item = null,
-    Guid StepRunId = default);
+    Guid StepRunId = default,
+    RedoContext? Redo = null);
+
+/// <summary>Em refação (RN-S24): a saída que o revisor recusou e o comentário dele, para a nova passagem corrigir.</summary>
+public sealed record RedoContext(StepOutput? PreviousOutput, string ReviewerComment);
 
 public enum StepOutcomeKind
 {

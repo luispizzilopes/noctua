@@ -39,4 +39,16 @@ public static class RunErrors
 
     public static Error StepMissing(string key) => Error.Failure(
         "Run.StepMissing", $"A etapa \"{key}\" não existe na versão da automação usada pela execução.");
+
+    public static readonly Error NotAwaitingApproval = Error.Conflict(
+        "Run.NotAwaitingApproval", "Essa execução não está aguardando aprovação.");
+
+    public static readonly Error RedoCommentRequired = Error.Validation(
+        "comment", "Escreva o que deve mudar: o comentário é obrigatório para pedir que a etapa seja refeita.");
+
+    public static Error RedoLimitReached(int limit) => Error.Conflict(
+        "Run.RedoLimitReached", $"A etapa já foi refeita {limit} vez(es), o limite por execução. Aprove ou encerre a execução.");
+
+    public static readonly Error InvalidEditedOutput = Error.Validation(
+        "editedOutput", "A saída editada deve ter um resumo de até 280 caracteres e os campos em JSON (objeto).");
 }

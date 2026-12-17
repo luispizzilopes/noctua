@@ -248,6 +248,10 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ActiveRepeatStepKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("AutomationId")
                         .HasColumnType("TEXT");
 
@@ -278,6 +282,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsTest")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("NextItemIndex")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NextStepKey")
@@ -1052,6 +1059,181 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.Approval", "Approvals", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Comment")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("DecidedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Decision")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime>("ExpiresAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int?>("ItemIndex")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("NextStepKey")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("RedoConsumed")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<DateTime>("RequestedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("SourceStepKey")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("StepRunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("WarnedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.HasIndex("Decision", "ExpiresAtUtc");
+
+                            b1.ToTable("Approvals", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.ConditionEvaluation", "ConditionEvaluations", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime>("EvaluatedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("LinkIndex")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Reason")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("Result")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("StepRunId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.ToTable("ConditionEvaluations", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.ItemRun", "ItemRuns", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("FailureMessage")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("FieldsJson")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Index")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("RepeatStepKey")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("State")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Summary")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.ToTable("ItemRuns", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepOutputVersion", "OutputVersions", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime>("CreatedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("Edited")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Output")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("StepRunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Version")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.ToTable("StepOutputVersions", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun", "StepRuns", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -1074,6 +1256,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
 
                             b1.Property<string>("Output")
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("Revision")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<Guid>("RunId")
                                 .HasColumnType("TEXT");
@@ -1103,6 +1288,14 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("RunId");
                         });
+
+                    b.Navigation("Approvals");
+
+                    b.Navigation("ConditionEvaluations");
+
+                    b.Navigation("ItemRuns");
+
+                    b.Navigation("OutputVersions");
 
                     b.Navigation("StepRuns");
                 });

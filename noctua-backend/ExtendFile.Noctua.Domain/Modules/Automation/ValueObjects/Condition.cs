@@ -42,7 +42,8 @@ public sealed record Condition(
                     errors.Add(AutomationErrors.Invalid(path, "Informe o campo do retorno usado na condição."));
                 if (Operator is not { } op || !Enum.IsDefined(op))
                     errors.Add(AutomationErrors.Invalid(path, "Informe o operador da condição."));
-                if (string.IsNullOrWhiteSpace(Value) || Value.Length > Defaults.ConditionValueMaxLength)
+                if (Operator is not (ConditionOperator.IsEmpty or ConditionOperator.IsNotEmpty)
+                    && (string.IsNullOrWhiteSpace(Value) || Value.Length > Defaults.ConditionValueMaxLength))
                     errors.Add(AutomationErrors.Invalid(path, $"Informe o valor da condição (até {Defaults.ConditionValueMaxLength} caracteres)."));
                 break;
 

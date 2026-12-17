@@ -8,7 +8,11 @@ public class BackgroundJobsSettings
     public bool RunWorkerEnabled { get; set; } = true;
     public bool SchedulerEnabled { get; set; } = true;
     public bool RecoveryEnabled { get; set; } = true;
+    public bool ApprovalExpirationEnabled { get; set; } = true;
 
     /// <summary>Intervalo do <see cref="Execution.SchedulerJob"/> (RN-G01: a cada 30 s).</summary>
     public int SchedulerIntervalSeconds { get; set; } = 30;
+
+    /// <summary>Intervalo do <see cref="Execution.ApprovalExpirationJob"/> (RN-S09: a cada 1 min).</summary>
+    public int ApprovalExpirationIntervalSeconds { get; set; } = 60;
 }

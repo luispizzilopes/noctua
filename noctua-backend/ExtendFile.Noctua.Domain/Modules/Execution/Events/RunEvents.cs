@@ -28,3 +28,11 @@ public record ModelSwitched(Guid RunId, Guid AutomationId, string StepKey, strin
 
 /// <summary>O Claude Code informou limite de uso; a fila toda pausa até <paramref name="ReleaseAtUtc"/> (RN-L04).</summary>
 public record UsageLimitReached(Guid RunId, Guid AutomationId, DateTime? ReleaseAtUtc) : IDomainEvent;
+
+/// <summary>A execução parou esperando aprovação (RN-S08); gera a tarefa e a notificação de aprovação pendente.</summary>
+public record ApprovalRequested(Guid RunId, Guid AutomationId, string StepKey, string NextStepKey, DateTime ExpiresAtUtc) : IDomainEvent;
+
+/// <summary>Falta até 1 h para a aprovação expirar (RN-S09); emitido uma única vez por aprovação.</summary>
+public record ApprovalExpiringSoon(Guid RunId, Guid AutomationId, DateTime ExpiresAtUtc) : IDomainEvent;
+
+public record ApprovalResolved(Guid RunId, Guid AutomationId, ApprovalDecision Decision) : IDomainEvent;

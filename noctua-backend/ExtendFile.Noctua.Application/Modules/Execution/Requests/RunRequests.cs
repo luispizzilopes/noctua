@@ -5,3 +5,22 @@ public record RunAutomationRequest(Dictionary<string, string>? Variables = null)
 
 /// <param name="FromFailedStep">Verdadeiro: recomeça da etapa em que parou, reaproveitando as saídas anteriores.</param>
 public record RerunRequest(bool FromFailedStep = false);
+
+/// <param name="Summary">Resumo da saída editada (até 280 caracteres).</param>
+/// <param name="Fields">Campos da saída editada (objeto JSON). Ausente: mantém os campos originais.</param>
+public record EditedOutputRequest(string Summary, System.Text.Json.JsonElement? Fields = null);
+
+/// <param name="EditedOutput">Saída da etapa anterior corrigida pelo usuário; vira a versão válida para as etapas seguintes (RN-S08).</param>
+public record ApproveRequest(EditedOutputRequest? EditedOutput = null);
+
+public enum RejectMode
+{
+    /// <summary>Termina a execução como Rejeitada (RN-S23).</summary>
+    End = 1,
+
+    /// <summary>Pede para a etapa anterior ser refeita, com um comentário obrigatório (RN-S24).</summary>
+    Redo = 2
+}
+
+/// <param name="Comment">Motivo (opcional ao encerrar); o que mudar (obrigatório ao pedir para refazer).</param>
+public record RejectRequest(RejectMode Mode, string? Comment = null);

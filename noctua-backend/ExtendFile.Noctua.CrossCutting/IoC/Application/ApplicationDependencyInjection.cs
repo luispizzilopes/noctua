@@ -1,6 +1,8 @@
 using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
+using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
+using ExtendFile.Noctua.Domain.Modules.Execution.Services.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Pipeline.Steps;
 using ExtendFile.Noctua.Application.Modules.Execution.Services;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
@@ -38,6 +40,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<AutomationContextFactory>();
         services.AddScoped<RunDefinitionLoader>();
         services.AddStepExecutionPipeline();
+        services.AddConditionEvaluation();
         services.AddScoped<RunAdmissionService>();
         services.AddScoped<RunCancellationService>();
         services.AddScoped<QueueStatusProvider>();
@@ -57,5 +60,13 @@ public static class ApplicationDependencyInjection
         services.AddScoped<IStepPipelineStep, ValidateOutputStep>();
         services.AddScoped<IStepPipelineStep, CollectArtifactsStep>();
         services.AddScoped<IStepExecutor, StepExecutionPipeline>();
+    }
+
+    private static void AddConditionEvaluation(this IServiceCollection services)
+    {
+        services.AddScoped<IConditionEvaluator, StatusConditionEvaluator>();
+        services.AddScoped<IConditionEvaluator, FieldConditionEvaluator>();
+        services.AddScoped<IConditionEvaluator, NaturalLanguageConditionEvaluator>();
+        services.AddScoped<ConditionEvaluationService>();
     }
 }

@@ -41,6 +41,9 @@ public sealed class RunEngineKit : IDisposable
         public ScriptedClaudeRunner? Runner { get; init; }
 
         public bool GhFails { get; init; }
+
+        /// <summary>Mantém o executor de etapas falso (as etapas não chamam o Claude), mas com o CLI falso e o <c>gh</c> falso disponíveis.</summary>
+        public bool FakeExecutor { get; init; }
     }
 
     private readonly PipelineOptions? _pipeline;
@@ -82,12 +85,13 @@ public sealed class RunEngineKit : IDisposable
 
         services.RemoveAll<IClock>();
         services.AddSingleton<IClock>(Clock);
-        if (_pipeline is null)
+        if (_pipeline is null || _pipeline.FakeExecutor)
         {
             services.RemoveAll<IStepExecutor>();
             services.AddSingleton<IStepExecutor>(Executor);
         }
-        else
+
+        if (_pipeline is not null)
         {
             if (_pipeline.Runner is { } runner)
             {

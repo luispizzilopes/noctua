@@ -37,7 +37,7 @@ public sealed class StepExecutionPipeline : IStepExecutor
     public async Task<StepOutcome> ExecuteAsync(StepExecutionRequest request, CancellationToken cancellationToken)
     {
         var masker = await _maskers.CreateAsync(CancellationToken.None);
-        var zone = await ZoneOfAsync(request);
+        var zone = RunTimeZone.Of(request.Definition, await _timeZones.GetAsync());
 
         await using var log = new RunLogSession(
             request.RunId, request.StepRunId, request.Attempt, masker, _logStore, _realtime, _clock);
@@ -96,24 +96,5 @@ public sealed class StepExecutionPipeline : IStepExecutor
         var output = new StepOutput(result.Summary, fields.ToJsonString());
         var details = context.BuildDetails();
         return result.NothingFound ? StepOutcome.NothingFound(output, details) : StepOutcome.Succeeded(output, details);
-    }
-
-    /// <summary>O fuso do primeiro gatilho que define um; sem ele, o da instância (RN-G01).</summary>
-    private async Task<TimeZoneInfo> ZoneOfAsync(StepExecutionRequest request)
-    {
-        var id = request.Definition.Triggers?.Select(t => t.TimeZoneId).FirstOrDefault(z => !string.IsNullOrWhiteSpace(z));
-        if (id is not null)
-        {
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(id);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-            {
-                // Cai para o fuso da instância.
-            }
-        }
-
-        return await _timeZones.GetAsync();
     }
 }

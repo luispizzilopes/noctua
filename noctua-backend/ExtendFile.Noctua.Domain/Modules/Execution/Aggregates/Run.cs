@@ -20,6 +20,10 @@ public class Run : AggregateRoot<Guid>
     public static readonly TimeSpan DelayTolerance = TimeSpan.FromMinutes(1);
 
     private readonly List<StepRun> _stepRuns = [];
+    private readonly List<Approval> _approvals = [];
+    private readonly List<ItemRun> _itemRuns = [];
+    private readonly List<StepOutputVersion> _outputVersions = [];
+    private readonly List<ConditionEvaluation> _evaluations = [];
 
     public Guid AutomationId { get; private set; }
     public string AutomationName { get; private set; } = string.Empty;
@@ -56,7 +60,18 @@ public class Run : AggregateRoot<Guid>
     public IReadOnlyList<string> PartialChanges { get; private set; } = [];
     public bool HadOptionalFailure { get; private set; }
 
+    /// <summary>Em repetição por item: a etapa que abre o bloco em andamento e o item atual (RN-S17).</summary>
+    public string? ActiveRepeatStepKey { get; private set; }
+    public int? NextItemIndex { get; private set; }
+
     public IReadOnlyList<StepRun> StepRuns => _stepRuns;
+    public IReadOnlyList<Approval> Approvals => _approvals;
+    public IReadOnlyList<ItemRun> ItemRuns => _itemRuns;
+    public IReadOnlyList<StepOutputVersion> OutputVersions => _outputVersions;
+    public IReadOnlyList<ConditionEvaluation> ConditionEvaluations => _evaluations;
+
+    public Approval? PendingApproval => _approvals.FirstOrDefault(a => a.IsPending);
+    public ItemRun? CurrentItem => ActiveRepeatStepKey is null ? null : _itemRuns.FirstOrDefault(i => i.RepeatStepKey == ActiveRepeatStepKey && i.Index == NextItemIndex);
 
     public bool IsFinal => State.IsFinal();
 
@@ -131,7 +146,7 @@ public class Run : AggregateRoot<Guid>
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "iniciar uma etapa de");
 
-        var stepRun = new StepRun(stepId, stepKey, itemIndex, AttemptsFor(stepKey, itemIndex) + 1, nowUtc);
+        var stepRun = new StepRun(stepId, stepKey, itemIndex, AttemptsFor(stepKey, itemIndex) + 1, nowUtc, CurrentRevision(stepKey, itemIndex));
         _stepRuns.Add(stepRun);
         return stepRun;
     }
@@ -170,13 +185,178 @@ public class Run : AggregateRoot<Guid>
         return Result.Success;
     }
 
-    public ErrorOr<Success> RequestApproval(DateTime nowUtc)
+    /// <summary>
+    /// Para a execução esperando o usuário aprovar a saída de <paramref name="sourceStepRunId"/> antes de rodar
+    /// <paramref name="nextStepKey"/> (RN-S08). Expira em <paramref name="expiresAtUtc"/> (RN-S09).
+    /// </summary>
+    public ErrorOr<Success> RequestApproval(Guid sourceStepRunId, string nextStepKey, DateTime expiresAtUtc, DateTime nowUtc)
     {
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "pedir aprovação de");
 
+        var source = _stepRuns.FirstOrDefault(s => s.Id == sourceStepRunId);
+        if (source is null)
+            return RunErrors.InvalidTransition(State, "pedir aprovação sem uma etapa de origem em");
+
+        _approvals.Add(new Approval(source.Id, source.StepKey, source.ItemIndex, nextStepKey, nowUtc, expiresAtUtc));
         ChangeState(RunState.AwaitingApproval);
+        AddEvent(new ApprovalRequested(Id, AutomationId, source.StepKey, nextStepKey, expiresAtUtc));
         return Result.Success;
+    }
+
+    /// <summary>
+    /// Aprova e volta à fila. Com <paramref name="editedOutput"/>, a saída da etapa anterior ganha uma nova versão que passa a
+    /// valer para as etapas seguintes; a original continua no histórico (RN-S08).
+    /// </summary>
+    public ErrorOr<Success> Approve(StepOutput? editedOutput, DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null)
+            return RunErrors.NotAwaitingApproval;
+
+        if (editedOutput is not null)
+        {
+            var source = _stepRuns.First(s => s.Id == approval.StepRunId);
+            var versions = _outputVersions.Where(v => v.StepRunId == source.Id).ToList();
+            if (versions.Count == 0 && source.Output is not null)
+                _outputVersions.Add(new StepOutputVersion(source.Id, 1, source.Output, false, source.FinishedAtUtc ?? nowUtc));
+
+            _outputVersions.Add(new StepOutputVersion(source.Id, _outputVersions.Count(v => v.StepRunId == source.Id) + 1, editedOutput, true, nowUtc));
+        }
+
+        approval.Decide(ApprovalDecision.Approved, null, nowUtc);
+        AddEvent(new ApprovalResolved(Id, AutomationId, ApprovalDecision.Approved));
+        return Queue(nowUtc);
+    }
+
+    /// <summary>Rejeita encerrando: a execução termina Rejeitada, com motivo opcional, e não conta como falha (RN-S22, RN-S23).</summary>
+    public ErrorOr<Success> RejectAndEnd(string? reason, DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null)
+            return RunErrors.NotAwaitingApproval;
+
+        var clean = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        approval.Decide(ApprovalDecision.RejectedEnd, clean, nowUtc);
+        AddEvent(new ApprovalResolved(Id, AutomationId, ApprovalDecision.RejectedEnd));
+        return Finish(RunState.Rejected, clean ?? "rejeitada pelo usuário", nowUtc);
+    }
+
+    /// <summary>
+    /// Rejeita pedindo para refazer a etapa anterior: o comentário é obrigatório e as refações têm limite por etapa
+    /// (RN-S24, RN-S25). A etapa volta à fila e, ao terminar, a aprovação é pedida outra vez.
+    /// </summary>
+    public ErrorOr<Success> RejectAndRedo(string? comment, int maxRedo, Guid? workspaceId, DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null)
+            return RunErrors.NotAwaitingApproval;
+        if (string.IsNullOrWhiteSpace(comment))
+            return RunErrors.RedoCommentRequired;
+        if (CurrentRevision(approval.SourceStepKey, approval.ItemIndex) >= maxRedo)
+            return RunErrors.RedoLimitReached(maxRedo);
+
+        approval.Decide(ApprovalDecision.RejectedRedo, comment.Trim(), nowUtc);
+        AddEvent(new ApprovalResolved(Id, AutomationId, ApprovalDecision.RejectedRedo));
+        SetNextStep(approval.SourceStepKey, workspaceId);
+        return Queue(nowUtc);
+    }
+
+    /// <summary>O prazo da aprovação passou: a execução termina Expirada (RN-S09).</summary>
+    public ErrorOr<Success> ExpireApproval(DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null)
+            return RunErrors.NotAwaitingApproval;
+
+        approval.Decide(ApprovalDecision.Expired, null, nowUtc);
+        AddEvent(new ApprovalResolved(Id, AutomationId, ApprovalDecision.Expired));
+        return Finish(RunState.Expired, "aprovação não respondida no prazo", nowUtc);
+    }
+
+    /// <summary>Avisa uma única vez que a aprovação está para expirar.</summary>
+    public bool WarnApprovalExpiring(DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null || approval.WarnedAtUtc is not null)
+            return false;
+
+        approval.MarkWarned(nowUtc);
+        AddEvent(new ApprovalExpiringSoon(Id, AutomationId, approval.ExpiresAtUtc));
+        return true;
+    }
+
+    /// <summary>
+    /// A refação pendente da etapa, se houver: devolve o pedido (saída recusada e comentário) uma única vez, para a nova
+    /// passagem recebê-los na instrução.
+    /// </summary>
+    public (StepOutput? Previous, string Comment)? TakePendingRedo(string stepKey, int? itemIndex)
+    {
+        var approval = _approvals.LastOrDefault(a =>
+            a.Decision == ApprovalDecision.RejectedRedo && !a.RedoConsumed && a.SourceStepKey == stepKey && a.ItemIndex == itemIndex);
+        if (approval is null)
+            return null;
+
+        approval.ConsumeRedo();
+        return (_stepRuns.FirstOrDefault(s => s.Id == approval.StepRunId)?.Output, approval.Comment ?? string.Empty);
+    }
+
+    /// <summary>Quantas vezes a etapa (e o item) já foi refeita por rejeição.</summary>
+    public int CurrentRevision(string stepKey, int? itemIndex)
+        => _approvals.Count(a => a.Decision == ApprovalDecision.RejectedRedo && a.SourceStepKey == stepKey && a.ItemIndex == itemIndex);
+
+    /// <summary>Guarda as avaliações das condições da passagem, antes de decidir o próximo passo (RN-S05).</summary>
+    public void RecordEvaluations(Guid stepRunId, IEnumerable<EvaluationRecord> records, DateTime nowUtc)
+    {
+        foreach (var record in records)
+            _evaluations.Add(new ConditionEvaluation(stepRunId, record.LinkIndex, record.Kind, record.Result, record.Reason, nowUtc));
+    }
+
+    public IReadOnlyList<ConditionEvaluation> EvaluationsFor(Guid stepRunId) => _evaluations.Where(e => e.StepRunId == stepRunId).ToList();
+
+    // ---------- repetição por item (RN-S17 a RN-S21)
+
+    /// <summary>
+    /// Abre o bloco de repetição da etapa: um item por valor, os primeiros <paramref name="maxItems"/> a processar e os demais
+    /// como "não processados". O primeiro item começa já.
+    /// </summary>
+    public void BeginRepeat(string repeatStepKey, IReadOnlyList<string> values, int maxItems)
+    {
+        _itemRuns.RemoveAll(i => i.RepeatStepKey == repeatStepKey);
+        for (var index = 0; index < values.Count; index++)
+            _itemRuns.Add(new ItemRun(repeatStepKey, index, values[index], index < maxItems ? ItemRunState.Pending : ItemRunState.NotProcessed));
+
+        var first = _itemRuns.FirstOrDefault(i => i.RepeatStepKey == repeatStepKey && i.State == ItemRunState.Pending);
+        if (first is null)
+        {
+            ActiveRepeatStepKey = null;
+            NextItemIndex = null;
+            return;
+        }
+
+        first.Start();
+        ActiveRepeatStepKey = repeatStepKey;
+        NextItemIndex = first.Index;
+    }
+
+    public void CompleteCurrentItem(string? summary, string? fieldsJson) => CurrentItem?.Succeed(summary, fieldsJson);
+
+    public void FailCurrentItem(string message) => CurrentItem?.Fail(message);
+
+    /// <summary>Passa ao próximo item a processar; sem mais itens, fecha o bloco. Devolve se há próximo item.</summary>
+    public bool AdvanceItem()
+    {
+        var next = _itemRuns.Where(i => i.RepeatStepKey == ActiveRepeatStepKey && i.State == ItemRunState.Pending).OrderBy(i => i.Index).FirstOrDefault();
+        if (next is null)
+        {
+            ActiveRepeatStepKey = null;
+            NextItemIndex = null;
+            return false;
+        }
+
+        next.Start();
+        NextItemIndex = next.Index;
+        return true;
     }
 
     /// <summary>
@@ -265,9 +445,13 @@ public class Run : AggregateRoot<Guid>
 
     public void RecordOptionalFailure() => HadOptionalFailure = true;
 
+    /// <summary>Tentativas da etapa (e do item) desde a última refação: a rejeição com "refazer" recomeça a contagem.</summary>
     public int AttemptsFor(string stepKey, int? itemIndex)
-        => _stepRuns.Where(s => s.StepKey == stepKey && s.ItemIndex == itemIndex && s.State != StepRunState.Reused)
+    {
+        var revision = CurrentRevision(stepKey, itemIndex);
+        return _stepRuns.Where(s => s.StepKey == stepKey && s.ItemIndex == itemIndex && s.State != StepRunState.Reused && s.Revision == revision)
             .Select(s => s.Attempt).DefaultIfEmpty(0).Max();
+    }
 
     public StepRun? LastStepRun => _stepRuns.OrderBy(s => s.StartedAtUtc).LastOrDefault(s => s.State != StepRunState.Reused);
 

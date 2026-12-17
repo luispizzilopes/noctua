@@ -35,6 +35,28 @@ public class StartupTests
     }
 
     [Fact]
+    public async Task Cascade_tables_come_from_the_migrations()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        _ = factory.CreateClient();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var objects = await context.Database
+            .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'table'")
+            .ToListAsync();
+
+        foreach (var table in new[] { "Approvals", "ItemRuns", "StepOutputVersions", "ConditionEvaluations" })
+            Assert.Contains(table, objects);
+
+        var columns = await context.Database
+            .SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info('Runs')")
+            .ToListAsync();
+        Assert.Contains("ActiveRepeatStepKey", columns);
+        Assert.Contains("NextItemIndex", columns);
+    }
+
+    [Fact]
     public async Task Workspace_and_secret_tables_come_from_the_migrations_with_unique_case_insensitive_names()
     {
         using var factory = new NoctuaWebApplicationFactory();

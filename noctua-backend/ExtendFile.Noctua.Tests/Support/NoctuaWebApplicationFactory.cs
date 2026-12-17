@@ -32,6 +32,7 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
     public bool EnableRunWorker { get; init; }
     public bool EnableScheduler { get; init; }
     public bool EnableRecovery { get; init; }
+    public bool EnableApprovalExpiration { get; init; }
 
     public NoctuaWebApplicationFactory() : this(new TempDirectory()) { }
 
@@ -76,6 +77,7 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jobs:RunWorkerEnabled", EnableRunWorker.ToString());
         builder.UseSetting("Jobs:SchedulerEnabled", EnableScheduler.ToString());
         builder.UseSetting("Jobs:RecoveryEnabled", EnableRecovery.ToString());
+        builder.UseSetting("Jobs:ApprovalExpirationEnabled", EnableApprovalExpiration.ToString());
 
         builder.ConfigureTestServices(services =>
         {

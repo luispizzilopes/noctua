@@ -27,18 +27,28 @@ public static class RunTestData
             case RunState.Queued: Ok(run.Queue(Now)); break;
             case RunState.Running: ToRunning(run); break;
             case RunState.Waiting: ToRunning(run); Ok(run.WaitUntil(Now.AddHours(1), Now)); break;
-            case RunState.AwaitingApproval: ToRunning(run); Ok(run.RequestApproval(Now)); break;
+            case RunState.AwaitingApproval: ToAwaiting(run); break;
             case RunState.Completed or RunState.CompletedWithoutAction or RunState.CompletedWithFailures:
                 ToRunning(run); Ok(run.Finish(state, null, Now)); break;
             case RunState.Failed: ToRunning(run); Ok(run.Finish(RunState.Failed, "erro", Now)); break;
             case RunState.Rejected or RunState.Expired:
-                ToRunning(run); Ok(run.RequestApproval(Now)); Ok(run.Finish(state, null, Now)); break;
+                ToAwaiting(run); Ok(run.Finish(state, null, Now)); break;
             case RunState.Cancelled: Ok(run.Cancel("teste", Now)); break;
             case RunState.Skipped: Ok(run.Skip("teste", Now)); break;
         }
 
         run.ClearDomainEvents();
         return run;
+    }
+
+    /// <summary>Em andamento, com a etapa "pesquisa" concluída e a aprovação do "plano" pendente (prazo de 24 h).</summary>
+    public static void ToAwaiting(Run run)
+    {
+        ToRunning(run);
+        var step = run.BeginStep(Guid.NewGuid(), "pesquisa", null, Now).Value;
+        Ok(run.CompleteStep(step.Id, StepRunState.Succeeded, new ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects.StepOutput("pesquisado"), null, Now));
+        run.SetNextStep("plano", null);
+        Ok(run.RequestApproval(step.Id, "plano", Now.AddHours(24), Now));
     }
 
     private static void ToRunning(Run run)

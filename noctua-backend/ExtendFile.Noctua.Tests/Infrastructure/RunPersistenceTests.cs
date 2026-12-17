@@ -2,6 +2,7 @@ using ExtendFile.Noctua.BuildingBlocks.Pagination;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Execution.Entities;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 using ExtendFile.Noctua.Tests.Support;
@@ -168,6 +169,63 @@ public class RunPersistenceTests : IDisposable
             var recent = await unitOfWork.RunRepository.GetRecentOutcomesAsync(automationId, 5);
 
             Assert.Equal([RunState.Completed, RunState.Failed], recent);
+        }
+    }
+
+    [Fact]
+    public async Task Cascade_data_round_trips_approvals_items_versions_evaluations_and_the_item_cursor()
+    {
+        var automationId = await SaveAutomationAsync();
+        Guid runId;
+        Guid sourceId;
+
+        var (context, unitOfWork, _) = TestFactories.UnitOfWork(DatabasePath);
+        using (context)
+        {
+            var run = Run.Create(automationId, "Novas features", 1, null, TriggerKind.Manual, false, AutomationPriority.Normal, Now, null, "pesquisa", null, Now);
+            run.Queue(Now);
+            run.Start(Now);
+            var source = run.BeginStep(Guid.NewGuid(), "pesquisa", null, Now).Value;
+            sourceId = source.Id;
+            run.CompleteStep(source.Id, StepRunState.Succeeded, new StepOutput("plano", "{\"plano\":\"a\"}"), null, Now);
+            run.RecordEvaluations(source.Id, [new EvaluationRecord(0, ConditionKind.NaturalLanguage, true, "o Claude respondeu sim")], Now);
+            run.BeginRepeat("implementar", ["a", "b", "c"], 2);
+            run.CompleteCurrentItem("PR da a", "{\"link_pr\":\"https://x/1\"}");
+            run.AdvanceItem();
+            run.RequestApproval(source.Id, "implementar", Now.AddHours(24), Now);
+            run.WarnApprovalExpiring(Now.AddHours(23));
+            run.RejectAndRedo("faltou orçamento", 3, null, Now);
+            run.Start(Now);
+            var redone = run.BeginStep(Guid.NewGuid(), "pesquisa", null, Now).Value;
+            run.CompleteStep(redone.Id, StepRunState.Succeeded, new StepOutput("plano v2"), null, Now);
+            run.RequestApproval(redone.Id, "implementar", Now.AddHours(24), Now);
+            run.Approve(new StepOutput("plano editado", "{}"), Now);
+            await unitOfWork.RunRepository.AddAsync(run);
+            await unitOfWork.CommitAsync();
+            runId = run.Id;
+        }
+
+        var (context2, unitOfWork2, _) = TestFactories.UnitOfWork(DatabasePath);
+        using (context2)
+        {
+            var loaded = (await unitOfWork2.RunRepository.GetByIdAsync(runId))!;
+
+            Assert.Equal(("implementar", 1), (loaded.ActiveRepeatStepKey, loaded.NextItemIndex));
+            Assert.Equal([ItemRunState.Succeeded, ItemRunState.Running, ItemRunState.NotProcessed], loaded.ItemRuns.OrderBy(i => i.Index).Select(i => i.State));
+            Assert.Equal("PR da a", loaded.ItemRuns.Single(i => i.Index == 0).Summary);
+
+            var rejected = loaded.Approvals.Single(a => a.Decision == ApprovalDecision.RejectedRedo);
+            Assert.Equal(("pesquisa", "faltou orçamento", true), (rejected.SourceStepKey, rejected.Comment, rejected.WarnedAtUtc is not null));
+            Assert.Equal(ApprovalDecision.Approved, loaded.Approvals.Single(a => a.Decision == ApprovalDecision.Approved).Decision);
+
+            var versions = loaded.OutputVersions.OrderBy(v => v.Version).ToList();
+            Assert.Equal([(1, false, "plano v2"), (2, true, "plano editado")], versions.Select(v => (v.Version, v.Edited, v.Output.Summary)));
+
+            var evaluation = Assert.Single(loaded.ConditionEvaluations);
+            Assert.Equal((sourceId, 0, ConditionKind.NaturalLanguage, true, "o Claude respondeu sim"),
+                (evaluation.StepRunId, evaluation.LinkIndex, evaluation.Kind, evaluation.Result, evaluation.Reason));
+
+            Assert.Equal([0, 1], loaded.StepRuns.OrderBy(s => s.StartedAtUtc).ThenBy(s => s.Revision).Select(s => s.Revision));
         }
     }
 }

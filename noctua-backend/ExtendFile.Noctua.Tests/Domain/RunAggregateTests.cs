@@ -216,7 +216,7 @@ public class RunAggregateTests
             Assert.True(run.Queue(Now).IsError, state.ToString());
             Assert.True(run.Start(Now).IsError, state.ToString());
             Assert.True(run.WaitUntil(Now, Now).IsError, state.ToString());
-            Assert.True(run.RequestApproval(Now).IsError, state.ToString());
+            Assert.True(run.RequestApproval(Guid.NewGuid(), "x", Now.AddHours(1), Now).IsError, state.ToString());
             Assert.True(run.Cancel("x", Now).IsError, state.ToString());
             Assert.True(run.Skip("x", Now).IsError, state.ToString());
             Assert.True(run.Finish(RunState.Failed, "x", Now).IsError, state.ToString());
@@ -251,7 +251,7 @@ public class RunAggregateTests
         foreach (var state in All.Where(s => s != RunState.Running))
         {
             Assert.True(InState(state).WaitUntil(Now, Now).IsError, state.ToString());
-            Assert.True(InState(state).RequestApproval(Now).IsError, state.ToString());
+            Assert.True(InState(state).RequestApproval(Guid.NewGuid(), "x", Now.AddHours(1), Now).IsError, state.ToString());
         }
     }
 
