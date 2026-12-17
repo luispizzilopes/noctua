@@ -1,5 +1,9 @@
 import styled from 'styled-components';
 
+// Cabeçalho do app, cabeçalho da automação, abas e barra de ferramentas: o que sobra da tela é do diagrama, para a página
+// não ganhar rolagem própria. Avisos acima (pendências, erros) podem empurrar um pouco; nunca abaixo de MIN.
+const FLOW_HEIGHT = 'max(420px, calc(100vh - 300px))';
+
 export const Layout = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 600px;
@@ -12,7 +16,7 @@ export const Layout = styled.div`
 `;
 
 export const Canvas = styled.div`
-  height: 760px;
+  height: ${FLOW_HEIGHT};
   background: var(--bg2);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -24,11 +28,11 @@ export const Side = styled.div`
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 24px;
-  max-height: 760px;
+  height: ${FLOW_HEIGHT};
   overflow: auto;
 
   @media (max-width: 1280px) {
-    max-height: none;
+    height: auto;
   }
 `;
 

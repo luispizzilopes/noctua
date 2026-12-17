@@ -6,7 +6,6 @@ export const Page = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 840px;
   height: calc(100dvh - 128px);
   min-height: 420px;
 

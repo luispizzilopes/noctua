@@ -28,7 +28,6 @@ export const Content = styled.main`
   padding: 32px;
 
   > * {
-    max-width: 1440px;
     animation: ${enter} var(--enter) var(--ease);
   }
 
@@ -40,6 +39,5 @@ export const Content = styled.main`
 // A largura máxima e a entrada valem para a página inteira como um bloco só. Aplicar isto a cada filho direto
 // também atingia os fundos de modal (position: fixed), que ficavam presos a 1440px e sem a animação própria.
 export const Page = styled.div`
-  max-width: 1440px;
   animation: ${enter} var(--enter) var(--ease);
 `;

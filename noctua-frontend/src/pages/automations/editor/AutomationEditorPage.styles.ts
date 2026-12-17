@@ -22,9 +22,8 @@ export const Actions = styled.div`
   align-items: center;
 `;
 
-export const TabBody = styled.div<{ $full: boolean }>`
+export const TabBody = styled.div`
   margin-top: 16px;
-  max-width: ${({ $full }) => ($full ? 'none' : '1000px')};
 `;
 
 export const ErrorList = styled.ul`

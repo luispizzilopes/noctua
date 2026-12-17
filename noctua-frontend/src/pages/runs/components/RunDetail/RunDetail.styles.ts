@@ -25,7 +25,6 @@ export const Body = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1000px;
 `;
 
 export const Facts = styled.dl`

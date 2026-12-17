@@ -1,7 +1,6 @@
 import styled from 'styled-components';
 
 export const Content = styled.div`
-  max-width: 900px;
   display: flex;
   flex-direction: column;
   gap: 16px;
