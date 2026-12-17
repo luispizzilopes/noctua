@@ -13,6 +13,9 @@ public interface IWorkspaceRepository
 
     Task<bool> ExistsByPathAsync(string canonicalPath, Guid? excludeId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>O espaço de trabalho já cadastrado para o caminho canônico, se houver.</summary>
+    Task<WorkspaceAggregate?> GetByPathAsync(string canonicalPath, CancellationToken cancellationToken = default);
+
     Task AddAsync(WorkspaceAggregate workspace, CancellationToken cancellationToken = default);
 
     void Remove(WorkspaceAggregate workspace);

@@ -8,7 +8,9 @@ export const Track = styled.button<{ $on: boolean }>`
   border-radius: 20px;
   border: 1px solid var(--line);
   background: ${({ $on }) => ($on ? 'var(--accent)' : 'var(--panel2)')};
-  transition: background 0.15s;
+  transition:
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
 
   &:disabled {
     opacity: 0.55;
@@ -23,5 +25,7 @@ export const Knob = styled.span<{ $on: boolean }>`
   height: 14px;
   border-radius: 50%;
   background: ${({ $on }) => ($on ? 'var(--on-accent)' : 'var(--muted)')};
-  transition: left 0.15s;
+  transition:
+    left var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
 `;

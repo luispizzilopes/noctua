@@ -10,6 +10,7 @@ import {
   ListItem,
   Loading,
   Muted,
+  OwlEye,
   PageHeader,
   Row,
   Spacer,
@@ -30,7 +31,17 @@ import {
   formatRelative,
   formatTokens,
 } from '../../utils/formatters';
-import { Grid, Stat, Two } from './DashboardPage.styles';
+import {
+  Block,
+  Fixed,
+  Grow,
+  Now,
+  NowFigure,
+  NowHead,
+  Stat,
+  Top,
+  Two,
+} from './DashboardPage.styles';
 
 const OK: RunState[] = ['Completed', 'CompletedWithoutAction'];
 const BAD: RunState[] = ['Failed', 'CompletedWithFailures', 'Expired', 'Rejected'];
@@ -73,92 +84,104 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Painel" subtitle="Resumo das últimas 24 horas." />
-      <Grid>
-        <Card>
-          <Stat>
-            <strong>{total}</strong>
-            <span>Execuções (24 h)</span>
-          </Stat>
-        </Card>
-        <Card>
-          <Stat>
-            <strong>{count(OK)}</strong>
-            <span>Concluídas</span>
-          </Stat>
-        </Card>
-        <Card>
-          <Stat>
-            <strong>{count(BAD)}</strong>
-            <span>Com falha ou recusadas</span>
-          </Stat>
-        </Card>
-        <Card>
-          <Stat>
-            <strong>{dashboard.pendingApprovals.length}</strong>
-            <span>Aprovações pendentes</span>
-          </Stat>
-        </Card>
-        <Card>
-          <Stat>
-            <strong>{running}</strong>
-            <span>Rodando agora ({dashboard.queue.queued} na fila)</span>
-          </Stat>
-        </Card>
-      </Grid>
+      <PageHeader title="Painel" subtitle="Resumo das últimas 24 horas" />
+      <Top>
+        <Now $live={running > 0}>
+          <NowHead>
+            <OwlEye open={running > 0} size={24} />
+            {running > 0 ? 'Rodando agora' : 'Em vigília'}
+          </NowHead>
+          <NowFigure>
+            {running > 0
+              ? `${running} ${running === 1 ? 'execução' : 'execuções'}`
+              : dashboard.nextRuns[0]
+                ? formatDateTime(dashboard.nextRuns[0].localAt)
+                : 'Nada agendado'}
+            <small>
+              {running > 0
+                ? `${dashboard.queue.queued} na fila · limite de ${dashboard.queue.maxConcurrentRuns} simultâneas`
+                : dashboard.nextRuns[0]
+                  ? `Próxima execução: ${dashboard.nextRuns[0].automationName}`
+                  : 'Ative uma automação com gatilho para ver a próxima execução'}
+            </small>
+          </NowFigure>
+        </Now>
+        <Stat>
+          <span>Execuções em 24 h</span>
+          <strong>{total}</strong>
+        </Stat>
+        <Stat>
+          <span>Concluídas</span>
+          <strong>{count(OK)}</strong>
+        </Stat>
+        <Stat>
+          <span>Com falha ou recusadas</span>
+          <strong>{count(BAD)}</strong>
+        </Stat>
+        <Stat>
+          <span>Aprovações pendentes</span>
+          <strong>{dashboard.pendingApprovals.length}</strong>
+        </Stat>
+      </Top>
 
       {!dashboard.claudeCode.ready && (
-        <Card>
-          <Row>
-            <Chip tone="err">Claude Code sem acesso</Chip>
-            <Muted>
-              {dashboard.claudeCode.message ?? 'Verifique a instalação e o login do Claude Code.'}
-            </Muted>
-            <Link to="/settings">Configurações</Link>
-          </Row>
-        </Card>
+        <Block>
+          <Card>
+            <Row>
+              <Chip tone="err">Claude Code sem acesso</Chip>
+              <Muted>
+                {dashboard.claudeCode.message ?? 'Verifique a instalação e o login do Claude Code.'}
+              </Muted>
+              <Link to="/settings">Configurações</Link>
+            </Row>
+          </Card>
+        </Block>
       )}
       {dashboard.availability.warning && (
-        <Card>
-          <Muted>{dashboard.availability.warning}</Muted>
-        </Card>
+        <Block>
+          <Card>
+            <Muted>{dashboard.availability.warning}</Muted>
+          </Card>
+        </Block>
       )}
 
       {dashboard.pendingApprovals.length > 0 && (
-        <Card title="Aprovações pendentes">
-          {dashboard.pendingApprovals.map((approval) => (
-            <ListItem key={approval.runId}>
-              <Stack $gap={2}>
-                <Link to={`/runs/${approval.runId}`}>
-                  <strong>{approval.automationName}</strong>
-                </Link>
-                <Muted>
-                  Próxima etapa: {approval.nextStepKey} · expira{' '}
-                  {formatRelative(approval.expiresAtUtc)}
-                </Muted>
-              </Stack>
-              <Spacer />
-              <Button
-                size="sm"
-                variant="ok"
-                loading={actions.approve.loading}
-                onClick={() => handleApprove(approval)}
-              >
-                <Check size={13} /> Aprovar
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  actions.reject.reset();
-                  setRejecting(approval);
-                }}
-              >
-                <X size={13} /> Rejeitar
-              </Button>
-            </ListItem>
-          ))}
-        </Card>
+        <Block>
+          <Card title="Aprovações pendentes">
+            {dashboard.pendingApprovals.map((approval) => (
+              <ListItem key={approval.runId}>
+                <Stack $gap={2}>
+                  <Link to={`/runs/${approval.runId}`}>
+                    <strong>{approval.automationName}</strong>
+                  </Link>
+                  <Muted>
+                    Próxima etapa: {approval.nextStepKey} · expira{' '}
+                    {formatRelative(approval.expiresAtUtc)}
+                  </Muted>
+                </Stack>
+                <Spacer />
+                <Button
+                  size="sm"
+                  variant="ok"
+                  loading={actions.approve.loading}
+                  onClick={() => handleApprove(approval)}
+                >
+                  <Check size={13} /> Aprovar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    actions.reject.reset();
+                    setRejecting(approval);
+                  }}
+                >
+                  <X size={13} /> Rejeitar
+                </Button>
+              </ListItem>
+            ))}
+          </Card>
+        </Block>
       )}
 
       <Two>
@@ -171,9 +194,10 @@ export function DashboardPage() {
           ) : (
             dashboard.nextRuns.map((run) => (
               <ListItem key={`${run.automationId}-${run.atUtc}`}>
-                <Link to={`/automations/${run.automationId}`}>{run.automationName}</Link>
-                <Spacer />
-                <Muted>{formatDateTime(run.localAt)}</Muted>
+                <Grow>
+                  <Link to={`/automations/${run.automationId}`}>{run.automationName}</Link>
+                </Grow>
+                <Fixed>{formatDateTime(run.localAt)}</Fixed>
               </ListItem>
             ))
           )}
@@ -184,15 +208,14 @@ export function DashboardPage() {
           ) : (
             dashboard.recentFailures.map((failure) => (
               <ListItem key={failure.runId}>
-                <Stack $gap={2}>
+                <Grow>
                   <Link to={`/runs/${failure.runId}`}>{failure.automationName}</Link>
                   {failure.reason && <Muted>{failure.reason}</Muted>}
-                </Stack>
-                <Spacer />
+                </Grow>
                 <Chip tone={runStates[failure.state as RunState]?.tone ?? 'err'}>
                   {runStates[failure.state as RunState]?.label ?? failure.state}
                 </Chip>
-                <Muted>{formatRelative(failure.finishedAtUtc)}</Muted>
+                <Fixed>{formatRelative(failure.finishedAtUtc)}</Fixed>
               </ListItem>
             ))
           )}

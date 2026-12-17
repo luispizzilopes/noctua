@@ -2,20 +2,22 @@ import styled from 'styled-components';
 
 export const Bar = styled.div`
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 
   h2 {
     margin: 0;
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
   p {
-    margin: 2px 0 0;
+    margin: 4px 0 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
   }
 `;
 

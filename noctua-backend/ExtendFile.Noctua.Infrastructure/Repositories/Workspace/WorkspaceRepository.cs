@@ -27,6 +27,9 @@ public class WorkspaceRepository : IWorkspaceRepository
         => _context.Set<WorkspaceAggregate>().AsNoTracking()
             .AnyAsync(x => x.Path == canonicalPath && (excludeId == null || x.Id != excludeId), cancellationToken);
 
+    public Task<WorkspaceAggregate?> GetByPathAsync(string canonicalPath, CancellationToken cancellationToken = default)
+        => _context.Set<WorkspaceAggregate>().FirstOrDefaultAsync(x => x.Path == canonicalPath, cancellationToken);
+
     public async Task AddAsync(WorkspaceAggregate workspace, CancellationToken cancellationToken = default)
         => await _context.Set<WorkspaceAggregate>().AddAsync(workspace, cancellationToken);
 

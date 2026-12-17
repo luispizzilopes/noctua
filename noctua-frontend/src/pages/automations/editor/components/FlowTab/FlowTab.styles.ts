@@ -2,17 +2,17 @@ import styled from 'styled-components';
 
 export const Layout = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 600px;
   gap: 16px;
   align-items: start;
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1280px) {
     grid-template-columns: 1fr;
   }
 `;
 
 export const Canvas = styled.div`
-  height: 560px;
+  height: 760px;
   background: var(--bg2);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -23,11 +23,11 @@ export const Side = styled.div`
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px;
-  max-height: 560px;
+  padding: 24px;
+  max-height: 760px;
   overflow: auto;
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1280px) {
     max-height: none;
   }
 `;

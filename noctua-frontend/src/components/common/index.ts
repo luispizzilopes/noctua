@@ -22,3 +22,4 @@ export { Textarea } from './Textarea/Textarea';
 export { ConfirmDialog } from './ConfirmDialog/ConfirmDialog';
 export { Stack, Row, FormGrid, Muted, Spacer, ListItem, Code } from './Layout/Layout.styles';
 export { TagsInput } from './TagsInput/TagsInput';
+export { OwlMark, OwlEye } from './OwlMark/OwlMark';

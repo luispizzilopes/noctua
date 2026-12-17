@@ -2,46 +2,48 @@ import styled, { css } from 'styled-components';
 
 export type Tone = 'ok' | 'err' | 'warn' | 'info' | 'muted' | 'accent' | 'violet';
 
+// Chips são texto quieto com hairline. Só estados que significam algo (ok, erro, atenção) ganham cor.
 const tones: Record<Tone, ReturnType<typeof css>> = {
   ok: css`
-    background: var(--ok-bg);
     color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 30%, transparent);
   `,
   err: css`
-    background: var(--err-bg);
     color: var(--err);
+    border-color: color-mix(in srgb, var(--err) 35%, transparent);
   `,
   warn: css`
-    background: var(--warn-bg);
     color: var(--warn);
-  `,
-  info: css`
-    background: var(--info-bg);
-    color: var(--info);
-  `,
-  muted: css`
-    background: var(--panel2);
-    color: var(--muted);
+    border-color: color-mix(in srgb, var(--warn) 30%, transparent);
   `,
   accent: css`
-    background: var(--accent-bg);
     color: var(--accent2);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  `,
+  info: css`
+    color: var(--muted);
+  `,
+  muted: css`
+    color: var(--muted);
   `,
   violet: css`
-    background: var(--violet-bg);
-    color: var(--violet);
+    color: var(--muted);
   `,
 };
 
 export const StyledChip = styled.span<{ $tone: Tone }>`
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 20px;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
   white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
   ${({ $tone }) => tones[$tone]}
 `;
 

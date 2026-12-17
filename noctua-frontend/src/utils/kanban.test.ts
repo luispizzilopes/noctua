@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardResponse } from '../services/board/boardService';
-import { cardsOfColumn, dropIndex, moveCardLocally } from './kanban';
+import { cardsOfColumn, dropIndex, indexOverCard, moveCardLocally } from './kanban';
 
 const card = (id: string, columnId: string, position: number): CardResponse => ({
   id,
@@ -51,5 +51,13 @@ describe('kanban', () => {
     expect(dropIndex(base, 'c1', 'b', 'x')).toBe(1);
     expect(dropIndex(base, 'c1', null, 'x')).toBe(3);
     expect(dropIndex(base, 'c1', 'b', 'a')).toBe(0); // 'a' sai da lista antes de contar
+  });
+
+  it('calcula o índice ao passar sobre um cartão, antes ou depois do meio', () => {
+    expect(indexOverCard(base, 'b', 'x', false)).toBe(1);
+    expect(indexOverCard(base, 'b', 'x', true)).toBe(2);
+    // o próprio cartão arrastado sai da conta
+    expect(indexOverCard(base, 'c', 'a', false)).toBe(1);
+    expect(indexOverCard(base, 'zzz', 'a', false)).toBe(0);
   });
 });

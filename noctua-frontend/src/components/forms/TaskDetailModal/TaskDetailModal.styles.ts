@@ -18,3 +18,13 @@ export const Section = styled.div`
   padding-top: 14px;
   border-top: 1px solid var(--line);
 `;
+
+// Ações destrutivas à esquerda, confirmar e fechar à direita; quebram em linhas com respiro em largura pequena.
+export const Footer = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 8px;
+`;

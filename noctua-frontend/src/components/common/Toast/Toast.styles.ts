@@ -16,10 +16,10 @@ export const Item = styled.div<{ $kind: 'success' | 'error' | 'info' }>`
   border: 1px solid var(--line);
   border-left: 3px solid
     ${({ $kind }) => ($kind === 'success' ? 'var(--ok)' : $kind === 'error' ? 'var(--err)' : 'var(--info)')};
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   box-shadow: var(--shadow);
-  padding: 10px 14px;
-  font-size: 13px;
+  padding: 12px 16px;
+  font-size: 14px;
   width: 340px;
   max-width: 100%;
 `;

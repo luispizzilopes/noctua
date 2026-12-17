@@ -95,7 +95,7 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notificações"
-        subtitle="O que exige a sua atenção, com agrupamento de eventos repetidos."
+        subtitle="O que exige a sua atenção, com agrupamento de eventos repetidos"
         actions={
           <Button
             disabled={unread === 0}

@@ -5,17 +5,23 @@ export const Box = styled.div`
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 40px 16px;
+  padding: 48px 16px;
   text-align: center;
   color: var(--muted);
 
+  svg {
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
   h3 {
     margin: 0;
     color: var(--text);
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 500;
   }
   p {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
+    max-width: 36ch;
   }
 `;

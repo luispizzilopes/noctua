@@ -1,5 +1,6 @@
 using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
+using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Delivery;
 using ExtendFile.Noctua.Application.Modules.Notification.Services;
@@ -52,6 +53,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<QueueStatusProvider>();
         services.AddScoped<PortabilityExporter>();
         services.AddScoped<PortabilityImporter>();
+        services.AddScoped<AssistantPathService>();
     }
 
     /// <summary>A ordem de registro é a ordem dos passos de uma etapa.</summary>

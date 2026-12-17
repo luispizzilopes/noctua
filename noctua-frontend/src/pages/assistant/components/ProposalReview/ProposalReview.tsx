@@ -1,0 +1,90 @@
+import { useState } from 'react';
+import { Button, Card, FormError, Input, Muted, Row, Stack } from '../../../../components/common';
+import { AutomationSummary } from '../../../../components/forms/AutomationSummary/AutomationSummary';
+import type { PathFacts, Proposal } from '../../../../services/assistant/assistantService';
+import { describeFacts } from '../PathRequestCard/PathRequestCard';
+
+interface ProposalReviewProps {
+  proposal: Proposal;
+  paths: Record<string, PathFacts>;
+  creating: boolean;
+  error: string | null;
+  nameConflict: boolean;
+  onCreate: (newName?: string) => void;
+  onAdjust: () => void;
+}
+
+// Revisão antes de criar (RN-A14): o que a automação faz, com permissões e instruções completas. Criar é só rascunho.
+export function ProposalReview({
+  proposal,
+  paths,
+  creating,
+  error,
+  nameConflict,
+  onCreate,
+  onAdjust,
+}: ProposalReviewProps) {
+  const first = proposal.analysis.automations[0];
+  const [newName, setNewName] = useState(first ? `${first.name} (2)` : '');
+  const used = proposal.analysis.automations
+    .flatMap((a) => a.pendencies)
+    .filter((p) => p.kind === 'Workspace')
+    .map((p) => paths[p.key])
+    .filter((facts): facts is PathFacts => Boolean(facts));
+
+  return (
+    <Card title="Revise antes de criar">
+      <Stack $gap={16}>
+        <Muted>
+          Nada foi criado ainda. Ao confirmar, a automação nasce como rascunho e você decide quando
+          ativar.
+        </Muted>
+
+        {proposal.opensPullRequests && (
+          <Muted>
+            Esta automação envia código e abre pull requests. O Noctua nunca faz merge nem mexe na
+            branch base.
+          </Muted>
+        )}
+
+        {proposal.analysis.automations.map((automation) => (
+          <AutomationSummary key={automation.name} automation={automation} />
+        ))}
+
+        {used.length > 0 && (
+          <Stack $gap={4}>
+            <strong>Espaços de trabalho que serão cadastrados ou reaproveitados</strong>
+            {used.map((facts) => (
+              <Muted key={facts.key}>
+                <code>{facts.path}</code> · {describeFacts(facts)}
+              </Muted>
+            ))}
+          </Stack>
+        )}
+
+        {nameConflict && (
+          <Input
+            label="Já existe uma automação com esse nome. Use outro"
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+          />
+        )}
+
+        <FormError message={error} />
+        <Row $wrap $gap={8}>
+          <Button
+            variant="primary"
+            loading={creating}
+            disabled={nameConflict && !newName.trim()}
+            onClick={() => onCreate(nameConflict ? newName.trim() : undefined)}
+          >
+            Criar rascunho
+          </Button>
+          <Button disabled={creating} onClick={onAdjust}>
+            Pedir ajustes
+          </Button>
+        </Row>
+      </Stack>
+    </Card>
+  );
+}

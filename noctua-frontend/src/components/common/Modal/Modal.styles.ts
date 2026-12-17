@@ -1,4 +1,14 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+
+const fade = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
 
 export const Overlay = styled.div`
   position: fixed;
@@ -7,7 +17,8 @@ export const Overlay = styled.div`
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.6);
+  animation: ${fade} 160ms var(--ease);
 `;
 
 export const Box = styled.div<{ $wide: boolean }>`
@@ -16,20 +27,23 @@ export const Box = styled.div<{ $wide: boolean }>`
   max-height: 90vh;
   overflow: auto;
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
   box-shadow: var(--shadow);
-  padding: 20px;
+  padding: 24px;
+  animation: ${rise} 220ms var(--ease);
 `;
 
 export const Title = styled.h2`
-  margin: 0 0 12px;
-  font-size: 16px;
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
 `;
 
 export const Actions = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 24px;
 `;

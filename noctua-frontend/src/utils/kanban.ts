@@ -44,3 +44,17 @@ export function dropIndex(
   const index = column.findIndex((card) => card.id === overCardId);
   return index < 0 ? column.length : index;
 }
+
+// Índice de inserção ao passar sobre um cartão: antes dele, ou depois quando o cartão arrastado já passou do meio.
+export function indexOverCard(
+  cards: CardResponse[],
+  overCardId: string,
+  movingId: string,
+  pastMiddle: boolean,
+): number {
+  const over = cards.find((card) => card.id === overCardId);
+  if (!over) return 0;
+  const column = cardsOfColumn(cards, over.columnId).filter((card) => card.id !== movingId);
+  const at = column.findIndex((card) => card.id === overCardId);
+  return Math.max(0, at) + (pastMiddle ? 1 : 0);
+}

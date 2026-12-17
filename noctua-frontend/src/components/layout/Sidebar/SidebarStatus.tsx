@@ -1,8 +1,9 @@
+import { OwlEye } from '../../common';
 import { useInstance } from '../../../contexts/InstanceContext';
 import { Dot, FixLink, Line } from './SidebarStatus.styles';
 
 function queueLabel(running: number, queued: number, waiting: number): string {
-  if (running === 0 && queued === 0 && waiting === 0) return 'Fila: ociosa';
+  if (running === 0 && queued === 0 && waiting === 0) return 'Em vigília';
   const parts = [];
   if (running > 0) parts.push(`${running} rodando`);
   if (queued > 0) parts.push(`${queued} na fila`);
@@ -33,7 +34,7 @@ export function SidebarStatus() {
       </Line>
       {queue && (
         <Line>
-          <Dot $tone={queue.running > 0 ? 'warn' : 'dim'} />
+          <OwlEye open={queue.running > 0} />
           {queueLabel(queue.running, queue.queued, queue.waiting)}
         </Line>
       )}

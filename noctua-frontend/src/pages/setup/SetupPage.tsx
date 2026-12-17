@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Button, FormError, Input, Loading, Logo } from '../../components/common';
+import { Button, FormError, Input, Loading, OwlMark } from '../../components/common';
 import { useSetup } from '../../hooks/useSetup';
 import { getToken } from '../../services/api/api';
-import { Card, Form, Screen, TokenBox } from './SetupPage.styles';
+import { Card, Form, Hero, Screen, TokenBox } from './SetupPage.styles';
 
 export function SetupPage() {
   const navigate = useNavigate();
@@ -30,10 +30,12 @@ export function SetupPage() {
   return (
     <Screen>
       <Card>
-        <Logo />
+        <Hero>
+          <OwlMark size={56} />
+        </Hero>
         {createdToken ? (
           <>
-            <h1>Instância configurada</h1>
+            <h1>Tudo pronto</h1>
             <p>
               Este é o seu token de acesso. Ele só aparece agora; o Noctua guarda apenas o hash. Já
               o guardamos neste navegador. Copie para usar em outro.
@@ -57,7 +59,7 @@ export function SetupPage() {
           </>
         ) : configured === true ? (
           <Form onSubmit={handleConnect}>
-            <h1>Acesso à instância</h1>
+            <h1>Acesso ao Noctua</h1>
             {expired && <FormError message="O token não é mais válido. Informe o token atual." />}
             <p>
               Informe o token de acesso desta instância. Perdeu? No terminal, rode{' '}

@@ -200,7 +200,7 @@ export function AutomationEditorPage() {
       )}
 
       <Tabs items={tabs} active={tab} onChange={setTab} />
-      <TabBody>
+      <TabBody $full={tab === 'flow'}>
         {tab === 'general' && <GeneralTab draft={draft} onChange={editor.update} />}
         {tab === 'flow' && (
           <FlowTab automationKey={id ?? 'new'} draft={draft} onChange={editor.update} />

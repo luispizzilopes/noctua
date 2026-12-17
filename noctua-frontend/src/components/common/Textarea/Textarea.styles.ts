@@ -6,10 +6,10 @@ export const StyledTextarea = styled.textarea<{ $invalid: boolean }>`
   width: 100%;
   min-height: 90px;
   resize: vertical;
-  background: var(--bg2);
+  background: var(--panel2);
   border: 1px solid ${({ $invalid }) => ($invalid ? 'var(--err)' : 'var(--line)')};
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
+  border-radius: 8px;
+  padding: 10px 12px;
   font-family: var(--font-mono);
   font-size: 12.5px;
 

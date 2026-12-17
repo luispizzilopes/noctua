@@ -187,6 +187,8 @@
   },
   "active": "23945abe60823138",
   "lastOpenFiles": [
+    "04 - Decisões/ADR/ADR-10 Assistente de automações sem estado e sem ferramentas.md",
+    "02 - Regras de negócio/Assistente de automações.md",
     "file:/Users/luis/Downloads/macbook-ofertas-2026-12-17-08h14.md",
     "02 - Regras de negócio/Permissões e segurança.md",
     "file:/Users/luis/Downloads/macbook-ofertas-2026-12-17-00h00.md",
@@ -211,8 +213,6 @@
     "04 - Decisões/ADR/ADR-06 Execução avançada passo a passo pela fila.md",
     "04 - Decisões/ADR/ADR-05 Integração via claude CLI e não via API.md",
     "04 - Decisões/ADR/ADR-04 Processo único servindo API e frontend.md",
-    "04 - Decisões/ADR/ADR-03 SQLite local em vez de PostgreSQL e Redis.md",
-    "04 - Decisões/ADR/ADR-02 ErrorOr em vez de exceções.md",
     "99 - Templates",
     "04 - Decisões/ADR",
     "08 - Princípios e Boas Práticas",

@@ -12,7 +12,7 @@ export const Section = styled.fieldset`
     padding: 0;
     margin-bottom: 4px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
   }
 `;
 

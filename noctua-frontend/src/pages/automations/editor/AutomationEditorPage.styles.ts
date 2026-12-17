@@ -10,7 +10,7 @@ export const Header = styled.div`
   h2 {
     margin: 0;
     font-size: 17px;
-    font-weight: 600;
+    font-weight: 500;
   }
 `;
 
@@ -22,9 +22,9 @@ export const Actions = styled.div`
   align-items: center;
 `;
 
-export const TabBody = styled.div`
+export const TabBody = styled.div<{ $full: boolean }>`
   margin-top: 16px;
-  max-width: 1000px;
+  max-width: ${({ $full }) => ($full ? 'none' : '1000px')};
 `;
 
 export const ErrorList = styled.ul`

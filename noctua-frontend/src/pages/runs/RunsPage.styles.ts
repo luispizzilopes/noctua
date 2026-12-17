@@ -14,3 +14,11 @@ export const Pager = styled.div`
   gap: 10px;
   margin-top: 12px;
 `;
+
+export const QueueBar = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+`;

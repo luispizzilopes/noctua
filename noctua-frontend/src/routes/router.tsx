@@ -3,6 +3,7 @@ import { RouteErrorFallback } from '../components/common';
 import { AppLayout } from '../components/layout/AppLayout/AppLayout';
 import { NotFoundPage } from '../pages/notfound/NotFoundPage';
 import { SetupPage } from '../pages/setup/SetupPage';
+import { AssistantPage } from '../pages/assistant/AssistantPage';
 import { AutomationsPage } from '../pages/automations/AutomationsPage';
 import { AutomationEditorPage } from '../pages/automations/editor/AutomationEditorPage';
 import { BoardsPage } from '../pages/boards/BoardsPage';
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: <DashboardPage /> },
           { path: '/automations', element: <AutomationsPage /> },
+          { path: '/automations/assistant', element: <AssistantPage /> },
           { path: '/automations/new', element: <AutomationEditorPage /> },
           { path: '/automations/:id', element: <AutomationEditorPage /> },
           { path: '/runs', element: <RunsPage /> },

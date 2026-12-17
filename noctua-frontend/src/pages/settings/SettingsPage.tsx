@@ -11,7 +11,7 @@ export function SettingsPage() {
     <Content>
       <PageHeader
         title="Configurações"
-        subtitle="Acesso ao Claude, pastas de trabalho, segredos e limites da instância."
+        subtitle="Acesso ao Claude, pastas de trabalho, segredos e limites da instância"
       />
       <Stack>
         <ClaudeAccessCard />

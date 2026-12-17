@@ -1,14 +1,33 @@
 import styled from 'styled-components';
 
-export const FieldRow = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.4fr auto;
-  gap: 8px;
-  align-items: start;
+// Cada campo de retorno é um bloco próprio: o conteúdo quebra pela largura do painel, não por breakpoint da tela.
+export const FieldCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+`;
 
-  @media (max-width: 700px) {
-    grid-template-columns: 1fr;
-  }
+export const FieldHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+`;
+
+export const FieldGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px;
+`;
+
+export const FieldWide = styled.div`
+  grid-column: 1 / -1;
 `;
 
 export const DangerBox = styled.div`

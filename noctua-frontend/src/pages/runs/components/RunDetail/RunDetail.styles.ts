@@ -10,7 +10,7 @@ export const Header = styled.div`
   h2 {
     margin: 0;
     font-size: 17px;
-    font-weight: 600;
+    font-weight: 500;
   }
 `;
 

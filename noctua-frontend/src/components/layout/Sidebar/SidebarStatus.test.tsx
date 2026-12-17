@@ -66,6 +66,6 @@ describe('SidebarStatus', () => {
     renderStatus();
     expect(screen.getByText('Claude Code sem acesso')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Resolver' }).getAttribute('href')).toBe('/settings');
-    expect(screen.getByText('Fila: ociosa')).toBeTruthy();
+    expect(screen.getByText('Em vigília')).toBeTruthy();
   });
 });

@@ -4,13 +4,19 @@ import { Link as RouterLink } from 'react-router-dom';
 export const Line = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
-  line-height: 1.6;
+  gap: 8px;
+  min-height: 24px;
+  line-height: 20px;
+
+  svg {
+    flex-shrink: 0;
+  }
 `;
 
 export const Dot = styled.span<{ $tone: 'ok' | 'warn' | 'err' | 'dim' }>`
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
+  margin: 0 5px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--${({ $tone }) => $tone});
@@ -18,5 +24,5 @@ export const Dot = styled.span<{ $tone: 'ok' | 'warn' | 'err' | 'dim' }>`
 
 export const FixLink = styled(RouterLink)`
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
 `;

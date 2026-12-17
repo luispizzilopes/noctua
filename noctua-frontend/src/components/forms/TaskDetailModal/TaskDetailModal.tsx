@@ -7,6 +7,7 @@ import {
   Input,
   Modal,
   Muted,
+  Row,
   Select,
   Stack,
   TagsInput,
@@ -18,7 +19,7 @@ import type { TaskArtifact, TaskArtifactKind, TaskRecurrence } from '../../../ty
 import { localInputToUtc, utcToLocalInput } from '../../../utils/automationDraft';
 import { formatDateTime } from '../../../utils/formatters';
 import { TaskActionsPanel } from './TaskActionsPanel';
-import { ArtifactRow, Section } from './TaskDetailModal.styles';
+import { ArtifactRow, Footer, Section } from './TaskDetailModal.styles';
 
 export interface TaskContent {
   id: string;
@@ -176,22 +177,24 @@ export function TaskDetailModal({
           )}
 
           <FormError message={error} />
-          <Stack $gap={8}>
-            <div>
-              <Button type="submit" variant="primary" loading={saving} disabled={!title.trim()}>
-                Salvar
-              </Button>{' '}
-              <Button onClick={onClose}>Fechar</Button>{' '}
+          <Footer>
+            <Row $gap={8} $wrap>
               {onArchive && (
                 <Button onClick={onArchive}>
                   <Archive size={13} /> Arquivar
                 </Button>
-              )}{' '}
+              )}
               <Button variant="danger" onClick={onDelete}>
                 <Trash2 size={13} /> Excluir
               </Button>
-            </div>
-          </Stack>
+            </Row>
+            <Row $gap={8} $wrap>
+              <Button onClick={onClose}>Fechar</Button>
+              <Button type="submit" variant="primary" loading={saving} disabled={!title.trim()}>
+                Salvar
+              </Button>
+            </Row>
+          </Footer>
         </Stack>
       </form>
 

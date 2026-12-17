@@ -87,7 +87,7 @@ export function ModelProfilesPage() {
     <Content>
       <PageHeader
         title="Perfis de modelo"
-        subtitle="Modelo, esforço e reserva reutilizáveis nas etapas das automações."
+        subtitle="Modelo, esforço e reserva reutilizáveis nas etapas das automações"
         actions={
           <Button variant="primary" onClick={() => setEditing('new')}>
             <Plus size={14} /> Novo perfil

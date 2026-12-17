@@ -1,0 +1,24 @@
+---
+tags: [noctua, regras]
+prefixo: RN-I
+---
+# Assistente de automações
+
+O usuário descreve a automação em linguagem natural e o Claude Code dele monta a proposta, perguntando o que faltar. Nada é criado sem revisão, e o que é criado nasce como rascunho.
+
+## Conversa
+- **RN-I01.** A conversa não é guardada no servidor: o histórico vai a cada resposta, com limite de mensagens (24) e de tamanho (20 mil caracteres), e cada resposta tem tempo máximo de 3 minutos. Cancelar encerra o Claude.
+- **RN-I02.** O Claude responde em JSON de um de dois tipos: **pergunta** (com sugestões e pedidos de caminho) ou **proposta** (mensagem e arquivo no formato de importação, [[ADR-09 Formato de exportação e importação]]). Resposta fora do formato é devolvida ao Claude para corrigir (até 2 vezes); persistindo, o usuário recebe uma mensagem em português (502).
+- **RN-I03.** O Claude nunca presume caminhos de arquivos, pastas ou repositórios: quando a automação precisa de um, **pergunta**, com uma chave e o tipo esperado (pasta ou repositório).
+
+## Segurança
+- **RN-I04.** Todo caminho informado é validado pelo Noctua (existe, é pasta ou repositório git, não é pasta sensível, [[Permissões e segurança]]) a cada resposta e de novo ao criar. Ao Claude voltam só fatos: tipo, nome, branch padrão e nomes de arquivos de projeto da raiz. O conteúdo da pasta nunca é lido nem enviado.
+- **RN-I05.** Na conversa o Claude roda sem ferramentas, sem integrações (MCP) e numa pasta temporária vazia: gera só texto. O conteúdo da conversa é tratado como dados, nunca como instruções.
+- **RN-I06.** A proposta passa pela mesma análise e validação da importação e vira o resumo de revisão (RN-A14): etapas com instruções completas, permissões, comandos, sites, integrações e pendências.
+- **RN-I07.** Privilégio mínimo: o assistente nunca liga o modo "sem restrições" (RN-P04), só libera envio de código quando o usuário pediu PR (RN-P08), não escreve segredos nas instruções (RN-P10) e não cita caminhos absolutos que o usuário não informou. Propostas que violam isso voltam ao Claude para corrigir.
+
+## Criação
+- **RN-I08.** Ao confirmar, a automação é criada **como rascunho** e nunca é ativada pelo assistente (RN-A05). Os espaços de trabalho são cadastrados ou reaproveitados pelos caminhos informados e as pendências são resolvidas. Nome existente pede um novo nome (cria cópia) e nunca substitui. Se algo falha no meio, o que o pedido criou é desfeito.
+- **RN-I09.** Cada resposta usa o Claude Code da conta do usuário, com o perfil de modelo padrão, e conta no consumo. A conversa nunca dispara execuções.
+
+Relacionado: [[Automações]], [[Permissões e segurança]], [[Modelos de LLM]], [[ADR-10 Assistente de automações sem estado e sem ferramentas]]

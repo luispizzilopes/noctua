@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button, FormError, Input, Modal } from '../../../../components/common';
+import { Actions, Form } from './NameDialog.styles';
 
 interface NameDialogProps {
   title: string;
@@ -29,7 +30,7 @@ export function NameDialog({
 
   return (
     <Modal title={title} onClose={onClose}>
-      <form onSubmit={handleSubmit}>
+      <Form onSubmit={handleSubmit}>
         <Input
           label={label}
           value={name}
@@ -38,13 +39,13 @@ export function NameDialog({
           required
         />
         <FormError message={error} />
-        <p>
+        <Actions>
+          <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary" loading={loading} disabled={!name.trim()}>
             Salvar
-          </Button>{' '}
-          <Button onClick={onClose}>Cancelar</Button>
-        </p>
-      </form>
+          </Button>
+        </Actions>
+      </Form>
     </Modal>
   );
 }

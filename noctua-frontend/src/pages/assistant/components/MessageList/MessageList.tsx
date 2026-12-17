@@ -1,0 +1,58 @@
+import { Button, OwlMark } from '../../../../components/common';
+import type { ChatMessage } from '../../../../hooks/useAssistantChat';
+import { Avatar, Bubble, List, Row, Suggestions, Thinking } from './MessageList.styles';
+
+interface MessageListProps {
+  messages: ChatMessage[];
+  sending: boolean;
+  disabled: boolean;
+  onSuggestion: (text: string) => void;
+}
+
+export function MessageList({ messages, sending, disabled, onSuggestion }: MessageListProps) {
+  const lastId = messages[messages.length - 1]?.id;
+
+  return (
+    <List aria-live="polite">
+      {messages.map((message) => {
+        const user = message.role === 'user';
+        const suggestions =
+          !user && message.id === lastId && !sending ? (message.reply?.suggestions ?? []) : [];
+        return (
+          <Row key={message.id} $user={user}>
+            {!user && (
+              <Avatar>
+                <OwlMark size={20} />
+              </Avatar>
+            )}
+            <div>
+              <Bubble $user={user}>{message.text}</Bubble>
+              {suggestions.length > 0 && (
+                <Suggestions>
+                  {suggestions.map((suggestion) => (
+                    <Button
+                      key={suggestion}
+                      size="sm"
+                      disabled={disabled}
+                      onClick={() => onSuggestion(suggestion)}
+                    >
+                      {suggestion}
+                    </Button>
+                  ))}
+                </Suggestions>
+              )}
+            </div>
+          </Row>
+        );
+      })}
+      {sending && (
+        <Row $user={false}>
+          <Avatar>
+            <OwlMark size={20} />
+          </Avatar>
+          <Thinking role="status">Claude está pensando…</Thinking>
+        </Row>
+      )}
+    </List>
+  );
+}

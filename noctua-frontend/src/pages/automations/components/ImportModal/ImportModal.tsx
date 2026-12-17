@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Chip, FormError, Modal, Muted, Row, Stack } from '../../../../components/common';
-import { actionTypes } from '../../../../data/actionTypes';
+import { AutomationSummary } from '../../../../components/forms/AutomationSummary/AutomationSummary';
 import { useAnalyzeImport, useConfirmImport } from '../../../../hooks/usePortability';
 import type {
   ImportAnalysisResponse,
@@ -10,7 +10,7 @@ import type {
   ImportResultResponse,
 } from '../../../../services/portability/portabilityService';
 import { type Choice, ConflictChoice } from './ConflictChoice';
-import { Block, Danger, FileInput, Instruction, Warning } from './ImportModal.styles';
+import { Block, FileInput, Warning } from './ImportModal.styles';
 
 interface ImportModalProps {
   onClose: () => void;
@@ -157,56 +157,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
             ))}
 
             {analysis.automations.map((automation) => (
-              <Block key={automation.name}>
-                <strong>{automation.name}</strong>
-                {automation.description && <Muted>{automation.description}</Muted>}
-                {automation.unrestrictedSteps.length > 0 && (
-                  <Danger>
-                    Etapas no modo "sem restrições": {automation.unrestrictedSteps.join(', ')}. Elas
-                    podem fazer qualquer coisa na sua máquina.
-                  </Danger>
-                )}
-                {automation.pendencies.length > 0 && (
-                  <Warning>
-                    Pendências ao importar:{' '}
-                    {automation.pendencies
-                      .map(
-                        (p) =>
-                          `${p.kind === 'Workspace' ? 'espaço de trabalho' : 'segredo'} ${p.key}`,
-                      )
-                      .join(', ')}
-                  </Warning>
-                )}
-                {automation.steps.map((step) => (
-                  <div key={step.key}>
-                    <Row $wrap $gap={6}>
-                      <strong>{step.name}</strong>
-                      <Chip tone="info">{actionTypes[step.actionType].label}</Chip>
-                      {step.modelProfile && <Chip>{step.modelProfile}</Chip>}
-                      {step.workspace && <Chip>{step.workspace}</Chip>}
-                      {step.permissions.writeFiles && <Chip tone="warn">Escreve arquivos</Chip>}
-                      {step.permissions.deleteFiles && <Chip tone="err">Apaga arquivos</Chip>}
-                      {step.permissions.webAccess && <Chip tone="warn">Acessa a web</Chip>}
-                      {step.permissions.pushCode && <Chip tone="warn">Envia código</Chip>}
-                      {step.unrestricted && <Chip tone="err">Sem restrições</Chip>}
-                    </Row>
-                    <Instruction>{step.instruction}</Instruction>
-                  </div>
-                ))}
-                {automation.allowedCommands.length > 0 && (
-                  <Muted>Comandos liberados: {automation.allowedCommands.join(', ')}</Muted>
-                )}
-                {automation.allowedSites.length > 0 && (
-                  <Muted>Sites liberados: {automation.allowedSites.join(', ')}</Muted>
-                )}
-                {automation.mcpServers.length > 0 && (
-                  <Muted>Integrações (MCP): {automation.mcpServers.join(', ')}</Muted>
-                )}
-                {automation.triggers.length > 0 && (
-                  <Muted>
-                    Gatilhos: {automation.triggers.map((t) => t.description).join('; ')}
-                  </Muted>
-                )}
+              <AutomationSummary key={automation.name} automation={automation}>
                 {automation.conflict && choices[key('Automation', automation.name)] && (
                   <ConflictChoice
                     conflict={automation.conflict}
@@ -214,10 +165,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                     onChange={setChoice('Automation', automation.name)}
                   />
                 )}
-                {automation.warnings.map((warning) => (
-                  <Warning key={warning}>{warning}</Warning>
-                ))}
-              </Block>
+              </AutomationSummary>
             ))}
 
             {analysis.modelProfiles.map((profile) => (

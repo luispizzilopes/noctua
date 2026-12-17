@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Download, FileUp, LayoutTemplate, Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Download, FileUp, LayoutTemplate, MessageSquarePlus, Plus } from 'lucide-react';
 import {
   Button,
   Card,
@@ -12,6 +12,7 @@ import {
   Select,
   useToast,
 } from '../../components/common';
+import { useInstance } from '../../contexts/InstanceContext';
 import { useAutomationActions, useAutomations } from '../../hooks/useAutomations';
 import { useBoards } from '../../hooks/useBoards';
 import { useExport } from '../../hooks/usePortability';
@@ -59,6 +60,8 @@ export function AutomationsPage() {
   const { lists } = useTodoLists();
   const actions = useAutomationActions();
   const exporter = useExport();
+  const { status: instance } = useInstance();
+  const claudeReady = instance?.claudeCode.ready ?? true;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -197,7 +200,7 @@ export function AutomationsPage() {
     <>
       <PageHeader
         title="Automações"
-        subtitle="Fluxos que o Claude executa sozinho, no horário que você definir."
+        subtitle="Fluxos que o Claude executa sozinho, no horário que você definir"
         actions={
           <>
             <Button onClick={() => setDialog({ type: 'import' })}>
@@ -211,6 +214,19 @@ export function AutomationsPage() {
               <Download size={14} /> Exportar todas
             </Button>
             <Button
+              variant="primary"
+              disabled={!claudeReady}
+              title={
+                claudeReady
+                  ? undefined
+                  : 'O Claude Code não está pronto: verifique a instalação e o acesso'
+              }
+              onClick={() => navigate('/automations/assistant')}
+            >
+              <MessageSquarePlus size={14} /> Criar com Claude
+            </Button>
+            {!claudeReady && <Link to="/settings">Configurações</Link>}
+            <Button
               onClick={() => {
                 actions.createFromTemplate.reset();
                 setDialog({ type: 'templates' });
@@ -218,7 +234,7 @@ export function AutomationsPage() {
             >
               <LayoutTemplate size={14} /> Usar modelo
             </Button>
-            <Button variant="primary" onClick={() => navigate('/automations/new')}>
+            <Button onClick={() => navigate('/automations/new')}>
               <Plus size={14} /> Nova automação
             </Button>
           </>

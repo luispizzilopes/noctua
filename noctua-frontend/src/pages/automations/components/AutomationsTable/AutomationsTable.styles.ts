@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
 export const Name = styled.div`
-  font-weight: 600;
+  font-weight: 500;
 `;
 
 export const Tags = styled.div`

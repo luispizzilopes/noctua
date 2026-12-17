@@ -22,25 +22,36 @@ const variants = {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
-    font-weight: 600;
+    box-shadow: var(--highlight);
+    &:hover:not(:disabled) {
+      background: var(--accent2);
+      border-color: var(--accent2);
+    }
   `,
   ghost: css`
-    background: var(--panel);
+    background: var(--panel2);
     border-color: var(--line);
     color: var(--text);
+    box-shadow: var(--highlight);
     &:hover:not(:disabled) {
-      border-color: var(--dim);
+      border-color: var(--line-strong);
     }
   `,
   ok: css`
-    background: var(--ok-bg);
-    border-color: transparent;
+    background: transparent;
+    border-color: color-mix(in srgb, var(--ok) 40%, transparent);
     color: var(--ok);
+    &:hover:not(:disabled) {
+      background: var(--ok-bg);
+    }
   `,
   danger: css`
-    background: var(--err-bg);
-    border-color: transparent;
+    background: transparent;
+    border-color: color-mix(in srgb, var(--err) 40%, transparent);
     color: var(--err);
+    &:hover:not(:disabled) {
+      background: var(--err-bg);
+    }
   `,
 };
 
@@ -48,20 +59,27 @@ export const StyledButton = styled.button<{ $variant: Variant; $size: Size; $ful
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: ${({ $size }) => ($size === 'sm' ? '4px 9px' : '7px 12px')};
-  font-size: ${({ $size }) => ($size === 'sm' ? '12.5px' : '14px')};
+  border-radius: ${({ $size }) => ($size === 'sm' ? '6px' : '8px')};
+  height: ${({ $size }) => ($size === 'sm' ? '28px' : '36px')};
+  padding: 0 ${({ $size }) => ($size === 'sm' ? '10px' : '16px')};
+  font-size: ${({ $size }) => ($size === 'sm' ? '13px' : '14px')};
+  font-weight: 500;
   width: ${({ $fullWidth }) => ($fullWidth ? '100%' : 'auto')};
   transition:
-    border-color 0.15s,
-    opacity 0.15s;
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
 
   ${({ $variant }) => variants[$variant]}
 
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
   }
 `;

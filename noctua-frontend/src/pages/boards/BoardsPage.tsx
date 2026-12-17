@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  DndContext,
-  PointerSensor,
-  closestCorners,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   Button,
@@ -22,9 +15,11 @@ import {
 } from '../../components/common';
 import { TaskDetailModal } from '../../components/forms/TaskDetailModal/TaskDetailModal';
 import { useBoard, useBoardMutations } from '../../hooks/useBoard';
+import { useKanbanDrag } from '../../hooks/useKanbanDrag';
 import { useBoards } from '../../hooks/useBoards';
 import type { CardResponse, ColumnResponse } from '../../services/board/boardService';
-import { cardsOfColumn, dropIndex, moveCardLocally } from '../../utils/kanban';
+import { cardsOfColumn } from '../../utils/kanban';
+import { CardView } from './components/TaskCard/TaskCard';
 import { BoardColumn } from './components/BoardColumn/BoardColumn';
 import { NameDialog } from './components/NameDialog/NameDialog';
 import { Scroller } from './BoardsPage.styles';
@@ -49,7 +44,27 @@ export function BoardsPage() {
   const m = useBoardMutations();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [destination, setDestination] = useState('');
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  const { board, cards } = view;
+  const columns = board?.columns ?? [];
+
+  const fail = (message: string | null) =>
+    toast.show(message ?? 'Não foi possível concluir.', 'error');
+
+  // Hooks ficam antes de qualquer return antecipado: a ordem deles não pode mudar entre renders.
+  const drag = useKanbanDrag({
+    cards,
+    columns,
+    setCards: view.setCards,
+    onCommit: async (cardId, columnId, index) => {
+      if (!board) return;
+      const moved = await m.moveCard.execute(board.id, cardId, columnId, index);
+      if (!moved) {
+        fail(m.moveCard.error);
+        view.refreshCards();
+      }
+    },
+  });
 
   // Sem quadro na rota: abre o primeiro.
   useEffect(() => {
@@ -74,40 +89,8 @@ export function BoardsPage() {
     );
   }
 
-  const { board, cards } = view;
-  const columns = board?.columns ?? [];
   const openCard =
     dialog?.type === 'card' ? cards.find((card) => card.id === dialog.cardId) : undefined;
-
-  const fail = (message: string | null) =>
-    toast.show(message ?? 'Não foi possível concluir.', 'error');
-
-  async function handleDragEnd(event: DragEndEvent) {
-    if (!board || !event.over) return;
-    const movingId = String(event.active.id);
-    const overId = String(event.over.id);
-    const moving = cards.find((card) => card.id === movingId);
-    if (!moving) return;
-
-    const overCard = cards.find((card) => card.id === overId);
-    const columnId = overCard ? overCard.columnId : overId.replace('col:', '');
-    if (!columns.some((column) => column.id === columnId)) return;
-
-    let index = dropIndex(cards, columnId, overCard ? overCard.id : null, movingId);
-    // Arrastar para baixo na mesma coluna: o cartão cai depois daquele sobre o qual foi solto.
-    if (overCard && moving.columnId === columnId) {
-      const original = cardsOfColumn(cards, columnId).findIndex((card) => card.id === movingId);
-      const target = cardsOfColumn(cards, columnId).findIndex((card) => card.id === overCard.id);
-      if (original < target) index += 1;
-    }
-
-    view.setCards(moveCardLocally(cards, movingId, columnId, index));
-    const moved = await m.moveCard.execute(board.id, movingId, columnId, index);
-    if (!moved) {
-      fail(m.moveCard.error);
-      view.refreshCards();
-    }
-  }
 
   async function handleAddCard(columnId: string, title: string) {
     if (!board) return;
@@ -160,7 +143,7 @@ export function BoardsPage() {
     <>
       <PageHeader
         title="Quadros"
-        subtitle="Destino das tarefas das automações. Arraste os cartões entre as colunas."
+        subtitle="Destino das tarefas das automações. Arraste os cartões entre as colunas"
         actions={
           <Row $wrap>
             <Select
@@ -198,7 +181,14 @@ export function BoardsPage() {
       {view.loading && !board && <Loading />}
       <FormError message={view.error} />
       {board && (
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+        <DndContext
+          sensors={drag.sensors}
+          collisionDetection={drag.collisionDetection}
+          onDragStart={drag.onDragStart}
+          onDragOver={drag.onDragOver}
+          onDragEnd={drag.onDragEnd}
+          onDragCancel={drag.onDragCancel}
+        >
           <Scroller>
             {columns.map((column, index) => (
               <BoardColumn
@@ -225,6 +215,9 @@ export function BoardsPage() {
               <Plus size={14} /> Nova coluna
             </Button>
           </Scroller>
+          <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+            {drag.active ? <CardView card={drag.active} overlay /> : null}
+          </DragOverlay>
         </DndContext>
       )}
 

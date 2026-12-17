@@ -121,7 +121,7 @@ export function TodosPage() {
     <>
       <PageHeader
         title="TODO lists"
-        subtitle="Itens automáticos (das automações) e manuais."
+        subtitle="Itens automáticos (das automações) e manuais"
         actions={
           <Row $wrap>
             <Select

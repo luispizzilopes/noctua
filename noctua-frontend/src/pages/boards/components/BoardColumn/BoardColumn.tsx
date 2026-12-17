@@ -4,6 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, Chip } from '../../../../components/common';
 import type { CardResponse, ColumnResponse } from '../../../../services/board/boardService';
+import { columnDropId } from '../../../../hooks/useKanbanDrag';
 import { TaskCard } from '../TaskCard/TaskCard';
 import { AddRow, Cards, Column, Head } from './BoardColumn.styles';
 
@@ -18,8 +19,6 @@ interface BoardColumnProps {
   onRemove: (column: ColumnResponse) => void;
   onShift: (column: ColumnResponse, direction: -1 | 1) => void;
 }
-
-export const columnDropId = (columnId: string) => `col:${columnId}`;
 
 export function BoardColumn({
   column,

@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { Button, Input, Muted, Select, Stack } from '../../../../../components/common';
+import { Button, Input, Muted, Row, Select, Stack } from '../../../../../components/common';
 import type { ReturnField, ReturnFieldType } from '../../../../../types/automation';
-import { FieldRow } from './StepPanel.styles';
+import { FieldCard, FieldGrid, FieldHead, FieldWide } from './StepPanel.styles';
 
 const TYPE_OPTIONS: { value: ReturnFieldType; label: string }[] = [
   { value: 'Text', label: 'Texto' },
@@ -32,59 +32,64 @@ export function ReturnFieldsEditor({ fields, onChange }: ReturnFieldsEditorProps
         <Muted>Usando o retorno esperado do tipo de ação.</Muted>
       ) : (
         list.map((field, index) => (
-          <FieldRow key={index}>
-            <Input
-              aria-label="Nome do campo"
-              placeholder="nome"
-              value={field.name}
-              onChange={(e) => set(index, { name: e.target.value })}
-            />
-            <Select
-              aria-label="Tipo do campo"
-              value={field.type}
-              onChange={(e) => set(index, { type: e.target.value as ReturnFieldType })}
-              options={TYPE_OPTIONS}
-            />
-            {field.type === 'Number' && (
-              <>
+          <FieldCard key={index}>
+            <FieldHead>
+              <span>Campo {index + 1}</span>
+              <Button
+                size="sm"
+                variant="danger"
+                aria-label="Remover campo"
+                onClick={() => onChange(list.filter((_, i) => i !== index))}
+              >
+                <Trash2 size={13} />
+              </Button>
+            </FieldHead>
+            <FieldGrid>
+              <Input
+                label="Nome"
+                placeholder="nome"
+                value={field.name}
+                onChange={(e) => set(index, { name: e.target.value })}
+              />
+              <Select
+                label="Tipo"
+                value={field.type}
+                onChange={(e) => set(index, { type: e.target.value as ReturnFieldType })}
+                options={TYPE_OPTIONS}
+              />
+              {field.type === 'Number' && (
+                <>
+                  <Input
+                    label="Mínimo"
+                    type="number"
+                    value={field.min ?? ''}
+                    onChange={(e) =>
+                      set(index, { min: e.target.value === '' ? null : Number(e.target.value) })
+                    }
+                  />
+                  <Input
+                    label="Máximo"
+                    type="number"
+                    value={field.max ?? ''}
+                    onChange={(e) =>
+                      set(index, { max: e.target.value === '' ? null : Number(e.target.value) })
+                    }
+                  />
+                </>
+              )}
+              <FieldWide>
                 <Input
-                  aria-label="Mínimo"
-                  type="number"
-                  placeholder="mín."
-                  value={field.min ?? ''}
-                  onChange={(e) =>
-                    set(index, { min: e.target.value === '' ? null : Number(e.target.value) })
-                  }
+                  label="Descrição"
+                  placeholder="O que este campo contém"
+                  value={field.description ?? ''}
+                  onChange={(e) => set(index, { description: e.target.value || null })}
                 />
-                <Input
-                  aria-label="Máximo"
-                  type="number"
-                  placeholder="máx."
-                  value={field.max ?? ''}
-                  onChange={(e) =>
-                    set(index, { max: e.target.value === '' ? null : Number(e.target.value) })
-                  }
-                />
-              </>
-            )}
-            <Input
-              aria-label="Descrição do campo"
-              placeholder="descrição"
-              value={field.description ?? ''}
-              onChange={(e) => set(index, { description: e.target.value || null })}
-            />
-            <Button
-              size="sm"
-              variant="danger"
-              aria-label="Remover campo"
-              onClick={() => onChange(list.filter((_, i) => i !== index))}
-            >
-              <Trash2 size={13} />
-            </Button>
-          </FieldRow>
+              </FieldWide>
+            </FieldGrid>
+          </FieldCard>
         ))
       )}
-      <div>
+      <Row $wrap $gap={8}>
         <Button size="sm" onClick={() => onChange([...list, { name: '', type: 'Text' }])}>
           <Plus size={13} /> Adicionar campo
         </Button>
@@ -93,7 +98,7 @@ export function ReturnFieldsEditor({ fields, onChange }: ReturnFieldsEditorProps
             Voltar ao padrão do tipo
           </Button>
         )}
-      </div>
+      </Row>
     </Stack>
   );
 }

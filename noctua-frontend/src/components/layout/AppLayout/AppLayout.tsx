@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { ConnectionBanner } from '../ConnectionBanner/ConnectionBanner';
 import { Header } from '../Header/Header';
 import { Sidebar } from '../Sidebar/Sidebar';
-import { Content, Main, Shell } from './AppLayout.styles';
+import { Content, Main, Page, Shell } from './AppLayout.styles';
 
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  // A entrada anima a troca de seção (primeiro segmento da rota), não a troca de quadro ou de aba dentro dela.
+  const section = useLocation().pathname.split('/')[1] ?? '';
 
   return (
     <Shell>
@@ -15,7 +17,9 @@ export function AppLayout() {
         <Header onMenu={() => setMenuOpen(true)} />
         <ConnectionBanner />
         <Content>
-          <Outlet />
+          <Page key={section}>
+            <Outlet />
+          </Page>
         </Content>
       </Main>
     </Shell>

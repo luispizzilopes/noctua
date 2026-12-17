@@ -9,7 +9,6 @@ import {
   Loading,
   Muted,
   PageHeader,
-  Row,
   Select,
   Button,
 } from '../../components/common';
@@ -20,7 +19,7 @@ import { useRuns } from '../../hooks/useRuns';
 import type { RunState } from '../../types/run';
 import { RunDetail } from './components/RunDetail/RunDetail';
 import { RunsTable } from './components/RunsTable/RunsTable';
-import { Filters, Pager } from './RunsPage.styles';
+import { Filters, Pager, QueueBar } from './RunsPage.styles';
 
 const STATE_OPTIONS = [
   { value: '', label: 'Todos os estados' },
@@ -74,14 +73,14 @@ function RunsList() {
 
   return (
     <>
-      <PageHeader title="Execuções" subtitle="Histórico completo, atualizado em tempo real." />
+      <PageHeader title="Execuções" subtitle="Histórico completo, atualizado em tempo real" />
       {queue && (
-        <Row $wrap>
+        <QueueBar>
           <Chip tone={queue.running > 0 ? 'info' : 'muted'}>{queue.running} rodando</Chip>
           <Chip tone={queue.queued > 0 ? 'warn' : 'muted'}>{queue.queued} na fila</Chip>
           {queue.waiting > 0 && <Chip>{queue.waiting} aguardando</Chip>}
           <Muted>Limite de {queue.maxConcurrentRuns} simultâneas</Muted>
-        </Row>
+        </QueueBar>
       )}
       <Filters>
         <Select
