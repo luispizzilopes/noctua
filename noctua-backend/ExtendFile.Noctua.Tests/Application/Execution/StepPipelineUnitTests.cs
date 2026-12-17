@@ -68,6 +68,13 @@ public class StepPipelineUnitTests
             return Task.CompletedTask;
         }
 
+        public Task DeleteAsync(Guid runId, CancellationToken cancellationToken = default)
+        {
+            lock (Entries)
+                Entries.Clear();
+            return Task.CompletedTask;
+        }
+
         public Task<RunLogPage> ReadAsync(Guid runId, int skip, int take, CancellationToken cancellationToken = default)
             => Task.FromResult(new RunLogPage(Entries.Skip(skip).Take(take).ToList(), Entries.Count));
     }

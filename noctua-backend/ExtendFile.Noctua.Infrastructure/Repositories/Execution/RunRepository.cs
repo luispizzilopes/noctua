@@ -77,6 +77,34 @@ public class RunRepository : IRunRepository
         => await Runs.Where(x => !NonFinal.Contains(x.State) && x.FinishedAtUtc != null && x.FinishedAtUtc >= sinceUtc)
             .OrderBy(x => x.FinishedAtUtc).ToListAsync(cancellationToken);
 
+    public Task<int> CountForBudgetAsync(Guid automationId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        => Runs.AsNoTracking().CountAsync(
+            x => x.AutomationId == automationId && !x.IsTest && x.State != RunState.Skipped && x.ScheduledAtUtc >= fromUtc && x.ScheduledAtUtc < toUtc,
+            cancellationToken);
+
+    public async Task<decimal> SumCostAsync(Guid automationId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    {
+        // O consumo de cada etapa mora no JSON dos detalhes: traz só eles e soma aqui (o volume é de uma pessoa).
+        var details = await Runs.AsNoTracking()
+            .Where(x => x.AutomationId == automationId && !x.IsTest && x.ScheduledAtUtc >= fromUtc && x.ScheduledAtUtc < toUtc)
+            .SelectMany(x => x.StepRuns).Select(s => s.Details)
+            .ToListAsync(cancellationToken);
+
+        return details.Sum(d => d?.Usage?.CostUsd ?? 0m);
+    }
+
+    public async Task<IReadOnlyList<Run>> ListSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken = default)
+        => await Runs.AsNoTracking()
+            .Where(x => (x.FinishedAtUtc ?? x.StartedAtUtc ?? x.CreatedAtUtc) >= sinceUtc)
+            .OrderBy(x => x.CreatedAtUtc).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Run>> ListPurgeableAsync(DateTime finishedBeforeUtc, int take, CancellationToken cancellationToken = default)
+        => await Runs.Where(x => !NonFinal.Contains(x.State) && x.FinishedAtUtc != null && x.FinishedAtUtc < finishedBeforeUtc && x.LogPurgedAtUtc == null)
+            .OrderBy(x => x.FinishedAtUtc).Take(take).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> GetNonFinalIdsAsync(IReadOnlyCollection<Guid> runIds, CancellationToken cancellationToken = default)
+        => (await Runs.AsNoTracking().Where(x => runIds.Contains(x.Id) && NonFinal.Contains(x.State)).Select(x => x.Id).ToListAsync(cancellationToken)).ToHashSet();
+
     public Task<int> CountByStateAsync(RunState state, CancellationToken cancellationToken = default)
         => Runs.AsNoTracking().CountAsync(x => x.State == state, cancellationToken);
 }

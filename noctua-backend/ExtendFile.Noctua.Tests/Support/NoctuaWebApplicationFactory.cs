@@ -79,6 +79,7 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jobs:RecoveryEnabled", EnableRecovery.ToString());
         builder.UseSetting("Jobs:ApprovalExpirationEnabled", EnableApprovalExpiration.ToString());
         builder.UseSetting("Jobs:NotificationDigestEnabled", "False");
+        builder.UseSetting("Jobs:RetentionCleanupEnabled", "False");
 
         builder.ConfigureTestServices(services =>
         {

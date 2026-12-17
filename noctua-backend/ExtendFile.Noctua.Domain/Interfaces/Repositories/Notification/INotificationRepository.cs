@@ -32,6 +32,15 @@ public interface INotificationRepository
     /// <summary>Alguma notificação com esse assunto, resolvida ou não (evita gerar o mesmo resumo duas vezes).</summary>
     Task<bool> AnyBySubjectAsync(string subjectRef, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Rastreadas: as antigas para apagar (RN-N05). As dos tipos em <paramref name="keepWhileOpen"/> que ainda não foram
+    /// resolvidas ficam: a pendência delas continua existindo.
+    /// </summary>
+    Task<IReadOnlyList<NotificationAggregate>> ListExpiredAsync(
+        DateTime lastEventBeforeUtc, IReadOnlyCollection<NotificationType> keepWhileOpen, int take, CancellationToken cancellationToken = default);
+
+    void Remove(NotificationAggregate notification);
+
     /// <summary>Somente leitura: as criadas no período, sem os próprios resumos.</summary>
     Task<IReadOnlyList<NotificationAggregate>> ListCreatedBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 }

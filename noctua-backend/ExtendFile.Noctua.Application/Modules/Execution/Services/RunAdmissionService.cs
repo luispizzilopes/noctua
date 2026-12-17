@@ -1,9 +1,11 @@
 using ErrorOr;
+using System.Globalization;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
+using ExtendFile.Noctua.Domain.Modules.Claude.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
@@ -37,13 +39,22 @@ public class RunAdmissionService
     private readonly IClock _clock;
     private readonly RunDefinitionLoader _loader;
     private readonly RunCancellationService _cancellation;
+    private readonly IInstanceTimeZoneProvider _timeZones;
+    private readonly IClaudeCodeRunner _claude;
 
-    public RunAdmissionService(IUnitOfWork unitOfWork, IClock clock, RunDefinitionLoader loader, RunCancellationService cancellation)
+    /// <summary>Execuções já admitidas nesta unidade de trabalho e ainda não gravadas, por automação e dia: contam no máximo diário (vários gatilhos do mesmo tique).</summary>
+    private readonly Dictionary<(Guid Automation, string Day), int> _pendingPerDay = [];
+
+    public RunAdmissionService(
+        IUnitOfWork unitOfWork, IClock clock, RunDefinitionLoader loader, RunCancellationService cancellation,
+        IInstanceTimeZoneProvider timeZones, IClaudeCodeRunner claude)
     {
         _unitOfWork = unitOfWork;
         _clock = clock;
         _loader = loader;
         _cancellation = cancellation;
+        _timeZones = timeZones;
+        _claude = claude;
     }
 
     public async Task<ErrorOr<AdmissionResult>> AdmitAsync(AdmissionRequest request, CancellationToken cancellationToken = default)
@@ -100,7 +111,64 @@ public class RunAdmissionService
             }
         }
 
+        // Orçamento: depois da sobreposição, antes de entrar na fila (RN-L05). Teste e execução Pulada nunca contam.
+        if (!request.IsTest)
+        {
+            var budget = await CheckBudgetAsync(automation, definition, run.ScheduledAtUtc, cancellationToken);
+            if (budget is { } reached)
+            {
+                automation.RecordBudgetReached(reached.Period, reached.Key);
+                return Fail(run.Skip(RunErrors.BudgetReason, now), run, toSignal);
+            }
+        }
+
         return Fail(run.Queue(now), run, toSignal);
+    }
+
+    private sealed record BudgetHit(BudgetPeriod Period, string Key);
+
+    /// <summary>
+    /// Máximo de execuções por dia e custo máximo por mês, ambos no fuso da automação (RN-L05). O custo só vale com chave de API: com a
+    /// conta do Claude Code não há custo estimado e o máximo mensal é ignorado.
+    /// </summary>
+    private async Task<BudgetHit?> CheckBudgetAsync(
+        AutomationAggregate automation, AutomationDocument definition, DateTime scheduledAtUtc, CancellationToken cancellationToken)
+    {
+        if (automation.MaxRunsPerDay is null && automation.MaxCostPerMonth is null)
+            return null;
+
+        var zone = RunTimeZone.Of(definition, await _timeZones.GetAsync(cancellationToken));
+        var local = TimeZoneInfo.ConvertTimeFromUtc(scheduledAtUtc, zone).Date;
+
+        if (automation.MaxRunsPerDay is { } maxPerDay)
+        {
+            var key = local.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            var used = await _unitOfWork.RunRepository.CountForBudgetAsync(
+                automation.Id, ScheduleCalculator.ToUtc(local, zone), ScheduleCalculator.ToUtc(local.AddDays(1), zone), cancellationToken);
+
+            if (used + _pendingPerDay.GetValueOrDefault((automation.Id, key)) >= maxPerDay)
+                return new BudgetHit(BudgetPeriod.Daily, key);
+
+            _pendingPerDay[(automation.Id, key)] = _pendingPerDay.GetValueOrDefault((automation.Id, key)) + 1;
+        }
+
+        if (automation.MaxCostPerMonth is { } maxCost && await UsesApiKeyAsync(cancellationToken))
+        {
+            var monthStart = new DateTime(local.Year, local.Month, 1);
+            var cost = await _unitOfWork.RunRepository.SumCostAsync(
+                automation.Id, ScheduleCalculator.ToUtc(monthStart, zone), ScheduleCalculator.ToUtc(monthStart.AddMonths(1), zone), cancellationToken);
+
+            if (cost >= maxCost)
+                return new BudgetHit(BudgetPeriod.Monthly, monthStart.ToString("yyyyMM", CultureInfo.InvariantCulture));
+        }
+
+        return null;
+    }
+
+    private async Task<bool> UsesApiKeyAsync(CancellationToken cancellationToken)
+    {
+        var status = await _claude.GetStatusAsync(cancellationToken);
+        return !status.IsError && status.Value.AccessMode == ClaudeAccessMode.ApiKey;
     }
 
     private static ErrorOr<AdmissionResult> Fail(ErrorOr<Success> result, Run run, List<Guid> toSignal)

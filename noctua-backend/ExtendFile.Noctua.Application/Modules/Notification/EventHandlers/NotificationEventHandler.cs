@@ -1,6 +1,7 @@
 using ExtendFile.Noctua.Application.Modules.Notification.Services;
 using ExtendFile.Noctua.Domain.Interfaces.Logger;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Events;
 using ExtendFile.Noctua.Domain.Modules.Notification.Aggregates;
@@ -25,7 +26,8 @@ public class NotificationEventHandler :
     INotificationHandler<ActionBlocked>,
     INotificationHandler<ModelSwitched>,
     INotificationHandler<MissedRunsDetected>,
-    INotificationHandler<PullRequestOpened>
+    INotificationHandler<PullRequestOpened>,
+    INotificationHandler<BudgetReached>
 {
     public static string ApprovalSubject(Guid runId) => $"approval:{runId:N}";
     public static string RunSubject(Guid runId) => $"run:{runId:N}";
@@ -117,6 +119,22 @@ public class NotificationEventHandler :
     public Task Handle(PullRequestOpened e, CancellationToken cancellationToken)
         => PublishAsync(e.AutomationId, e.RunId, name => new NotificationDraft(
             NotificationType.PullRequestOpened, "PR aberto", $"\"{name}\" abriu um PR: {e.Url}", e.AutomationId, name, e.RunId), cancellationToken);
+
+    /// <summary>Orçamento atingido (RN-L05): o evento sai uma vez por automação e período, então a notificação também.</summary>
+    public async Task Handle(BudgetReached e, CancellationToken cancellationToken)
+    {
+        await GuardAsync(async () =>
+        {
+            var automation = await _unitOfWork.AutomationRepository.GetByIdAsync(e.AutomationId, cancellationToken);
+            var name = automation?.Name ?? "Automação removida";
+            var message = e.Period == BudgetPeriod.Daily
+                ? $"\"{name}\" chegou ao máximo de {automation?.MaxRunsPerDay} execução(ões) por dia. Novas execuções ficam puladas até amanhã."
+                : $"\"{name}\" chegou ao custo máximo de US$ {automation?.MaxCostPerMonth:0.00} no mês. Novas execuções ficam puladas até o mês que vem.";
+
+            await _publisher.PublishAsync(new NotificationDraft(
+                NotificationType.BudgetReached, "Orçamento atingido", message, e.AutomationId, name, null, $"budget:{e.AutomationId:N}:{e.PeriodKey}"), cancellationToken);
+        }, e);
+    }
 
     // ---------- resolução (RN-N04)
 

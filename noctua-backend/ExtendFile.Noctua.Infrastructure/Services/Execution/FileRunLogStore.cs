@@ -53,6 +53,21 @@ public sealed class FileRunLogStore : IRunLogStore
         }
     }
 
+    public async Task DeleteAsync(Guid runId, CancellationToken cancellationToken = default)
+    {
+        await Gate.WaitAsync(cancellationToken);
+        try
+        {
+            var file = FileOf(runId);
+            if (File.Exists(file))
+                File.Delete(file);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
     public async Task<RunLogPage> ReadAsync(Guid runId, int skip, int take, CancellationToken cancellationToken = default)
     {
         var file = FileOf(runId);

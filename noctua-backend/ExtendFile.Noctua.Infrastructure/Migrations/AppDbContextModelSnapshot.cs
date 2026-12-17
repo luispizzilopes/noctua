@@ -27,6 +27,14 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<int?>("ApprovalDeadlineHours")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("BudgetNotifiedDay")
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BudgetNotifiedMonth")
+                        .HasMaxLength(6)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("CreateTaskWhenNoAction")
                         .HasColumnType("INTEGER");
 
@@ -323,6 +331,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<bool>("IsTest")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("LogPurgedAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("NextItemIndex")
                         .HasColumnType("INTEGER");
 
@@ -389,6 +400,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FinishedAtUtc");
 
                     b.HasIndex("ResumeAtUtc");
 
@@ -1489,6 +1502,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasColumnType("TEXT");
 
                             b1.HasKey("Id");
+
+                            b1.HasIndex("FinishedAtUtc");
 
                             b1.HasIndex("RunId", "StepKey");
 

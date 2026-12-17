@@ -51,3 +51,9 @@ public record PullRequestOpened(Guid RunId, Guid AutomationId, string StepKey, s
 
 /// <summary>A automação foi ativada ou retomada; resolve a notificação de suspensão (RN-N04).</summary>
 public record AutomationActivated(Guid AutomationId) : IDomainEvent;
+
+/// <summary>
+/// O orçamento da automação foi atingido e novas execuções passam a ser puladas até o próximo período (RN-L05). Emitido uma
+/// única vez por automação e período: <paramref name="PeriodKey"/> é o dia (<c>yyyyMMdd</c>) ou o mês (<c>yyyyMM</c>).
+/// </summary>
+public record BudgetReached(Guid AutomationId, ExtendFile.Noctua.Domain.Modules.Automation.Enums.BudgetPeriod Period, string PeriodKey) : IDomainEvent;

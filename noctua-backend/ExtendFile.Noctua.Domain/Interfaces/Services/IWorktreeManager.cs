@@ -22,6 +22,9 @@ public interface IWorktreeManager
     Task<ErrorOr<Success>> RemoveWorktreeAsync(
         string repositoryPath, string worktreePath, string branch, string commitMessage, CancellationToken cancellationToken = default);
 
+    /// <summary>Esquece as cópias de trabalho cuja pasta não existe mais (<c>git worktree prune</c>).</summary>
+    Task PruneAsync(string repositoryPath, CancellationToken cancellationToken = default);
+
     /// <summary>Arquivos que a branch alterou em relação à base (committados).</summary>
     Task<IReadOnlyList<string>> ChangedFilesAsync(string repositoryPath, string baseBranch, string branch, CancellationToken cancellationToken = default);
 

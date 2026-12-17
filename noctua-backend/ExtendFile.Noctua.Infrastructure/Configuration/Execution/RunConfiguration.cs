@@ -48,6 +48,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.HadOptionalFailure).IsRequired();
         builder.Property(x => x.FinalResult).HasColumnName("ResultJson").HasJsonConversion();
         builder.Property(x => x.DeliveryWarnings).IsRequired().HasJsonConversion();
+        builder.Property(x => x.LogPurgedAtUtc);
         builder.Property(x => x.ActiveRepeatStepKey).HasMaxLength(100);
         builder.Property(x => x.NextItemIndex);
 
@@ -56,6 +57,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.HasIndex(x => new { x.AutomationId, x.State });
         builder.HasIndex(x => new { x.State, x.Priority, x.ScheduledAtUtc });
         builder.HasIndex(x => x.ResumeAtUtc);
+        builder.HasIndex(x => x.FinishedAtUtc);   // consumo, painel e retenção olham por quando a execução terminou
 
         builder.OwnsMany(x => x.StepRuns, step =>
         {
@@ -76,6 +78,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             step.Property(s => s.Failure).HasJsonConversion();
             step.Property(s => s.Details).HasJsonConversion();
             step.HasIndex("RunId", nameof(ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun.StepKey));
+            step.HasIndex(s => s.FinishedAtUtc);
         });
 
         builder.OwnsMany(x => x.Approvals, approval =>

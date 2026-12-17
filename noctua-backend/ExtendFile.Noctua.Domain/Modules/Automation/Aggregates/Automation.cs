@@ -44,6 +44,10 @@ public partial class Automation : AggregateRoot<Guid>
     public decimal? MaxCostPerMonth { get; private set; }
     public bool CreateTaskWhenNoAction { get; private set; }
 
+    /// <summary>Dia (<c>yyyyMMdd</c>) e mês (<c>yyyyMM</c>) em que o aviso de orçamento atingido já foi emitido: um aviso por período (RN-L05).</summary>
+    public string? BudgetNotifiedDay { get; private set; }
+    public string? BudgetNotifiedMonth { get; private set; }
+
     /// <summary>Modo "uma por item encontrado" sem repetição: a etapa e o campo de lista de onde saem os itens.</summary>
     public string? ItemSourceStepKey { get; private set; }
     public string? ItemSourceField { get; private set; }

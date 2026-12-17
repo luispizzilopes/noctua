@@ -15,10 +15,13 @@ public class GetInstanceStatusUseCase : IUseCase
     private readonly IInstanceEnvironment _environment;
     private readonly IClaudeCodeRunner _claudeRunner;
     private readonly QueueStatusProvider _queueStatus;
+    private readonly IServiceRegistrationDetector _service;
 
     public GetInstanceStatusUseCase(
-        IUnitOfWork unitOfWork, IInstanceEnvironment environment, IClaudeCodeRunner claudeRunner, QueueStatusProvider queueStatus)
+        IUnitOfWork unitOfWork, IInstanceEnvironment environment, IClaudeCodeRunner claudeRunner, QueueStatusProvider queueStatus,
+        IServiceRegistrationDetector service)
     {
+        _service = service;
         _queueStatus = queueStatus;
         _unitOfWork = unitOfWork;
         _environment = environment;
@@ -37,6 +40,17 @@ public class GetInstanceStatusUseCase : IUseCase
                 claude.Value.Installed, claude.Value.Version, claude.Value.AccessMode, claude.Value.Ready, claude.Value.Message);
 
         return new InstanceStatusResponse(ApplicationVersion.Current, _environment.DataFolder, settings.TimeZoneId, claudeResponse,
-            await _queueStatus.GetAsync(cancellationToken));
+            await _queueStatus.GetAsync(cancellationToken), await AvailabilityAsync(cancellationToken));
+    }
+
+    /// <summary>Automação ativa e a instância fora do início automático: as automações só rodam enquanto o Noctua estiver aberto (RN-L07).</summary>
+    private async Task<AvailabilityResponse> AvailabilityAsync(CancellationToken cancellationToken)
+    {
+        var registration = await _service.DetectAsync(cancellationToken);
+        var warning = !registration.Registered && await _unitOfWork.AutomationRepository.AnyActiveAsync(cancellationToken)
+            ? "As automações só rodam enquanto o Noctua estiver aberto. Rode scripts/install-service.sh para iniciar com o sistema."
+            : null;
+
+        return new AvailabilityResponse(registration.Registered, registration.Mechanism, registration.Detail, warning);
     }
 }

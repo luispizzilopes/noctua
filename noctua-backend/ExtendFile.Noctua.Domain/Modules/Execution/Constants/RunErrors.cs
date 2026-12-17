@@ -61,4 +61,11 @@ public static class RunErrors
         "Task.NotFromRun", "Essa tarefa não foi criada por uma execução, então não há execução para abrir, aprovar ou repetir.");
 
     public static readonly Error TaskKindInvalid = Error.Validation("kind", "O tipo da tarefa deve ser \"card\" ou \"todo-item\".");
+
+    /// <summary>Motivo registrado nas execuções puladas pelo orçamento da automação (RN-L05).</summary>
+    public const string BudgetReason = "orçamento atingido";
+
+    /// <summary>410: o log completo foi apagado pela retenção; o resultado e os resumos continuam no histórico (RN-E11).</summary>
+    public static readonly Error LogExpired = Error.Custom(410, "Run.LogExpired",
+        "O log completo dessa execução expirou pela retenção e foi apagado. O estado, os resumos e o resultado final continuam disponíveis.");
 }

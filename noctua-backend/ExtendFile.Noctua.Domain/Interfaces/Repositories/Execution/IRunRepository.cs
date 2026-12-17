@@ -35,5 +35,20 @@ public interface IRunRepository
     /// <summary>Rastreadas: execuções que terminaram (qualquer estado final) a partir do instante dado, para reprocessar entregas faltantes.</summary>
     Task<IReadOnlyList<RunAggregate>> ListFinishedSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>Quantas execuções contam para o máximo diário: não de teste e não Puladas, com horário previsto no período (RN-L05).</summary>
+    Task<int> CountForBudgetAsync(Guid automationId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Custo estimado acumulado pelas etapas das execuções não de teste da automação com horário previsto no período (RN-L05).</summary>
+    Task<decimal> SumCostAsync(Guid automationId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Somente leitura, com as etapas: execuções que terminaram (ou começaram, se ainda não terminaram) a partir do instante dado. Alimenta consumo e painel.</summary>
+    Task<IReadOnlyList<RunAggregate>> ListSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Rastreadas: execuções finais terminadas antes do instante dado cujo log ainda não foi apagado, as mais antigas primeiro (RN-E11).</summary>
+    Task<IReadOnlyList<RunAggregate>> ListPurgeableAsync(DateTime finishedBeforeUtc, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>Dos ids dados, os de execuções que ainda não terminaram (ou que não existem mais não entram).</summary>
+    Task<IReadOnlySet<Guid>> GetNonFinalIdsAsync(IReadOnlyCollection<Guid> runIds, CancellationToken cancellationToken = default);
+
     Task<int> CountByStateAsync(RunState state, CancellationToken cancellationToken = default);
 }

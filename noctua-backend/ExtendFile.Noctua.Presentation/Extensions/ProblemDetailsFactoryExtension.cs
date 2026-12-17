@@ -50,6 +50,7 @@ public static class ProblemDetailsFactoryExtension
         ErrorType.Conflict => StatusCodes.Status409Conflict,
         ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
         ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+        (ErrorType)410 => StatusCodes.Status410Gone,
         _ => StatusCodes.Status500InternalServerError
     };
 
@@ -60,6 +61,7 @@ public static class ProblemDetailsFactoryExtension
         StatusCodes.Status403Forbidden => "Acesso negado.",
         StatusCodes.Status404NotFound => "Recurso não encontrado.",
         StatusCodes.Status409Conflict => "Conflito.",
+        StatusCodes.Status410Gone => "Recurso expirado.",
         StatusCodes.Status413PayloadTooLarge => "Corpo da requisição grande demais.",
         _ => "Ocorreu um erro inesperado."
     };

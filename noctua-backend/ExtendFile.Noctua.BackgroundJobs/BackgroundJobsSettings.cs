@@ -10,6 +10,7 @@ public class BackgroundJobsSettings
     public bool RecoveryEnabled { get; set; } = true;
     public bool ApprovalExpirationEnabled { get; set; } = true;
     public bool NotificationDigestEnabled { get; set; } = true;
+    public bool RetentionCleanupEnabled { get; set; } = true;
 
     /// <summary>Intervalo do <see cref="Execution.SchedulerJob"/> (RN-G01: a cada 30 s).</summary>
     public int SchedulerIntervalSeconds { get; set; } = 30;
@@ -19,4 +20,7 @@ public class BackgroundJobsSettings
 
     /// <summary>Intervalo do <see cref="Execution.NotificationDigestJob"/> (RN-N08, RN-N12: a cada 1 min).</summary>
     public int NotificationDigestIntervalSeconds { get; set; } = 60;
+
+    /// <summary>Intervalo do <see cref="Execution.RetentionCleanupJob"/> (RN-E11: de hora em hora).</summary>
+    public int RetentionCleanupIntervalSeconds { get; set; } = 3600;
 }

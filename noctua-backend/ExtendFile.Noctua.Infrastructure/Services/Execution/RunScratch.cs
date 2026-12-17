@@ -55,6 +55,48 @@ public sealed class RunScratch : IRunScratch
         return relative;
     }
 
+    public void PurgeArtifacts(Guid runId) => DeleteFolder(ArtifactsFolder(runId));
+
+    public IReadOnlyList<(Guid RunId, string Path)> ListLeftoverFolders()
+    {
+        var found = new List<(Guid, string)>();
+        foreach (var root in new[] { _paths.Tmp, _paths.Worktrees })
+        {
+            if (!Directory.Exists(root))
+                continue;
+
+            foreach (var folder in Directory.EnumerateDirectories(root))
+            {
+                // O nome é o id da execução (32 dígitos), com sufixo "-<item>" nas cópias de trabalho de repetição.
+                var name = System.IO.Path.GetFileName(folder);
+                if (name.Length >= 32 && Guid.TryParseExact(name[..32], "N", out var runId))
+                    found.Add((runId, folder));
+            }
+        }
+
+        return found;
+    }
+
+    public void DeleteFolder(string path)
+    {
+        // Só apaga dentro da pasta de dados do Noctua, nunca um caminho qualquer.
+        var full = System.IO.Path.GetFullPath(path);
+        var inside = new[] { _paths.Tmp, _paths.Worktrees, _paths.Artifacts }
+            .Any(root => full.StartsWith(System.IO.Path.GetFullPath(root) + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal));
+        if (!inside)
+            throw new InvalidOperationException("Caminho fora da pasta de dados do Noctua.");
+
+        try
+        {
+            if (Directory.Exists(full))
+                Directory.Delete(full, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Em uso por outro processo: a próxima limpeza tenta de novo.
+        }
+    }
+
     public void Cleanup(Guid runId)
     {
         foreach (var folder in new[] { RunFolder(runId), Path.Combine(_paths.Worktrees, runId.ToString("N")) })

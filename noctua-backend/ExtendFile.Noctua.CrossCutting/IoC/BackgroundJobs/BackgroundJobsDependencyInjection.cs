@@ -24,5 +24,7 @@ public static class BackgroundJobsDependencyInjection
             services.AddHostedService<ApprovalExpirationJob>();
         if (settings.NotificationDigestEnabled)
             services.AddHostedService<NotificationDigestJob>();
+        if (settings.RetentionCleanupEnabled)
+            services.AddHostedService<RetentionCleanupJob>();
     }
 }

@@ -23,8 +23,11 @@ public class GetRunLogUseCase : IUseCase
     public async Task<ErrorOr<PaginedResult<RunLogEntryResponse>>> ExecuteAsync(
         Guid runId, PaginationParams pagination, CancellationToken cancellationToken = default)
     {
-        if (await _unitOfWork.RunRepository.GetByIdAsync(runId, cancellationToken) is null)
+        var run = await _unitOfWork.RunRepository.GetByIdAsync(runId, cancellationToken);
+        if (run is null)
             return RunErrors.NotFound;
+        if (run.LogPurgedAtUtc is not null)
+            return RunErrors.LogExpired;   // a retenção apagou o log; o resultado e os resumos continuam (RN-E11)
 
         var page = await _store.ReadAsync(runId, pagination.Skip, pagination.FinalSize, cancellationToken);
         return new PaginedResult<RunLogEntryResponse>

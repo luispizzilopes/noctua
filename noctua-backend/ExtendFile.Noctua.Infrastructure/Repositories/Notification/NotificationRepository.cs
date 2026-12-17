@@ -59,6 +59,14 @@ public class NotificationRepository : INotificationRepository
     public Task<bool> AnyBySubjectAsync(string subjectRef, CancellationToken cancellationToken = default)
         => Notifications.AsNoTracking().AnyAsync(x => x.SubjectRef == subjectRef, cancellationToken);
 
+    public async Task<IReadOnlyList<NotificationAggregate>> ListExpiredAsync(
+        DateTime lastEventBeforeUtc, IReadOnlyCollection<NotificationType> keepWhileOpen, int take, CancellationToken cancellationToken = default)
+        => await Notifications
+            .Where(x => x.LastAtUtc < lastEventBeforeUtc && !(x.ResolvedAtUtc == null && keepWhileOpen.Contains(x.Type)))
+            .OrderBy(x => x.LastAtUtc).Take(take).ToListAsync(cancellationToken);
+
+    public void Remove(NotificationAggregate notification) => Notifications.Remove(notification);
+
     public async Task<IReadOnlyList<NotificationAggregate>> ListCreatedBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
         => await Notifications.AsNoTracking()
             .Where(x => x.CreatedAtUtc >= fromUtc && x.CreatedAtUtc < toUtc

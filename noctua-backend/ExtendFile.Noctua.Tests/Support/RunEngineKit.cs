@@ -30,6 +30,7 @@ public sealed class RunEngineKit : IDisposable
     public ScriptedNextStepResolver Resolver { get; } = new();
     public DomainEventRecorder Events { get; } = new();
     public RecordingOsNotifier OsAlerts { get; } = new();
+    public FakeServiceDetector ServiceDetector { get; } = new();
     public HttpClient Client { get; private set; } = null!;
     public string Token { get; private set; } = string.Empty;
 
@@ -87,6 +88,8 @@ public sealed class RunEngineKit : IDisposable
             services.AddSingleton(ClaudeTestKit.Settings(fake.ScriptPath));
 
         services.AddSingleton<INotificationHandler<MissedRunsDetected>>(Events);
+        services.RemoveAll<IServiceRegistrationDetector>();
+        services.AddSingleton<IServiceRegistrationDetector>(ServiceDetector);
         services.RemoveAll<IOsNotifier>();
         services.AddSingleton<IOsNotifier>(OsAlerts);
         services.RemoveAll<IClock>();
@@ -335,4 +338,13 @@ public sealed class RecordingOsNotifier : IOsNotifier
             _alerts.Add((title, message));
         return Task.CompletedTask;
     }
+}
+
+/// <summary>Detector de serviço dos testes: nunca olha o HOME de quem roda a suíte.</summary>
+public sealed class FakeServiceDetector : IServiceRegistrationDetector
+{
+    public bool Registered { get; set; }
+
+    public Task<ServiceRegistration> DetectAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(new ServiceRegistration(Registered, Registered ? "launchd" : null, null));
 }

@@ -46,6 +46,7 @@ public static class ApplicationDependencyInjection
         services.AddConditionEvaluation();
         services.AddTaskDelivery();
         services.AddScoped<NotificationPublisher>();
+        services.AddScoped<NextOccurrencesService>();
         services.AddScoped<RunAdmissionService>();
         services.AddScoped<RunCancellationService>();
         services.AddScoped<QueueStatusProvider>();

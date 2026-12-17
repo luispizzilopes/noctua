@@ -88,6 +88,9 @@ public class AutomationRepository : IAutomationRepository
             .OrderBy(x => x.Name).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> AnyActiveAsync(CancellationToken cancellationToken = default)
+        => _context.Set<AutomationAggregate>().AsNoTracking().AnyAsync(x => x.DeletedAtUtc == null && x.Status == AutomationStatus.Active, cancellationToken);
+
     public async Task AddVersionAsync(AutomationVersion version, CancellationToken cancellationToken = default)
         => await _context.Set<AutomationVersion>().AddAsync(version, cancellationToken);
 

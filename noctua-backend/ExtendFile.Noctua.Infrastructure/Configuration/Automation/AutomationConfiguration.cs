@@ -37,6 +37,8 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
         builder.Property(x => x.NotificationPreferences).IsRequired().HasJsonConversion();
         builder.Property(x => x.NotificationsMutedUntilUtc);
         builder.Property(x => x.NotificationsMutedIndefinitely).IsRequired();
+        builder.Property(x => x.BudgetNotifiedDay).HasMaxLength(8);
+        builder.Property(x => x.BudgetNotifiedMonth).HasMaxLength(6);
         builder.Property(x => x.ItemSourceStepKey).HasMaxLength(100);
         builder.Property(x => x.ItemSourceField).HasMaxLength(100);
         builder.Property(x => x.CurrentVersion).IsRequired();

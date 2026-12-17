@@ -19,6 +19,14 @@ public interface IRunScratch
     /// <summary>Copia o arquivo para a área de artefatos da execução, mantendo o caminho relativo. Devolve o caminho dentro dela.</summary>
     string CopyToArtifacts(Guid runId, string sourceRoot, string relativePath);
 
+    /// <summary>Apaga os artefatos copiados da execução (retenção, RN-E11).</summary>
+    void PurgeArtifacts(Guid runId);
+
+    /// <summary>Pastas em <c>tmp/</c> e <c>worktrees/</c> e a execução a que cada uma pertence (pelo nome), para achar sobras.</summary>
+    IReadOnlyList<(Guid RunId, string Path)> ListLeftoverFolders();
+
+    void DeleteFolder(string path);
+
     /// <summary>Apaga a pasta temporária e as anotações; os artefatos ficam.</summary>
     void Cleanup(Guid runId);
 }

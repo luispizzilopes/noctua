@@ -72,6 +72,9 @@ public class Run : AggregateRoot<Guid>
     /// <summary>Avisos da entrega das tarefas (ex.: o destino foi excluído no meio da execução); a execução não muda de estado por causa deles.</summary>
     public IReadOnlyList<string> DeliveryWarnings { get; private set; } = [];
 
+    /// <summary>Quando o log completo e os artefatos foram apagados pela retenção (RN-E11); o registro, os resumos e o resultado final ficam.</summary>
+    public DateTime? LogPurgedAtUtc { get; private set; }
+
     /// <summary>Em repetição por item: a etapa que abre o bloco em andamento e o item atual (RN-S17).</summary>
     public string? ActiveRepeatStepKey { get; private set; }
     public int? NextItemIndex { get; private set; }
@@ -452,6 +455,8 @@ public class Run : AggregateRoot<Guid>
     // ---------- resultado e entrega
 
     public void SetResult(RunResult result) => FinalResult = result;
+
+    public void MarkLogPurged(DateTime nowUtc) => LogPurgedAtUtc ??= nowUtc;
 
     public void AddDeliveryWarning(string warning)
     {

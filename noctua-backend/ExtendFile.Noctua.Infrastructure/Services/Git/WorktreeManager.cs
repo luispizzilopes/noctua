@@ -91,6 +91,12 @@ public class WorktreeManager : IWorktreeManager
         return Result.Success;
     }
 
+    public async Task PruneAsync(string repositoryPath, CancellationToken cancellationToken = default)
+    {
+        if (Directory.Exists(repositoryPath))
+            await GitAsync(repositoryPath, ["worktree", "prune"], ShortTimeout, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<string>> ChangedFilesAsync(
         string repositoryPath, string baseBranch, string branch, CancellationToken cancellationToken = default)
     {
