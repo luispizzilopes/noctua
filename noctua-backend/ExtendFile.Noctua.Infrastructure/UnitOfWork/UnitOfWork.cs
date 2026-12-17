@@ -44,6 +44,7 @@ public class UnitOfWork : IUnitOfWork
     private TodoItemRepository? _todoItemRepository;
     private AutomationRepository? _automationRepository;
     private RunRepository? _runRepository;
+    private RunTaskLinkRepository? _runTaskLinkRepository;
 
     public UnitOfWork(
         AppDbContext context,
@@ -89,6 +90,9 @@ public class UnitOfWork : IUnitOfWork
 
     public IRunRepository RunRepository
         => _runRepository ??= new RunRepository(_context);
+
+    public IRunTaskLinkRepository RunTaskLinkRepository
+        => _runTaskLinkRepository ??= new RunTaskLinkRepository(_context);
 
     public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {

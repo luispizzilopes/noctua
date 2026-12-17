@@ -12,13 +12,16 @@ public class TodoItem : AggregateRoot<Guid>
     public double Position { get; private set; }
     public TaskContent Content { get; private set; } = null!;
     public TodoItemStatus Status { get; private set; } = TodoItemStatus.Pending;
+
+    /// <summary>Chave de deduplicação das tarefas geradas por execução (RN-K10); nula nos itens criados à mão.</summary>
+    public string? DedupKey { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
 
     private TodoItem() { }
 
-    public static TodoItem Create(Guid todoListId, TaskContent content, double position, DateTime nowUtc)
+    public static TodoItem Create(Guid todoListId, TaskContent content, double position, DateTime nowUtc, string? dedupKey = null)
     {
         var item = new TodoItem
         {
@@ -26,12 +29,15 @@ public class TodoItem : AggregateRoot<Guid>
             TodoListId = todoListId,
             Position = position,
             Content = content,
+            DedupKey = dedupKey,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc
         };
         item.AddEvent(new TodoItemChanged(item.Id, todoListId, TodoItemChange.Created));
         return item;
     }
+
+    public void SetDedupKey(string? key) => DedupKey = key;
 
     public void UpdateContent(TaskContent content, DateTime nowUtc)
     {

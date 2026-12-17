@@ -20,6 +20,14 @@ public class TodoItemRepository : ITodoItemRepository
     public Task<TodoItemAggregate?> GetByIdAsync(Guid todoListId, Guid itemId, CancellationToken cancellationToken = default)
         => _context.Set<TodoItemAggregate>().FirstOrDefaultAsync(x => x.Id == itemId && x.TodoListId == todoListId, cancellationToken);
 
+    public Task<TodoItemAggregate?> FindByIdAsync(Guid itemId, CancellationToken cancellationToken = default)
+        => _context.Set<TodoItemAggregate>().FirstOrDefaultAsync(x => x.Id == itemId, cancellationToken);
+
+    public Task<TodoItemAggregate?> FindOpenByDedupKeyAsync(Guid automationId, string dedupKey, CancellationToken cancellationToken = default)
+        => _context.Set<TodoItemAggregate>()
+            .Where(x => x.DedupKey == dedupKey && x.Content.AutomationId == automationId && x.Status == ExtendFile.Noctua.Domain.Modules.Todo.Enums.TodoItemStatus.Pending)
+            .OrderBy(x => x.CreatedAtUtc).FirstOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(TodoItemAggregate item, CancellationToken cancellationToken = default)
         => await _context.Set<TodoItemAggregate>().AddAsync(item, cancellationToken);
 

@@ -21,7 +21,8 @@ public record CardResponse(
     bool MovedByUser,
     DateTime? ArchivedAtUtc,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc)
+    DateTime UpdatedAtUtc,
+    IReadOnlyList<TaskRecurrence> Recurrences)
 {
     public static CardResponse From(CardAggregate card) => new(
         card.Id,
@@ -39,5 +40,6 @@ public record CardResponse(
         card.MovedByUser,
         card.ArchivedAtUtc,
         card.CreatedAtUtc,
-        card.UpdatedAtUtc);
+        card.UpdatedAtUtc,
+        card.Content.Recurrences);
 }

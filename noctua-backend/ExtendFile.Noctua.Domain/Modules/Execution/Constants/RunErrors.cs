@@ -51,4 +51,14 @@ public static class RunErrors
 
     public static readonly Error InvalidEditedOutput = Error.Validation(
         "editedOutput", "A saída editada deve ter um resumo de até 280 caracteres e os campos em JSON (objeto).");
+
+    public static readonly Error ResultNotReady = Error.Conflict(
+        "Run.ResultNotReady", "O resultado final só existe quando a execução termina.");
+
+    public static readonly Error TaskNotFound = Error.NotFound("Task.NotFound", "Tarefa não encontrada.");
+
+    public static readonly Error TaskNotFromRun = Error.Conflict(
+        "Task.NotFromRun", "Essa tarefa não foi criada por uma execução, então não há execução para abrir, aprovar ou repetir.");
+
+    public static readonly Error TaskKindInvalid = Error.Validation("kind", "O tipo da tarefa deve ser \"card\" ou \"todo-item\".");
 }

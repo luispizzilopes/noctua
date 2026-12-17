@@ -30,7 +30,7 @@ public partial class Automation
     private sealed record SettingsSpec(
         TaskCreationMode TaskCreationMode, MissedRunPolicy MissedRunPolicy, OverlapPolicy OverlapPolicy, AutomationPriority Priority,
         int? ApprovalDeadlineHours, int? MaxRunsPerDay, decimal? MaxCostPerMonth, bool CreateTaskWhenNoAction,
-        IReadOnlyList<EntryColumnDocument> EntryColumns);
+        IReadOnlyList<EntryColumnDocument> EntryColumns, ItemSourceDocument? ItemSource);
 
     private ErrorOr<Success> Apply(AutomationDocument document, AuthoringRules rules)
     {
@@ -53,6 +53,7 @@ public partial class Automation
 
         var settings = ValidateSettings(document.Settings, destination, rules, errors);
         var steps = ValidateSteps(document.Steps, rules, errors, out var renamedKeys);
+        ValidateItemSource(settings.ItemSource, document.Steps, errors);
         var triggers = ValidateTriggers(document.Triggers, name, rules, errors);
 
         if (errors.Count > 0)
@@ -72,6 +73,8 @@ public partial class Automation
         MaxRunsPerDay = settings.MaxRunsPerDay;
         MaxCostPerMonth = settings.MaxCostPerMonth;
         CreateTaskWhenNoAction = settings.CreateTaskWhenNoAction;
+        ItemSourceStepKey = settings.ItemSource?.StepKey;
+        ItemSourceField = settings.ItemSource?.Field;
         ReplaceTags(tags);
         ReplaceEntryColumns(settings.EntryColumns);
         ReplaceSteps(steps);
@@ -169,7 +172,31 @@ public partial class Automation
         }
 
         return new SettingsSpec(mode, missed, overlap, priority, document.ApprovalDeadlineHours, document.MaxRunsPerDay,
-            document.MaxCostPerMonth, document.CreateTaskWhenNoAction ?? false, entryColumns);
+            document.MaxCostPerMonth, document.CreateTaskWhenNoAction ?? false, entryColumns, document.ItemSource is { } source ? Normalize(source) : null);
+    }
+
+    private static ItemSourceDocument Normalize(ItemSourceDocument source)
+        => new(source.StepKey?.Trim() ?? string.Empty, source.Field?.Trim() ?? string.Empty);
+
+    /// <summary>A fonte dos itens (RN-K03) é uma etapa da automação e um campo de lista que ela retorna.</summary>
+    private static void ValidateItemSource(ItemSourceDocument? source, IReadOnlyList<StepDocument>? steps, List<Error> errors)
+    {
+        if (source is null)
+            return;
+
+        var step = (steps ?? []).FirstOrDefault(s => s.Key == source.StepKey);
+        if (step is null)
+        {
+            errors.Add(AutomationErrors.Invalid("settings.itemSource.stepKey", $"A etapa \"{source.StepKey}\" não existe na automação."));
+            return;
+        }
+
+        var fields = step.ReturnFields ?? ActionTypeCatalog.Get(step.ActionType).ReturnFields;
+        var field = fields.FirstOrDefault(f => f.Name == source.Field);
+        if (field is null)
+            errors.Add(AutomationErrors.Invalid("settings.itemSource.field", $"A etapa \"{step.Name}\" não define o campo \"{source.Field}\"."));
+        else if (field.Type is not (ReturnFieldType.TextList or ReturnFieldType.ObjectList))
+            errors.Add(AutomationErrors.Invalid("settings.itemSource.field", $"O campo \"{field.Name}\" não é uma lista, então não pode gerar uma tarefa por item."));
     }
 
     // ---------- etapas

@@ -19,11 +19,13 @@ public class TodoItemConfiguration : IEntityTypeConfiguration<TodoItemAggregate>
         builder.Property(x => x.Position).IsRequired();
         builder.Property(x => x.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.CompletedAtUtc);
+        builder.Property(x => x.DedupKey).HasMaxLength(2200);
         builder.Property(x => x.CreatedAtUtc).IsRequired();
         builder.Property(x => x.UpdatedAtUtc).IsRequired();
         builder.ConfigureTaskContent(x => x.Content);
 
         builder.HasOne<TodoListAggregate>().WithMany().HasForeignKey(x => x.TodoListId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(x => new { x.TodoListId, x.Position });
+        builder.HasIndex(x => x.DedupKey);
     }
 }

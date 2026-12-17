@@ -19,6 +19,7 @@ public sealed class TaskContent : ValueObject
     public const int MaxArtifacts = 50;
     public const int ArtifactLabelMaxLength = 100;
     public const int ArtifactTargetMaxLength = 2000;
+    public const int MaxRecurrences = 50;
 
     public string Title { get; private set; } = string.Empty;
     public string? Summary { get; private set; }
@@ -31,6 +32,9 @@ public sealed class TaskContent : ValueObject
     public Guid? RunId { get; private set; }
     public Guid? AutomationId { get; private set; }
 
+    /// <summary>Quando a mesma tarefa foi encontrada de novo por outra execução (RN-K10), da mais antiga para a mais nova.</summary>
+    public IReadOnlyList<TaskRecurrence> Recurrences { get; private set; } = [];
+
     private TaskContent() { }
 
     public static ErrorOr<TaskContent> Create(
@@ -41,7 +45,8 @@ public sealed class TaskContent : ValueObject
         DateTime? date,
         IEnumerable<TaskArtifact>? artifacts,
         Guid? runId,
-        Guid? automationId)
+        Guid? automationId,
+        IEnumerable<TaskRecurrence>? recurrences = null)
     {
         var errors = new List<Error>();
 
@@ -82,7 +87,8 @@ public sealed class TaskContent : ValueObject
             DateUtc = date is null ? null : ToUtc(date.Value),
             Artifacts = cleanArtifacts,
             RunId = runId,
-            AutomationId = automationId
+            AutomationId = automationId,
+            Recurrences = (recurrences ?? []).TakeLast(MaxRecurrences).ToList()
         };
     }
 
@@ -94,7 +100,7 @@ public sealed class TaskContent : ValueObject
     /// <summary>Edição do usuário: troca o que ele enxerga e preserva o estado e os vínculos com a execução.</summary>
     public ErrorOr<TaskContent> Edit(
         string title, string? summary, IEnumerable<string>? labels, DateTime? date, IEnumerable<TaskArtifact>? artifacts)
-        => Create(title, summary, RunState, labels, date, artifacts, RunId, AutomationId);
+        => Create(title, summary, RunState, labels, date, artifacts, RunId, AutomationId, Recurrences);
 
     private static bool IsInvalid(TaskArtifact artifact)
         => !Enum.IsDefined(artifact.Kind)
@@ -120,5 +126,7 @@ public sealed class TaskContent : ValueObject
             yield return artifact;
         yield return RunId;
         yield return AutomationId;
+        foreach (var recurrence in Recurrences)
+            yield return recurrence;
     }
 }

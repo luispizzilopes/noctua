@@ -8,6 +8,12 @@ public interface ICardRepository
     /// <summary>Rastreado, só se o cartão for do quadro.</summary>
     Task<CardAggregate?> GetByIdAsync(Guid boardId, Guid cardId, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreado, só pelo id do cartão (a tarefa aponta para o cartão sem saber o quadro).</summary>
+    Task<CardAggregate?> FindByIdAsync(Guid cardId, CancellationToken cancellationToken = default);
+
+    /// <summary>Rastreado: cartão não arquivado da automação com a mesma chave de deduplicação (RN-K10).</summary>
+    Task<CardAggregate?> FindOpenByDedupKeyAsync(Guid automationId, string dedupKey, CancellationToken cancellationToken = default);
+
     Task AddAsync(CardAggregate card, CancellationToken cancellationToken = default);
 
     void Remove(CardAggregate card);

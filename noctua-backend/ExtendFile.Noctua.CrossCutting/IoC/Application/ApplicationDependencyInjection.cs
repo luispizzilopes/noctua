@@ -1,6 +1,8 @@
 using ExtendFile.Noctua.Application.Behaviors;
 using ExtendFile.Noctua.Application.Modules.Automation.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
+using ExtendFile.Noctua.Application.Modules.Execution.Delivery;
+using ExtendFile.Noctua.Application.Modules.Execution.Tasks;
 using ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Pipeline.Steps;
@@ -41,6 +43,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<RunDefinitionLoader>();
         services.AddStepExecutionPipeline();
         services.AddConditionEvaluation();
+        services.AddTaskDelivery();
         services.AddScoped<RunAdmissionService>();
         services.AddScoped<RunCancellationService>();
         services.AddScoped<QueueStatusProvider>();
@@ -68,5 +71,17 @@ public static class ApplicationDependencyInjection
         services.AddScoped<IConditionEvaluator, FieldConditionEvaluator>();
         services.AddScoped<IConditionEvaluator, NaturalLanguageConditionEvaluator>();
         services.AddScoped<ConditionEvaluationService>();
+    }
+
+    private static void AddTaskDelivery(this IServiceCollection services)
+    {
+        services.AddScoped<ITaskCreationStrategy, PerRunStrategy>();
+        services.AddScoped<ITaskCreationStrategy, PerStepStrategy>();
+        services.AddScoped<ITaskCreationStrategy, PerItemStrategy>();
+        services.AddScoped<ITaskCreationStrategy, OnlyOnExceptionsStrategy>();
+        services.AddScoped<ITaskDestination, KanbanDestination>();
+        services.AddScoped<ITaskDestination, TodoDestination>();
+        services.AddScoped<TaskDeliveryService>();
+        services.AddScoped<TaskLookup>();
     }
 }

@@ -46,6 +46,8 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.CancellationReason);
         builder.Property(x => x.PartialChanges).IsRequired().HasJsonConversion();
         builder.Property(x => x.HadOptionalFailure).IsRequired();
+        builder.Property(x => x.FinalResult).HasColumnName("ResultJson").HasJsonConversion();
+        builder.Property(x => x.DeliveryWarnings).IsRequired().HasJsonConversion();
         builder.Property(x => x.ActiveRepeatStepKey).HasMaxLength(100);
         builder.Property(x => x.NextItemIndex);
 

@@ -31,6 +31,7 @@ public sealed record VariableDocument(string Name, string? DefaultValue = null, 
 /// <param name="MaxRunsPerDay">Orçamento (RN-L05); nulo = sem limite. Só configuração aqui.</param>
 /// <param name="MaxCostPerMonth">Orçamento (RN-L05); nulo = sem limite. Só configuração aqui.</param>
 /// <param name="CreateTaskWhenNoAction">"Concluída sem ação" gera tarefa (RN-K05); desligado por padrão.</param>
+/// <param name="ItemSource">Modo "uma por item encontrado" sem repetição: de qual etapa e campo de lista saem os itens (RN-K03).</param>
 public sealed record SettingsDocument(
     TaskCreationMode? TaskCreationMode = null,
     IReadOnlyList<EntryColumnDocument>? EntryColumns = null,
@@ -40,7 +41,11 @@ public sealed record SettingsDocument(
     int? ApprovalDeadlineHours = null,
     int? MaxRunsPerDay = null,
     decimal? MaxCostPerMonth = null,
-    bool? CreateTaskWhenNoAction = null);
+    bool? CreateTaskWhenNoAction = null,
+    ItemSourceDocument? ItemSource = null);
+
+/// <summary>A etapa e o campo de lista que alimentam as tarefas do modo "uma por item encontrado".</summary>
+public sealed record ItemSourceDocument(string StepKey, string Field);
 
 public sealed record EntryColumnDocument(TaskRunState State, Guid ColumnId);
 

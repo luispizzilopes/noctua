@@ -206,6 +206,21 @@ public sealed class RunEngineKit : IDisposable
             ["links"] = to is null ? null : new object[] { new { to } }
         };
 
+    /// <summary>Quadro com as colunas pedidas (nome → id), para mapear estados da execução em colunas de entrada.</summary>
+    public async Task<(Guid Id, IReadOnlyDictionary<string, Guid> Columns)> CreateBoardWithColumnsAsync(params string[] columns)
+    {
+        var response = await Client.PostAsJsonAsync("/api/v1/boards", new { name = "Quadro" + Guid.NewGuid().ToString("N")[..4], columns });
+        var board = await ReadAsync(response);
+        var ids = board.GetProperty("columns").EnumerateArray().ToDictionary(c => c.GetProperty("name").GetString()!, c => c.GetProperty("id").GetGuid());
+        return (board.GetProperty("id").GetGuid(), ids);
+    }
+
+    public async Task<Guid> CreateTodoListAsync(string name = "Ideias")
+    {
+        var response = await Client.PostAsJsonAsync("/api/v1/todo-lists", new { name = name + Guid.NewGuid().ToString("N")[..4] });
+        return (await ReadAsync(response)).GetProperty("id").GetGuid();
+    }
+
     public async Task<Guid> CreateBoardAsync(string name = "Kerdos")
     {
         var response = await Client.PostAsJsonAsync("/api/v1/boards", new { name = name + Guid.NewGuid().ToString("N")[..4] });
@@ -223,14 +238,14 @@ public sealed class RunEngineKit : IDisposable
     /// <param name="triggers">Padrão: um gatilho manual. Vazio cria um Rascunho que só falta os gatilhos.</param>
     public async Task<Guid> CreateAutomationAsync(
         string? name = null, object[]? steps = null, object[]? triggers = null, object? settings = null, object[]? variables = null,
-        bool activate = true, string[]? tags = null, Guid? modelProfileId = null)
+        bool activate = true, string[]? tags = null, Guid? modelProfileId = null, object? destination = null)
     {
         var document = new Dictionary<string, object?>
         {
             ["name"] = name ?? "Automação " + Guid.NewGuid().ToString("N")[..6],
             ["steps"] = steps ?? [Step("pesquisa", to: "plano"), Step("plano")],
             ["triggers"] = triggers ?? [new { schedule = new { type = "Manual" } }],
-            ["destination"] = new { kind = "Board", id = await CreateBoardAsync() },
+            ["destination"] = destination ?? new { kind = "Board", id = await CreateBoardAsync() },
             ["settings"] = settings,
             ["variables"] = variables,
             ["tags"] = tags,

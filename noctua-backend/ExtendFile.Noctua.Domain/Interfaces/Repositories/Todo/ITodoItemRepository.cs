@@ -8,6 +8,12 @@ public interface ITodoItemRepository
     /// <summary>Rastreado, só se o item for da lista.</summary>
     Task<TodoItemAggregate?> GetByIdAsync(Guid todoListId, Guid itemId, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreado, só pelo id do item.</summary>
+    Task<TodoItemAggregate?> FindByIdAsync(Guid itemId, CancellationToken cancellationToken = default);
+
+    /// <summary>Rastreado: item pendente da automação com a mesma chave de deduplicação (RN-K10).</summary>
+    Task<TodoItemAggregate?> FindOpenByDedupKeyAsync(Guid automationId, string dedupKey, CancellationToken cancellationToken = default);
+
     Task AddAsync(TodoItemAggregate item, CancellationToken cancellationToken = default);
 
     void Remove(TodoItemAggregate item);

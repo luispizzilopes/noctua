@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RecoverInterruptedRuns;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.ReprocessDeliveries;
 using ExtendFile.Noctua.Domain.Interfaces.Logger;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,11 @@ public class StartupRecoveryJob : IHostedService
                 _logger.LogError("Falha ao recuperar as execuções interrompidas: {Erro}", result.FirstError.Description);
             else if (result.Value > 0)
                 _logger.LogInfo("{Quantidade} execução(ões) interrompida(s) recuperada(s) ao iniciar.", result.Value);
+
+            // O processo pode ter caído entre o fim de uma execução e a entrega da tarefa: refaz a entrega das últimas 24 h (idempotente).
+            var delivered = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new ReprocessDeliveriesCommand(), cancellationToken);
+            if (delivered.IsError)
+                _logger.LogError("Falha ao reprocessar as entregas de resultado: {Erro}", delivered.FirstError.Description);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

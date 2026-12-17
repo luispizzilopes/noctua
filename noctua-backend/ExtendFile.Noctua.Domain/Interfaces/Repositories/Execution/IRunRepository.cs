@@ -32,5 +32,8 @@ public interface IRunRepository
     /// <summary>As últimas execuções que contam para a suspensão por falhas (RN-E07), da mais recente à mais antiga; testes ficam de fora.</summary>
     Task<IReadOnlyList<RunState>> GetRecentOutcomesAsync(Guid automationId, int count, CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreadas: execuções que terminaram (qualquer estado final) a partir do instante dado, para reprocessar entregas faltantes.</summary>
+    Task<IReadOnlyList<RunAggregate>> ListFinishedSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken = default);
+
     Task<int> CountByStateAsync(RunState state, CancellationToken cancellationToken = default);
 }

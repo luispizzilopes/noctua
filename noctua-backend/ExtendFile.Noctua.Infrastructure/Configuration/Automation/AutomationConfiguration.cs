@@ -34,6 +34,8 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
         builder.Property(x => x.MaxRunsPerDay);
         builder.Property(x => x.MaxCostPerMonth);
         builder.Property(x => x.CreateTaskWhenNoAction).IsRequired();
+        builder.Property(x => x.ItemSourceStepKey).HasMaxLength(100);
+        builder.Property(x => x.ItemSourceField).HasMaxLength(100);
         builder.Property(x => x.CurrentVersion).IsRequired();
         builder.Property(x => x.EverActivated).IsRequired();
         builder.Property(x => x.CreatedAtUtc).IsRequired();

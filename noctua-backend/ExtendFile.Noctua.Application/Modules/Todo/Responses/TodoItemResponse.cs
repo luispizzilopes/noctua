@@ -21,7 +21,8 @@ public record TodoItemResponse(
     TodoItemStatus Status,
     DateTime? CompletedAtUtc,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc)
+    DateTime UpdatedAtUtc,
+    IReadOnlyList<TaskRecurrence> Recurrences)
 {
     public static TodoItemResponse From(TodoItemAggregate item) => new(
         item.Id,
@@ -38,5 +39,6 @@ public record TodoItemResponse(
         item.Status,
         item.CompletedAtUtc,
         item.CreatedAtUtc,
-        item.UpdatedAtUtc);
+        item.UpdatedAtUtc,
+        item.Content.Recurrences);
 }

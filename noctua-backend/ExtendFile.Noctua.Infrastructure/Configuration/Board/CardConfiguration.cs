@@ -20,6 +20,7 @@ public class CardConfiguration : IEntityTypeConfiguration<CardAggregate>
         builder.Property(x => x.ColumnId).IsRequired();
         builder.Property(x => x.Position).IsRequired();
         builder.Property(x => x.MovedByUser).IsRequired();
+        builder.Property(x => x.DedupKey).HasMaxLength(2200);
         builder.Property(x => x.ArchivedAtUtc);
         builder.Property(x => x.CreatedAtUtc).IsRequired();
         builder.Property(x => x.UpdatedAtUtc).IsRequired();
@@ -30,5 +31,6 @@ public class CardConfiguration : IEntityTypeConfiguration<CardAggregate>
         builder.HasOne<BoardAggregate>().WithMany().HasForeignKey(x => x.BoardId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(x => new { x.BoardId, x.ColumnId, x.Position });
         builder.HasIndex(x => x.ColumnId);
+        builder.HasIndex(x => x.DedupKey);
     }
 }

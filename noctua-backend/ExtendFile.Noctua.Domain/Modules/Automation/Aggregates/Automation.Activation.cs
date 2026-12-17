@@ -55,6 +55,7 @@ public partial class Automation
 
         CheckDestination(Destination, "destination", "A automação", rules, errors, required: true);
         CheckEntryColumns(rules, errors);
+        CheckItemSource(errors);
         CheckModelProfile(ModelProfileId, "modelProfileId", "A automação", context, errors);
 
         var variableNames = Variables.Select(v => v.Name).ToHashSet();
@@ -126,6 +127,16 @@ public partial class Automation
 
         if (!rules.Destinations.TryGetValue(destination.Id, out var info) || info.Kind != destination.Kind)
             errors.Add(AutomationErrors.ActivationProblem(path, $"{label}: o destino escolhido não existe mais."));
+    }
+
+    /// <summary>"Uma por item encontrado" precisa saber de onde vêm os itens: a repetição de alguma etapa ou o campo escolhido (RN-K03).</summary>
+    private void CheckItemSource(List<Error> errors)
+    {
+        if (TaskCreationMode != TaskCreationMode.PerItem || _steps.Any(s => s.Repeat is not null) || ItemSourceStepKey is not null)
+            return;
+
+        errors.Add(AutomationErrors.ActivationProblem("settings.itemSource",
+            "No modo \"uma tarefa por item encontrado\" escolha de qual etapa e campo de lista saem os itens, ou defina uma repetição por item."));
     }
 
     private void CheckEntryColumns(AuthoringRules rules, List<Error> errors)

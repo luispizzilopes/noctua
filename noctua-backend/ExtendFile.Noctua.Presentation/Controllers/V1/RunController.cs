@@ -8,6 +8,8 @@ using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunTest;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetQueueStatus;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRunLog;
+using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRunResult;
+using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.ListRuns;
 using ExtendFile.Noctua.Application.Modules.Execution.Requests;
 using ExtendFile.Noctua.Application.Modules.Execution.Responses;
@@ -66,6 +68,15 @@ public class RunController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new GetRunQuery(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Resultado final de uma execução terminada: estado, resumo por etapa, artefatos, duração, modelos, consumo, bloqueios e itens não processados</summary>
+    [HttpGet("runs/{id:guid}/result")]
+    [ProducesResponseType(typeof(RunResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetResult(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetRunResultQuery(id), cancellationToken)).ToActionResult(this);
 
     /// <summary>Log completo de uma execução (eventos em ordem, com segredos mascarados), paginado</summary>
     [HttpGet("runs/{id:guid}/log")]

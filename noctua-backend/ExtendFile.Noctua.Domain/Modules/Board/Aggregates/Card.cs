@@ -18,6 +18,9 @@ public class Card : AggregateRoot<Guid>
     public double Position { get; private set; }
     public TaskContent Content { get; private set; } = null!;
     public bool MovedByUser { get; private set; }
+
+    /// <summary>Chave de deduplicação das tarefas geradas por execução (RN-K10); nula nos cartões criados à mão.</summary>
+    public string? DedupKey { get; private set; }
     public DateTime? ArchivedAtUtc { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
@@ -26,7 +29,7 @@ public class Card : AggregateRoot<Guid>
 
     private Card() { }
 
-    public static Card Create(Guid boardId, Guid columnId, TaskContent content, double position, DateTime nowUtc)
+    public static Card Create(Guid boardId, Guid columnId, TaskContent content, double position, DateTime nowUtc, string? dedupKey = null)
     {
         var card = new Card
         {
@@ -35,6 +38,7 @@ public class Card : AggregateRoot<Guid>
             ColumnId = columnId,
             Position = position,
             Content = content,
+            DedupKey = dedupKey,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc
         };
@@ -52,6 +56,8 @@ public class Card : AggregateRoot<Guid>
         AddEvent(new CardChanged(Id, BoardId, CardChange.Updated));
         return Result.Success;
     }
+
+    public void SetDedupKey(string? key) => DedupKey = key;
 
     /// <summary>Movimento feito pelo usuário (API): marca o cartão como "movido pelo usuário" (RN-K09).</summary>
     public ErrorOr<Success> MoveByUser(Guid columnId, double position, DateTime nowUtc)

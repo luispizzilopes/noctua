@@ -44,6 +44,10 @@ public partial class Automation : AggregateRoot<Guid>
     public decimal? MaxCostPerMonth { get; private set; }
     public bool CreateTaskWhenNoAction { get; private set; }
 
+    /// <summary>Modo "uma por item encontrado" sem repetição: a etapa e o campo de lista de onde saem os itens.</summary>
+    public string? ItemSourceStepKey { get; private set; }
+    public string? ItemSourceField { get; private set; }
+
     /// <summary>Número da versão mais recente (0 enquanto nunca foi ativada).</summary>
     public int CurrentVersion { get; private set; }
 
@@ -161,7 +165,8 @@ public partial class Automation : AggregateRoot<Guid>
 
         var settings = new SettingsDocument(
             TaskCreationMode, _entryColumns.OrderBy(e => e.State).Select(e => new EntryColumnDocument(e.State, e.ColumnId)).ToList(),
-            MissedRunPolicy, OverlapPolicy, Priority, ApprovalDeadlineHours, MaxRunsPerDay, MaxCostPerMonth, CreateTaskWhenNoAction);
+            MissedRunPolicy, OverlapPolicy, Priority, ApprovalDeadlineHours, MaxRunsPerDay, MaxCostPerMonth, CreateTaskWhenNoAction,
+            ItemSourceStepKey is { } itemStep && ItemSourceField is { } itemField ? new ItemSourceDocument(itemStep, itemField) : null);
 
         return new AutomationDocument(
             Name, Description,

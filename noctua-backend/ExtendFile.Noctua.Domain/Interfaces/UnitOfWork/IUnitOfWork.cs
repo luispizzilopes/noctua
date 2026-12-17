@@ -23,6 +23,7 @@ public interface IUnitOfWork
     ITodoItemRepository TodoItemRepository { get; }
     IAutomationRepository AutomationRepository { get; }
     IRunRepository RunRepository { get; }
+    IRunTaskLinkRepository RunTaskLinkRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

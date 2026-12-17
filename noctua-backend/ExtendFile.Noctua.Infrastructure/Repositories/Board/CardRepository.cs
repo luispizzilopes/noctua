@@ -19,6 +19,14 @@ public class CardRepository : ICardRepository
     public Task<CardAggregate?> GetByIdAsync(Guid boardId, Guid cardId, CancellationToken cancellationToken = default)
         => _context.Set<CardAggregate>().FirstOrDefaultAsync(x => x.Id == cardId && x.BoardId == boardId, cancellationToken);
 
+    public Task<CardAggregate?> FindByIdAsync(Guid cardId, CancellationToken cancellationToken = default)
+        => _context.Set<CardAggregate>().FirstOrDefaultAsync(x => x.Id == cardId, cancellationToken);
+
+    public Task<CardAggregate?> FindOpenByDedupKeyAsync(Guid automationId, string dedupKey, CancellationToken cancellationToken = default)
+        => _context.Set<CardAggregate>()
+            .Where(x => x.DedupKey == dedupKey && x.Content.AutomationId == automationId && x.ArchivedAtUtc == null)
+            .OrderBy(x => x.CreatedAtUtc).FirstOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(CardAggregate card, CancellationToken cancellationToken = default)
         => await _context.Set<CardAggregate>().AddAsync(card, cancellationToken);
 

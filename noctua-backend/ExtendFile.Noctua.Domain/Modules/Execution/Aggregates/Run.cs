@@ -66,6 +66,12 @@ public class Run : AggregateRoot<Guid>
     public IReadOnlyList<string> PartialChanges { get; private set; } = [];
     public bool HadOptionalFailure { get; private set; }
 
+    /// <summary>O resultado final (RN-E02), montado quando a execução chega a estado final; nulo enquanto ela não terminou.</summary>
+    public RunResult? FinalResult { get; private set; }
+
+    /// <summary>Avisos da entrega das tarefas (ex.: o destino foi excluído no meio da execução); a execução não muda de estado por causa deles.</summary>
+    public IReadOnlyList<string> DeliveryWarnings { get; private set; } = [];
+
     /// <summary>Em repetição por item: a etapa que abre o bloco em andamento e o item atual (RN-S17).</summary>
     public string? ActiveRepeatStepKey { get; private set; }
     public int? NextItemIndex { get; private set; }
@@ -439,6 +445,19 @@ public class Run : AggregateRoot<Guid>
         return canRetry
             ? Queue(nowUtc)
             : Finish(RunState.Failed, StepFailure.Interrupted.Message, nowUtc);
+    }
+
+    // ---------- resultado e entrega
+
+    public void SetResult(RunResult result) => FinalResult = result;
+
+    public void AddDeliveryWarning(string warning)
+    {
+        if (DeliveryWarnings.Contains(warning))
+            return;
+
+        DeliveryWarnings = [.. DeliveryWarnings, warning];
+        AddEvent(new TaskDeliveryFailed(Id, AutomationId, warning));
     }
 
     // ---------- dados do avanço

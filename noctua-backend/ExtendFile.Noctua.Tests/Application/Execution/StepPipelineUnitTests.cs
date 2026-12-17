@@ -235,6 +235,29 @@ public class StepPipelineUnitTests
     }
 
     [Fact]
+    public void Task_placeholders_read_the_task_the_run_was_triggered_from()
+    {
+        var variables = new Dictionary<string, string>
+        {
+            ["tarefa.titulo"] = "Exportar relatório em PDF", ["tarefa.resumo"] = "Pedido por três usuários.",
+            ["tarefa.conteudo"] = "Exportar relatório em PDF\nPedido por três usuários.", ["tarefa.links"] = "https://github.com/acme/kerdos/pull/42"
+        };
+
+        var result = InstructionRenderer.Render("{tarefa.titulo} | {tarefa.resumo} | {tarefa.links}", Render(values: variables));
+
+        Assert.Equal("Exportar relatório em PDF | Pedido por três usuários. | https://github.com/acme/kerdos/pull/42", result.Value);
+    }
+
+    [Fact]
+    public void A_task_placeholder_in_a_run_that_did_not_come_from_a_task_is_a_configuration_error()
+    {
+        var result = InstructionRenderer.Render("{tarefa.titulo}", Render());
+
+        Assert.True(result.IsError);
+        Assert.Contains("a partir de uma tarefa", result.FirstError.Description);
+    }
+
+    [Fact]
     public void Braces_that_are_not_placeholders_stay_as_text()
     {
         var text = "Responda {\"a\": 1} e [colchetes] e {Maiúscula}";

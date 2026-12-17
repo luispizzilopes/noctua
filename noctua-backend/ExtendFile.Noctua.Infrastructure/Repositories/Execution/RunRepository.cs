@@ -73,6 +73,10 @@ public class RunRepository : IRunRepository
             .OrderByDescending(x => x.FinishedAtUtc).ThenByDescending(x => x.CreatedAtUtc)
             .Take(count).Select(x => x.State).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Run>> ListFinishedSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken = default)
+        => await Runs.Where(x => !NonFinal.Contains(x.State) && x.FinishedAtUtc != null && x.FinishedAtUtc >= sinceUtc)
+            .OrderBy(x => x.FinishedAtUtc).ToListAsync(cancellationToken);
+
     public Task<int> CountByStateAsync(RunState state, CancellationToken cancellationToken = default)
         => Runs.AsNoTracking().CountAsync(x => x.State == state, cancellationToken);
 }

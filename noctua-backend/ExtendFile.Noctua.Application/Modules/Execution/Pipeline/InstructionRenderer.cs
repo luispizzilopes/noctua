@@ -25,7 +25,7 @@ public sealed record RenderContext(
 /// </summary>
 public static partial class InstructionRenderer
 {
-    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|([a-z][a-z0-9_]*))\}")]
+    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
     public static ErrorOr<string> Render(string text, RenderContext context)
@@ -65,7 +65,18 @@ public static partial class InstructionRenderer
                 return match.Value;
             }
 
-            var variable = match.Groups[10].Value;
+            if (match.Groups[10].Success)
+            {
+                // Disparada a partir de uma tarefa (RN-K11): o conteúdo dela chega como variáveis "tarefa.*".
+                var key = "tarefa." + match.Groups[11].Value;
+                if (context.Variables.TryGetValue(key, out var task))
+                    return task;
+
+                errors.Add(Invalid($"{match.Value} só existe em execuções disparadas a partir de uma tarefa."));
+                return match.Value;
+            }
+
+            var variable = match.Groups[12].Value;
             if (variable == "item")
             {
                 if (context.Item is not null)

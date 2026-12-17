@@ -43,5 +43,16 @@ public static class TaskContentMapping
                         v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
                         v => v.ToList()))
                 .HasColumnType("TEXT");
+
+            content.Property(c => c.Recurrences)
+                .HasConversion(
+                    recurrences => JsonSerializer.Serialize(recurrences, Json),
+                    json => (IReadOnlyList<TaskRecurrence>)JsonSerializer.Deserialize<List<TaskRecurrence>>(json, Json)!,
+                    new ValueComparer<IReadOnlyList<TaskRecurrence>>(
+                        (a, b) => a!.SequenceEqual(b!),
+                        v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
+                        v => v.ToList()))
+                .HasColumnType("TEXT")
+                .HasDefaultValue(new List<TaskRecurrence>());
         });
 }
