@@ -18,6 +18,7 @@ namespace ExtendFile.Noctua.Tests.Integration;
 public class InstanceAccessTests
 {
     private const string SetupUrl = "/api/v1/instance/setup";
+    private const string ResetUrl = "/api/v1/instance/token/reset";
     private const string ProtectedUrl = "/api/v1/settings";
 
     private static async Task<List<AccessToken>> ReadTokensAsync(NoctuaWebApplicationFactory factory)
@@ -420,6 +421,54 @@ public class InstanceAccessTests
         _ = factory.CreateClient();
 
         Assert.Equal(0, await CommandLineCommands.ResetTokenAsync(factory.Services));
+    }
+
+    [Fact]
+    public async Task Reset_endpoint_works_without_a_token_and_reopens_setup()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        var oldToken = await factory.GetTokenAsync();
+        using var anonymous = factory.CreateClient();
+
+        var reset = await anonymous.PostAsync(ResetUrl, null);
+
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Empty(await ReadTokensAsync(factory));
+        using var old = await factory.CreateAuthenticatedClientAsync(oldToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await old.GetAsync(ProtectedUrl)).StatusCode);
+
+        var setup = await anonymous.PostAsync(SetupUrl, null);
+        Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
+        Assert.NotEqual(oldToken, await setup.ReadTokenAsync());
+    }
+
+    [Fact]
+    public async Task Reset_endpoint_on_a_fresh_instance_is_a_no_op()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        using var anonymous = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await anonymous.PostAsync(ResetUrl, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.PostAsync(SetupUrl, null)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("https://site.qualquer")]
+    [InlineData("http://localhost.evil.com")]
+    public async Task Reset_endpoint_refuses_pages_from_other_sites_and_keeps_the_token(string origin)
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        var token = await factory.GetTokenAsync();
+        using var anonymous = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, ResetUrl);
+        request.Headers.TryAddWithoutValidation("Origin", origin);
+
+        var response = await anonymous.SendAsync(request);
+
+        await response.AssertProblemAsync(HttpStatusCode.Forbidden, "Origin.NotAllowed");
+        Assert.Single(await ReadTokensAsync(factory));
+        using var client = await factory.CreateAuthenticatedClientAsync(token);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ProtectedUrl)).StatusCode);
     }
 
     // ---------- credenciais e segredos

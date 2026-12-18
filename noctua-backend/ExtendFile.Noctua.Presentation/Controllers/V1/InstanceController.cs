@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.RefreshClaudeUsage;
+using ExtendFile.Noctua.Application.Modules.Instance.Commands.ResetAccessToken;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.RotateAccessToken;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.SetupInstance;
@@ -81,6 +82,21 @@ public class InstanceController : ControllerBase
     {
         var result = await _mediator.Send(new RotateAccessTokenCommand(), cancellationToken);
         return result.ToActionResult(this);
+    }
+
+    /// <summary>
+    /// Token perdido: apaga o token atual e reabre a configuração inicial, sem tocar nos outros dados. Não exige token
+    /// (quem perdeu não tem como enviá-lo) e só aceita a interface local, como o próprio <c>--reset-token</c>.
+    /// </summary>
+    [HttpPost("token/reset")]
+    [AllowAnonymous]
+    [LocalOriginOnly]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ResetToken(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new ResetAccessTokenCommand(), cancellationToken);
+        return result.IsError ? result.ToActionResult(this) : NoContent();
     }
 
     /// <summary>

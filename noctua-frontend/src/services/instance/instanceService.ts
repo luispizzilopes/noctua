@@ -104,6 +104,11 @@ export const instanceService = {
     return data;
   },
 
+  // Token perdido: apaga o token atual (não exige token) e reabre a configuração inicial.
+  async resetToken(): Promise<void> {
+    await api.post('/api/v1/instance/token/reset');
+  },
+
   // Chamada autenticada mínima, usada para validar um token informado.
   async checkAccess(): Promise<void> {
     await api.get('/api/v1/instance/health');

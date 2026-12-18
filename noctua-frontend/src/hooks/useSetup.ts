@@ -45,6 +45,27 @@ export function useSetup() {
     }
   }
 
+  // Token perdido: apaga o antigo e já gera um novo, sem passar pelo terminal.
+  async function recover(): Promise<string | null> {
+    setWorking(true);
+    setError(null);
+    try {
+      await instanceService.resetToken();
+      removeToken();
+      // Se gerar o novo falhar, a instância fica sem token: a tela oferece a configuração inicial.
+      setConfigured(false);
+      const { token } = await instanceService.setup();
+      setToken(token);
+      setConfigured(true);
+      return token;
+    } catch (err) {
+      setError(extractApiError(err));
+      return null;
+    } finally {
+      setWorking(false);
+    }
+  }
+
   // Instância já configurada: guarda o token informado e confere com uma chamada autenticada.
   async function connect(token: string): Promise<boolean> {
     const trimmed = token.trim();
@@ -67,5 +88,5 @@ export function useSetup() {
     }
   }
 
-  return { configured, loading, working, error, configure, connect, reload: load };
+  return { configured, loading, working, error, configure, recover, connect, reload: load };
 }

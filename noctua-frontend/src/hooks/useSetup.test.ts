@@ -5,7 +5,7 @@ import { getToken } from '../services/api/api';
 import { instanceService } from '../services/instance/instanceService';
 
 vi.mock('../services/instance/instanceService', () => ({
-  instanceService: { getPublicStatus: vi.fn(), setup: vi.fn(), checkAccess: vi.fn() },
+  instanceService: { getPublicStatus: vi.fn(), setup: vi.fn(), checkAccess: vi.fn(), resetToken: vi.fn() },
 }));
 
 const service = vi.mocked(instanceService);
@@ -70,5 +70,38 @@ describe('useSetup', () => {
     });
 
     expect(getToken()).toBe('nct_certo');
+  });
+
+  it('perdi o token: apaga o antigo, gera um novo e o guarda', async () => {
+    localStorage.setItem('noctua:token', 'nct_velho');
+    service.resetToken.mockResolvedValue();
+    service.setup.mockResolvedValue({ token: 'nct_novo' });
+    const { result } = renderHook(() => useSetup());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let created: string | null = null;
+    await act(async () => {
+      created = await result.current.recover();
+    });
+
+    expect(created).toBe('nct_novo');
+    expect(getToken()).toBe('nct_novo');
+    expect(service.resetToken).toHaveBeenCalledBefore(service.setup);
+  });
+
+  it('perdi o token: mostra o erro e não guarda token quando o reset falha', async () => {
+    service.resetToken.mockRejectedValue(new Error('403'));
+    const { result } = renderHook(() => useSetup());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let created: string | null = 'x';
+    await act(async () => {
+      created = await result.current.recover();
+    });
+
+    expect(created).toBeNull();
+    expect(service.setup).not.toHaveBeenCalled();
+    expect(getToken()).toBeNull();
+    expect(result.current.error).not.toBeNull();
   });
 });
