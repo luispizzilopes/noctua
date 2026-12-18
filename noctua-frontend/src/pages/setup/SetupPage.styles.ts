@@ -42,32 +42,3 @@ export const Hero = styled.div`
   gap: 16px;
   color: var(--text);
 `;
-
-export const TokenBox = styled.code`
-  display: block;
-  word-break: break-all;
-  background: var(--panel2);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px;
-`;
-
-export const Form = styled.form`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  h1 {
-    margin: 0;
-    font-size: 24px;
-    line-height: 32px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-  }
-  p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 20px;
-  }
-`;

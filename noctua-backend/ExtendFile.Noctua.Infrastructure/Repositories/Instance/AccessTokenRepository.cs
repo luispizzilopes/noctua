@@ -14,8 +14,8 @@ public class AccessTokenRepository : IAccessTokenRepository
         _context = context;
     }
 
-    public Task<AccessToken?> GetActiveAsync(CancellationToken cancellationToken = default)
-        => _context.Set<AccessToken>().FirstOrDefaultAsync(x => x.RevokedAtUtc == null, cancellationToken);
+    public async Task<IReadOnlyList<AccessToken>> ListActiveAsync(CancellationToken cancellationToken = default)
+        => await _context.Set<AccessToken>().Where(x => x.RevokedAtUtc == null).ToListAsync(cancellationToken);
 
     public Task<bool> ExistsActiveAsync(CancellationToken cancellationToken = default)
         => _context.Set<AccessToken>().AsNoTracking().AnyAsync(x => x.RevokedAtUtc == null, cancellationToken);

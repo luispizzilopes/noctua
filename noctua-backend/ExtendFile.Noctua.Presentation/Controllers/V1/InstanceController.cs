@@ -1,6 +1,5 @@
 using Asp.Versioning;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.RefreshClaudeUsage;
-using ExtendFile.Noctua.Application.Modules.Instance.Commands.ResetAccessToken;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.RotateAccessToken;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.SetupInstance;
@@ -85,18 +84,19 @@ public class InstanceController : ControllerBase
     }
 
     /// <summary>
-    /// Token perdido: apaga o token atual e reabre a configuração inicial, sem tocar nos outros dados. Não exige token
-    /// (quem perdeu não tem como enviá-lo) e só aceita a interface local, como o próprio <c>--reset-token</c>.
+    /// Token para este navegador, sem a pessoa fazer nada: a interface pede um quando não tem token ou o dele foi recusado
+    /// (outro navegador, dados do site apagados). Não invalida os tokens que já existem. Só aceita a interface local, como a
+    /// configuração inicial, que também faz quando a instância ainda não foi configurada.
     /// </summary>
-    [HttpPost("token/reset")]
+    [HttpPost("session")]
     [AllowAnonymous]
     [LocalOriginOnly]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(AccessTokenResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> ResetToken(CancellationToken cancellationToken)
+    public async Task<IActionResult> StartSession(CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new ResetAccessTokenCommand(), cancellationToken);
-        return result.IsError ? result.ToActionResult(this) : NoContent();
+        var result = await _mediator.Send(new SetupInstanceCommand(JoinExisting: true), cancellationToken);
+        return result.ToActionResult(this);
     }
 
     /// <summary>

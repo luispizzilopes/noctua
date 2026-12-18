@@ -4,8 +4,8 @@ namespace ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 
 public interface IAccessTokenRepository
 {
-    /// <summary>Token ativo (rastreado, para poder revogá-lo), ou nulo se a instância não foi configurada.</summary>
-    Task<AccessToken?> GetActiveAsync(CancellationToken cancellationToken = default);
+    /// <summary>Tokens ativos (rastreados, para poder revogá-los): um por navegador que a pessoa usa. Vazio se a instância não foi configurada.</summary>
+    Task<IReadOnlyList<AccessToken>> ListActiveAsync(CancellationToken cancellationToken = default);
 
     Task<bool> ExistsActiveAsync(CancellationToken cancellationToken = default);
 

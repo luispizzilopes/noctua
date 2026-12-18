@@ -6,7 +6,7 @@ public static class AccessTokenErrors
 {
     public static readonly Error AlreadyConfigured = Error.Conflict(
         "Instance.AlreadyConfigured",
-        "A instância já foi configurada. Para gerar um novo token, use a rotação de token ou, se o perdeu, \"Perdi o token\" na tela de acesso (ou o comando --reset-token).");
+        "A instância já foi configurada. Para gerar um novo token, use a rotação de token.");
 
     public static readonly Error Invalid = Error.Unauthorized(
         "AccessToken.Invalid",

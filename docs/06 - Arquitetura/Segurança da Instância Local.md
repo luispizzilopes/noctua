@@ -18,6 +18,8 @@ tags: [noctua, arquitetura, seguranca]
 - O frontend guarda em `localStorage` com chave `noctua:token`.
 - "Gerar novo" (`POST /api/v1/instance/token/rotate`) invalida o anterior na hora, inclusive as conexões abertas do hub.
 - A configuração inicial (`POST /instance/setup`) só funciona sem token ativo e recusa `Origin` que não seja `127.0.0.1` ou `localhost`.
-- Token perdido: o botão "Perdi o token" da tela de acesso chama `POST /api/v1/instance/token/reset` (sem token, só com `Origin` local, como a configuração inicial), apaga o token, derruba as conexões do hub e já gera um novo, sem tocar nos outros dados. O comando `ExtendFile.Noctua.Presentation --reset-token` faz o mesmo pelo terminal.
-- Consequência assumida: quem alcança `127.0.0.1:15000` consegue trocar o token. O token protege contra sites e rede, não contra outro processo ou usuário da mesma máquina, que já tem acesso ao banco e ao `--reset-token`.
+- Sem token no navegador (primeiro acesso, dados do site apagados, outro navegador, token recusado): a interface pede um sozinha em `POST /api/v1/instance/session`, sem tela nem formulário. A rota aceita só `Origin` local, configura a instância se ainda não foi e emite um token a mais, sem invalidar os dos outros navegadores. O token fica no `localStorage` e o hash no banco (`~/.noctua`), então reiniciar o computador não pede nada.
+- "Gerar novo" (`token/rotate`) revoga todos os tokens; cada navegador pede o seu de novo sozinho.
+- Consequência assumida: quem alcança `127.0.0.1:15000` consegue um token. Ele protege contra sites (checagem de `Origin`, `Host` e CORS fechado), não contra outro processo ou usuário da mesma máquina, que já alcança o banco e o `--reset-token`.
+- `ExtendFile.Noctua.Presentation --reset-token` continua existindo: apaga todos os tokens e libera a configuração inicial.
 - `Host` aceito: só `127.0.0.1:<porta>` e `localhost:<porta>`. No Vite de desenvolvimento, o proxy precisa de `changeOrigin: true`.

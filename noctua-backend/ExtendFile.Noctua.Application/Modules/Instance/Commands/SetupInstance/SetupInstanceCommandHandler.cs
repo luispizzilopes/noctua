@@ -15,5 +15,5 @@ public class SetupInstanceCommandHandler : IRequestHandler<SetupInstanceCommand,
     }
 
     public Task<ErrorOr<AccessTokenResponse>> Handle(SetupInstanceCommand command, CancellationToken cancellationToken)
-        => _setupInstanceUseCase.ExecuteAsync(cancellationToken);
+        => _setupInstanceUseCase.ExecuteAsync(command.JoinExisting, cancellationToken);
 }

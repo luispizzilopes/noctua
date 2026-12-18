@@ -23,20 +23,24 @@ public class RotateAccessTokenUseCase : IUseCase
 
     public async Task<ErrorOr<AccessTokenResponse>> ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        var current = await _unitOfWork.AccessTokenRepository.GetActiveAsync(cancellationToken);
-        if (current is null)
+        var current = await _unitOfWork.AccessTokenRepository.ListActiveAsync(cancellationToken);
+        if (current.Count == 0)
             return AccessTokenErrors.NotConfigured;
 
-        var revoked = current.Revoke(_clock.UtcNow);
-        if (revoked.IsError)
-            return revoked.Errors;
+        // Girar vale para todos os navegadores: quem estava com o token antigo pede um novo sozinho.
+        foreach (var token in current)
+        {
+            var revoked = token.Revoke(_clock.UtcNow);
+            if (revoked.IsError)
+                return revoked.Errors;
+        }
 
         var generated = _tokenGenerator.Generate();
-        var token = AccessToken.Issue(generated.Hash, _clock.UtcNow);
-        if (token.IsError)
-            return token.Errors;
+        var issued = AccessToken.Issue(generated.Hash, _clock.UtcNow);
+        if (issued.IsError)
+            return issued.Errors;
 
-        await _unitOfWork.AccessTokenRepository.AddAsync(token.Value, cancellationToken);
+        await _unitOfWork.AccessTokenRepository.AddAsync(issued.Value, cancellationToken);
         await _unitOfWork.CommitAsync(cancellationToken);
 
         return new AccessTokenResponse(generated.Token);

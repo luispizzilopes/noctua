@@ -23,9 +23,10 @@ public class SetupInstanceUseCase : IUseCase
         _clock = clock;
     }
 
-    public async Task<ErrorOr<AccessTokenResponse>> ExecuteAsync(CancellationToken cancellationToken = default)
+    public async Task<ErrorOr<AccessTokenResponse>> ExecuteAsync(bool joinExisting, CancellationToken cancellationToken = default)
     {
-        if (await _unitOfWork.AccessTokenRepository.ExistsActiveAsync(cancellationToken))
+        var configured = await _unitOfWork.AccessTokenRepository.ExistsActiveAsync(cancellationToken);
+        if (configured && !joinExisting)
             return AccessTokenErrors.AlreadyConfigured;
 
         var generated = _tokenGenerator.Generate();
@@ -33,16 +34,19 @@ public class SetupInstanceUseCase : IUseCase
         if (token.IsError)
             return token.Errors;
 
-        // Alterar as configurações no mesmo commit faz duas configurações simultâneas colidirem na
-        // versão do agregado: a perdedora é repetida, encontra o token e responde 409.
-        var settings = await _unitOfWork.InstanceSettingsRepository.GetAsync(cancellationToken);
-        settings.CompleteSetup(TimeZoneInfo.Local.Id, _clock.UtcNow);
-
-        // Perfis iniciais só na primeira configuração: refazê-la após redefinir o token não recria perfis excluídos.
-        if (settings.DefaultModelProfileId is null)
+        if (!configured)
         {
-            var defaultProfile = await SeedModelProfilesAsync(cancellationToken);
-            settings.SetDefaultModelProfile(defaultProfile.Id);
+            // Alterar as configurações no mesmo commit faz duas configurações simultâneas colidirem na
+            // versão do agregado: a perdedora é repetida, encontra o token e responde 409.
+            var settings = await _unitOfWork.InstanceSettingsRepository.GetAsync(cancellationToken);
+            settings.CompleteSetup(TimeZoneInfo.Local.Id, _clock.UtcNow);
+
+            // Perfis iniciais só na primeira configuração: refazê-la após redefinir o token não recria perfis excluídos.
+            if (settings.DefaultModelProfileId is null)
+            {
+                var defaultProfile = await SeedModelProfilesAsync(cancellationToken);
+                settings.SetDefaultModelProfile(defaultProfile.Id);
+            }
         }
 
         await _unitOfWork.AccessTokenRepository.AddAsync(token.Value, cancellationToken);

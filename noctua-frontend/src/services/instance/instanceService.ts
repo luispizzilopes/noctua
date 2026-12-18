@@ -1,10 +1,6 @@
 import type { QueueStatus } from '../../types/realtime';
 import api from '../api/api';
 
-export interface PublicInstanceStatusResponse {
-  configured: boolean;
-}
-
 export interface AccessTokenResponse {
   token: string;
 }
@@ -94,19 +90,10 @@ export const instanceService = {
     return data;
   },
 
-  async getPublicStatus(): Promise<PublicInstanceStatusResponse> {
-    const { data } = await api.get<PublicInstanceStatusResponse>('/api/v1/instance/status/public');
+  // Token para este navegador: a instância é configurada se ainda não foi e os outros tokens continuam valendo.
+  async startSession(): Promise<AccessTokenResponse> {
+    const { data } = await api.post<AccessTokenResponse>('/api/v1/instance/session');
     return data;
-  },
-
-  async setup(): Promise<AccessTokenResponse> {
-    const { data } = await api.post<AccessTokenResponse>('/api/v1/instance/setup');
-    return data;
-  },
-
-  // Token perdido: apaga o token atual (não exige token) e reabre a configuração inicial.
-  async resetToken(): Promise<void> {
-    await api.post('/api/v1/instance/token/reset');
   },
 
   // Chamada autenticada mínima, usada para validar um token informado.

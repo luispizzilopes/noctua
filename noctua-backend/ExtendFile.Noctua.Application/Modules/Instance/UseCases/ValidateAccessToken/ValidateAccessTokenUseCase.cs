@@ -24,8 +24,9 @@ public class ValidateAccessTokenUseCase : IUseCase
             return AccessTokenErrors.Invalid;
 
         // Consulta o banco a cada chamada de propósito: revogar ou redefinir o token vale na hora.
-        var active = await _unitOfWork.AccessTokenRepository.GetActiveAsync(cancellationToken);
-        if (active is null || !active.Matches(_tokenGenerator.Hash(token)))
+        var active = await _unitOfWork.AccessTokenRepository.ListActiveAsync(cancellationToken);
+        var hash = _tokenGenerator.Hash(token);
+        if (!active.Any(candidate => candidate.Matches(hash)))
             return AccessTokenErrors.Invalid;
 
         return Result.Success;

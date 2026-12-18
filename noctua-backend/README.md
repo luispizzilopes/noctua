@@ -18,7 +18,7 @@ curl -X POST http://127.0.0.1:15000/api/v1/instance/setup
 curl -H "Authorization: Bearer nct_..." http://127.0.0.1:15000/api/v1/instance/status
 ```
 
-Esqueceu o token? Use "Perdi o token" na tela de acesso, ou `dotnet run --project ExtendFile.Noctua.Presentation -- --reset-token` apaga o token e libera a configuração inicial, sem tocar nos outros dados.
+Sem token? Nada a fazer: a interface pede um sozinha (`POST /api/v1/instance/session`). Para apagar todos os tokens pelo terminal: `dotnet run --project ExtendFile.Noctua.Presentation -- --reset-token`.
 
 Ou `../scripts/dev.sh` para subir backend e frontend juntos.
 

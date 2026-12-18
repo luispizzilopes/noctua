@@ -18,7 +18,7 @@ namespace ExtendFile.Noctua.Tests.Integration;
 public class InstanceAccessTests
 {
     private const string SetupUrl = "/api/v1/instance/setup";
-    private const string ResetUrl = "/api/v1/instance/token/reset";
+    private const string SessionUrl = "/api/v1/instance/session";
     private const string ProtectedUrl = "/api/v1/settings";
 
     private static async Task<List<AccessToken>> ReadTokensAsync(NoctuaWebApplicationFactory factory)
@@ -423,52 +423,79 @@ public class InstanceAccessTests
         Assert.Equal(0, await CommandLineCommands.ResetTokenAsync(factory.Services));
     }
 
+    // ---------- sessão automática (um token por navegador)
+
     [Fact]
-    public async Task Reset_endpoint_works_without_a_token_and_reopens_setup()
+    public async Task Session_on_a_fresh_instance_configures_it_and_returns_a_working_token()
     {
         using var factory = new NoctuaWebApplicationFactory();
-        var oldToken = await factory.GetTokenAsync();
         using var anonymous = factory.CreateClient();
 
-        var reset = await anonymous.PostAsync(ResetUrl, null);
+        var response = await anonymous.PostAsync(SessionUrl, null);
 
-        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
-        Assert.Empty(await ReadTokensAsync(factory));
-        using var old = await factory.CreateAuthenticatedClientAsync(oldToken);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await old.GetAsync(ProtectedUrl)).StatusCode);
-
-        var setup = await anonymous.PostAsync(SetupUrl, null);
-        Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
-        Assert.NotEqual(oldToken, await setup.ReadTokenAsync());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var client = await factory.CreateAuthenticatedClientAsync(await response.ReadTokenAsync());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ProtectedUrl)).StatusCode);
+        Assert.Single(await ReadTokensAsync(factory));
     }
 
     [Fact]
-    public async Task Reset_endpoint_on_a_fresh_instance_is_a_no_op()
+    public async Task Session_on_a_configured_instance_adds_a_token_without_invalidating_the_others()
     {
         using var factory = new NoctuaWebApplicationFactory();
+        var first = await factory.GetTokenAsync();
         using var anonymous = factory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.NoContent, (await anonymous.PostAsync(ResetUrl, null)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await anonymous.PostAsync(SetupUrl, null)).StatusCode);
+        var response = await anonymous.PostAsync(SessionUrl, null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var second = await response.ReadTokenAsync();
+        Assert.NotEqual(first, second);
+        Assert.Equal(2, (await ReadTokensAsync(factory)).Count(t => t.IsActive));
+        foreach (var token in new[] { first, second })
+        {
+            using var client = await factory.CreateAuthenticatedClientAsync(token);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ProtectedUrl)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Rotate_invalidates_every_token_and_the_session_gives_the_browser_a_new_one()
+    {
+        using var factory = new NoctuaWebApplicationFactory();
+        var first = await factory.GetTokenAsync();
+        using var anonymous = factory.CreateClient();
+        var second = await (await anonymous.PostAsync(SessionUrl, null)).ReadTokenAsync();
+        using var client = await factory.CreateAuthenticatedClientAsync(first);
+
+        var rotated = await client.PostAsync("/api/v1/instance/token/rotate", null);
+        Assert.Equal(HttpStatusCode.OK, rotated.StatusCode);
+
+        foreach (var token in new[] { first, second })
+        {
+            using var old = await factory.CreateAuthenticatedClientAsync(token);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await old.GetAsync(ProtectedUrl)).StatusCode);
+        }
+        var recovered = await (await anonymous.PostAsync(SessionUrl, null)).ReadTokenAsync();
+        using var fresh = await factory.CreateAuthenticatedClientAsync(recovered);
+        Assert.Equal(HttpStatusCode.OK, (await fresh.GetAsync(ProtectedUrl)).StatusCode);
     }
 
     [Theory]
     [InlineData("https://site.qualquer")]
     [InlineData("http://localhost.evil.com")]
-    public async Task Reset_endpoint_refuses_pages_from_other_sites_and_keeps_the_token(string origin)
+    public async Task Session_refuses_pages_from_other_sites_and_issues_nothing(string origin)
     {
         using var factory = new NoctuaWebApplicationFactory();
-        var token = await factory.GetTokenAsync();
+        _ = await factory.GetTokenAsync();
         using var anonymous = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, ResetUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Post, SessionUrl);
         request.Headers.TryAddWithoutValidation("Origin", origin);
 
         var response = await anonymous.SendAsync(request);
 
         await response.AssertProblemAsync(HttpStatusCode.Forbidden, "Origin.NotAllowed");
         Assert.Single(await ReadTokensAsync(factory));
-        using var client = await factory.CreateAuthenticatedClientAsync(token);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ProtectedUrl)).StatusCode);
     }
 
     // ---------- credenciais e segredos
