@@ -227,3 +227,46 @@ export function autoLayout(steps: StepDocument[]): Record<string, Position> {
   });
   return positions;
 }
+
+export interface Box extends Position {
+  width: number;
+  height: number;
+}
+
+/** Espaço mínimo, em pixels, entre um card e o vizinho. */
+export const CARD_GAP = 160;
+
+const overlaps = (a: Box, b: Box, gap: number) =>
+  a.x < b.x + b.width + gap &&
+  a.x + a.width > b.x - gap &&
+  a.y < b.y + b.height + gap &&
+  a.y + a.height > b.y - gap;
+
+/**
+ * Afasta o card solto dos demais até sobrar ao menos `gap` entre eles: encosta-o no lado do vizinho em que precisa andar
+ * menos (esquerda, direita, acima ou abaixo) e repete, porque o novo lugar pode bater em outro card. Sem colisão, não mexe.
+ */
+export function separateFromOthers(moving: Box, others: Box[], gap: number = CARD_GAP): Position {
+  const current = { ...moving };
+
+  for (let pass = 0; pass < 25; pass++) {
+    const hit = others.find((other) => overlaps(current, other, gap));
+    if (!hit) break;
+
+    const options: Position[] = [
+      { x: hit.x - gap - current.width, y: current.y },
+      { x: hit.x + hit.width + gap, y: current.y },
+      { x: current.x, y: hit.y - gap - current.height },
+      { x: current.x, y: hit.y + hit.height + gap },
+    ];
+    const distance = (option: Position) =>
+      Math.abs(option.x - current.x) + Math.abs(option.y - current.y);
+    const best = options.reduce((closest, option) =>
+      distance(option) < distance(closest) ? option : closest,
+    );
+    current.x = best.x;
+    current.y = best.y;
+  }
+
+  return { x: current.x, y: current.y };
+}

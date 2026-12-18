@@ -2,6 +2,9 @@ import styled from 'styled-components';
 
 export const Label = styled.div<{ $selected: boolean }>`
   position: absolute;
+  /* O React Flow eleva a linha selecionada (z-index 1000+) e a camada dos rótulos não tem prioridade própria: sem isto a linha
+     amarela passa por cima do texto. */
+  z-index: 2000;
   pointer-events: all;
   background: var(--panel2);
   border: 1px solid ${({ $selected }) => ($selected ? 'var(--accent)' : 'var(--line)')};

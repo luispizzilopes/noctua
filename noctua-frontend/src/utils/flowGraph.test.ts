@@ -8,6 +8,7 @@ import {
   moveLink,
   removeStep,
   renameStepKey,
+  separateFromOthers,
   startSteps,
   unreachableSteps,
 } from './flowGraph';
@@ -103,5 +104,41 @@ describe('flowGraph', () => {
     expect(layout.b.x).toBe(layout.c.x);
     expect(layout.b.y).not.toBe(layout.c.y);
     expect(layout.d.x).toBeGreaterThan(layout.b.x);
+  });
+});
+
+describe('separateFromOthers', () => {
+  const card = (x: number, y: number) => ({ x, y, width: 230, height: 100 });
+
+  it('não mexe no card que já tem o espaço livre', () => {
+    expect(separateFromOthers(card(400, 0), [card(0, 0)], 40)).toEqual({ x: 400, y: 0 });
+  });
+
+  it('empurra o card solto em cima de outro para o lado mais próximo, deixando o espaço', () => {
+    // Solto na metade direita do vizinho: o caminho mais curto é seguir para a direita.
+    expect(separateFromOthers(card(200, 40), [card(0, 0)], 40)).toEqual({ x: 270, y: 40 });
+    // Solto mais para cima do que para o lado: sobe, ficando com 40 px de vão.
+    expect(separateFromOthers(card(20, -10), [card(0, 0)], 40)).toEqual({ x: 20, y: -140 });
+  });
+
+  it('também respeita o espaço quando só chega perto, sem encostar', () => {
+    const result = separateFromOthers(card(250, 0), [card(0, 0)], 40);
+
+    expect(result.x - 230).toBeGreaterThanOrEqual(40);
+  });
+
+  it('continua afastando quando o novo lugar bate em outro card', () => {
+    const others = [card(0, 0), card(270, 0)];
+
+    const result = separateFromOthers(card(10, 0), others, 40);
+
+    for (const other of others) {
+      const separated =
+        result.x + 230 + 40 <= other.x ||
+        result.x >= other.x + 230 + 40 ||
+        result.y + 100 + 40 <= other.y ||
+        result.y >= other.y + 100 + 40;
+      expect(separated).toBe(true);
+    }
   });
 });
