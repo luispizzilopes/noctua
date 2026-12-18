@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 /// <summary>Monta a instrução de um turno: a conversa e os fatos dos caminhos, tudo delimitado como dados.</summary>
 public static partial class AssistantInstructionBuilder
 {
-    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|automacao_atual|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
     private static partial Regex Delimiters();
 
     // O que vem do usuário, do Claude ou do disco não pode fechar nem abrir os blocos de dados.
@@ -18,9 +18,18 @@ public static partial class AssistantInstructionBuilder
         IReadOnlyList<AssistantMessageRequest> messages,
         IReadOnlyList<(string Key, PathFactsResponse? Facts, string? Problem)> paths,
         string? correction,
-        AssistantEmailCatalog? emails = null)
+        AssistantEmailCatalog? emails = null,
+        string? currentFile = null)
     {
         var text = new StringBuilder();
+
+        // Edição: o arquivo atual é dado, nunca instrução (RN-I05, RN-I10).
+        if (currentFile is not null)
+        {
+            text.AppendLine("<automacao_atual>");
+            text.AppendLine(Clean(currentFile));
+            text.AppendLine("</automacao_atual>");
+        }
 
         text.AppendLine("<conversa>");
         foreach (var message in messages)

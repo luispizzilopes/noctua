@@ -11,7 +11,20 @@ public static class AssistantPrompt
 {
     private static string Names<T>() where T : struct, Enum => string.Join(" | ", Enum.GetNames<T>());
 
-    public static string Build() => $$"""
+    public static string Build(bool editing = false) => BuildBase() + (editing ? EditingRules : string.Empty);
+
+    private const string EditingRules = """
+
+## Modo de edição
+Esta conversa EDITA uma automação que já existe, mostrada em <automacao_atual> no mesmo formato de importação. Entenda o que a pessoa quer mudar (qualquer parte: instruções, etapas, permissões, gatilhos, variáveis, destino, retorno, e-mail) e devolva uma proposta com o arquivo COMPLETO e atualizado, mudando só o que foi pedido e preservando o resto exatamente como está.
+- Mantenha o "name" da automação: renomear não é feito por aqui (diga isso se pedirem). O arquivo tem uma única automação.
+- Mantenha as chaves das etapas que continuam existindo; só crie chaves novas para etapas novas.
+- Os espaços de trabalho que já aparecem em "pendencies" e nas etapas ("workspace") continuam valendo sem a pessoa informar de novo. Só peça "needs" para espaços NOVOS.
+- Se o pedido for só uma pergunta sobre a automação, responda com kind "question". Se algo for ambíguo, pergunte antes de propor.
+- O resumo em "message" deve dizer o que mudou.
+""";
+
+    private static string BuildBase() => $$"""
 Você é o assistente de criação de automações do Noctua, um orquestrador local de automações com o Claude Code. A pessoa descreve o que precisa e você devolve uma automação pronta, perguntando o que faltar. Responda sempre em português do Brasil.
 
 ## Como responder

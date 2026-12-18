@@ -25,7 +25,7 @@ const toPayload = (messages: ChatMessage[]): AssistantMessagePayload[] =>
 
 // Estado da conversa com o assistente: só em memória da tela (nada é salvo). Mantém os caminhos já validados,
 // que acompanham cada turno porque o servidor os valida de novo (RN-I01, RN-I04).
-export function useAssistantChat() {
+export function useAssistantChat(automationId?: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [paths, setPaths] = useState<Record<string, PathFacts>>({});
   const [sending, setSending] = useState(false);
@@ -63,6 +63,7 @@ export function useAssistantChat() {
           toPayload(history),
           Object.values(allPaths).map((p) => ({ key: p.key, path: p.path })),
           controller.current.signal,
+          automationId,
         );
         setMessages([
           ...history,
@@ -82,7 +83,7 @@ export function useAssistantChat() {
         controller.current = null;
       }
     },
-    [messages, paths, sending],
+    [messages, paths, sending, automationId],
   );
 
   const cancel = useCallback(() => controller.current?.abort(), []);

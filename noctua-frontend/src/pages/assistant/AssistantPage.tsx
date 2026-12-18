@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { Button, FormError, Muted, OwlMark, PageHeader, useToast } from '../../components/common';
 import { useInstance } from '../../contexts/InstanceContext';
+import { useAutomation } from '../../hooks/useAutomation';
 import { useAssistantChat } from '../../hooks/useAssistantChat';
 import { useCreateFromAssistant } from '../../hooks/useCreateFromAssistant';
 import type { PathFacts, PathNeed } from '../../services/assistant/assistantService';
@@ -27,11 +28,23 @@ const EXAMPLES = [
   'Toda sexta às 17h, resumir os commits da semana do meu repositório em um changelog salvo na pasta Documentos',
 ];
 
+const EDIT_EXAMPLES = [
+  'Mude o horário para todo dia às 8h',
+  'Deixe as instruções mais objetivas e peça o resultado em tópicos',
+  'Adicione uma etapa que me envie o resumo por e-mail',
+];
+
 export function AssistantPage() {
+  // Com :id na rota, a conversa edita essa automação; sem, cria uma nova (RN-I10).
+  const { id: automationId } = useParams();
+  const editing = Boolean(automationId);
+  const { automation: target, error: targetError } = useAutomation(automationId);
+  const backTo = editing ? `/automations/${automationId}` : '/automations';
+  const examples = editing ? EDIT_EXAMPLES : EXAMPLES;
   const navigate = useNavigate();
   const toast = useToast();
   const { status } = useInstance();
-  const chat = useAssistantChat();
+  const chat = useAssistantChat(automationId);
   const create = useCreateFromAssistant();
   const [focusToken, setFocusToken] = useState(0);
   const [nameConflict, setNameConflict] = useState(false);
@@ -103,9 +116,15 @@ export function AssistantPage() {
       paths: Object.values(paths).map((p) => ({ key: p.key, path: p.path })),
       opensPullRequests: proposal.opensPullRequests,
       newName,
+      automationId,
     });
     if (automation) {
-      toast.show('Rascunho criado. Revise e ative quando quiser.', 'success');
+      toast.show(
+        editing
+          ? 'Alterações aplicadas. Revise e ative de novo quando quiser.'
+          : 'Rascunho criado. Revise e ative quando quiser.',
+        'success',
+      );
       navigate(`/automations/${automation.id}`);
     } else if (create.getErrors()[0]?.startsWith('Já existe uma automação')) {
       setNameConflict(true);
@@ -121,13 +140,17 @@ export function AssistantPage() {
   return (
     <Page>
       <PageHeader
-        title="Criar com Claude"
-        subtitle="Descreva o que você precisa e o Claude monta a automação"
+        title={editing ? 'Editar com Claude' : 'Criar com Claude'}
+        subtitle={
+          editing
+            ? `Diga o que mudar em ${target?.name ?? 'a automação'} e o Claude ajusta`
+            : 'Descreva o que você precisa e o Claude monta a automação'
+        }
         actions={
           <>
-            <Link to="/automations">
+            <Link to={backTo}>
               <Button>
-                <ArrowLeft size={14} /> Automações
+                <ArrowLeft size={14} /> {editing ? 'Automação' : 'Automações'}
               </Button>
             </Link>
             {messages.length > 0 && (
@@ -140,6 +163,7 @@ export function AssistantPage() {
       />
 
       <Thread ref={thread}>
+        {editing && targetError && <FormError message={targetError} />}
         {!claudeReady && (
           <Notice>
             O Claude Code não está pronto.{' '}
@@ -151,13 +175,14 @@ export function AssistantPage() {
         {messages.length === 0 ? (
           <Intro>
             <OwlMark size={48} />
-            <h3>O que você quer automatizar?</h3>
+            <h3>{editing ? 'O que você quer mudar?' : 'O que você quer automatizar?'}</h3>
             <Muted>
-              Conte o que precisa, com a frequência e onde guardar o resultado. Se faltar algo, como
-              o caminho de uma pasta ou de um repositório, o Claude pergunta.
+              {editing
+                ? 'Peça qualquer mudança: instruções, etapas, permissões, gatilhos, destino ou e-mail. O Claude conhece a automação como ela está hoje e pergunta se faltar algo.'
+                : 'Conte o que precisa, com a frequência e onde guardar o resultado. Se faltar algo, como o caminho de uma pasta ou de um repositório, o Claude pergunta.'}
             </Muted>
             <Examples>
-              {EXAMPLES.map((example) => (
+              {examples.map((example) => (
                 <Example
                   key={example}
                   type="button"
@@ -202,6 +227,7 @@ export function AssistantPage() {
               creating={create.loading}
               error={create.error}
               nameConflict={nameConflict}
+              editing={editing}
               onCreate={handleCreate}
               onAdjust={() => setFocusToken((token) => token + 1)}
             />
@@ -226,7 +252,9 @@ export function AssistantPage() {
           placeholder={
             proposal
               ? 'Descreva o que ajustar na proposta'
-              : 'Descreva a automação que você precisa'
+              : editing
+                ? 'Descreva o que mudar na automação'
+                : 'Descreva a automação que você precisa'
           }
           focusToken={focusToken}
           onSend={(text) => chat.send(text)}

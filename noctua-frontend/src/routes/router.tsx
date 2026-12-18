@@ -32,6 +32,7 @@ export const router = createBrowserRouter([
           { path: '/automations/assistant', element: <AssistantPage /> },
           { path: '/automations/new', element: <AutomationEditorPage /> },
           { path: '/automations/:id', element: <AutomationEditorPage /> },
+          { path: '/automations/:id/assistant', element: <AssistantPage /> },
           { path: '/runs', element: <RunsPage /> },
           { path: '/runs/:id', element: <RunsPage /> },
           { path: '/boards/:id?', element: <BoardsPage /> },

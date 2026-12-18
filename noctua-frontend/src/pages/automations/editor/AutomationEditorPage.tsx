@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FlaskConical, Play, Save, Zap } from 'lucide-react';
+import { ArrowLeft, FlaskConical, MessageSquarePlus, Play, Save, Zap } from 'lucide-react';
 import {
   Button,
   Card,
@@ -13,6 +13,7 @@ import {
   Tabs,
   useToast,
 } from '../../../components/common';
+import { useInstance } from '../../../contexts/InstanceContext';
 import { automationStatuses } from '../../../data/automationStatus';
 import { useAutomationActions } from '../../../hooks/useAutomations';
 import { useRunActions } from '../../../hooks/useRuns';
@@ -37,6 +38,7 @@ export function AutomationEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { status: instance } = useInstance();
   const editor = useAutomationEditor(id);
   const actions = useAutomationActions();
   const runActions = useRunActions();
@@ -134,6 +136,21 @@ export function AutomationEditorPage() {
           {canResume && (
             <Button variant="ok" loading={actions.resume.loading} onClick={handleResume}>
               <Play size={14} /> {automation?.status === 'Suspended' ? 'Reativar' : 'Retomar'}
+            </Button>
+          )}
+          {automation && (
+            <Button
+              disabled={dirty || !(instance?.claudeCode.ready ?? true)}
+              title={
+                dirty
+                  ? 'Salve antes de editar com o Claude'
+                  : instance?.claudeCode.ready === false
+                    ? 'O Claude Code não está pronto: verifique a instalação e o acesso'
+                    : undefined
+              }
+              onClick={() => navigate(`/automations/${automation.id}/assistant`)}
+            >
+              <MessageSquarePlus size={14} /> Editar com Claude
             </Button>
           )}
           {/* Rascunho só testa (RN-A06); depois de ativada, a automação executa de verdade. */}

@@ -51,6 +51,8 @@ export interface CreateFromAssistantPayload {
   paths: AssistantPathPayload[];
   opensPullRequests: boolean;
   newName?: string;
+  // Edição: aplica a proposta por cima dessa automação em vez de criar uma nova (RN-I10).
+  automationId?: string;
 }
 
 export const assistantService = {
@@ -59,10 +61,11 @@ export const assistantService = {
     messages: AssistantMessagePayload[],
     paths: AssistantPathPayload[],
     signal?: AbortSignal,
+    automationId?: string,
   ): Promise<AssistantReply> {
     const { data } = await api.post<AssistantReply>(
       '/api/v1/automation-assistant/messages',
-      { messages, paths },
+      { messages, paths, automationId },
       { signal },
     );
     return data;

@@ -38,6 +38,7 @@ public class CreateFromAssistantUseCase : IUseCase
     private readonly DeleteWorkspaceUseCase _deleteWorkspace;
     private readonly DeleteAutomationUseCase _deleteAutomation;
     private readonly GetAutomationUseCase _getAutomation;
+    private readonly AssistantEditService _edit;
 
     public CreateFromAssistantUseCase(
         IUnitOfWork unitOfWork,
@@ -48,8 +49,10 @@ public class CreateFromAssistantUseCase : IUseCase
         CreateWorkspaceUseCase createWorkspace,
         DeleteWorkspaceUseCase deleteWorkspace,
         DeleteAutomationUseCase deleteAutomation,
-        GetAutomationUseCase getAutomation)
+        GetAutomationUseCase getAutomation,
+        AssistantEditService edit)
     {
+        _edit = edit;
         _unitOfWork = unitOfWork;
         _paths = paths;
         _analyze = analyze;
@@ -75,8 +78,23 @@ public class CreateFromAssistantUseCase : IUseCase
             facts[requested.Key.Trim()] = inspected.Value;
         }
 
+        // Edição (RN-I10): aplica por cima da automação existente; os espaços que ela já usa continuam valendo.
+        EditTarget? target = null;
+        if (request.AutomationId is { } automationId)
+        {
+            var loaded = await _edit.LoadAsync(automationId, cancellationToken);
+            if (loaded.IsError)
+                return loaded.Errors;
+            target = loaded.Value;
+
+            var wrongTarget = AssistantEditRules.Check(content, target.Name);
+            if (wrongTarget is not null)
+                return Error.Validation("Assistant.ProposalRefused", wrongTarget);
+        }
+
         var emails = await AssistantEmailCatalog.LoadAsync(_unitOfWork, cancellationToken);
-        var problems = ProposalGuard.Check(content, request.OpensPullRequests, facts.Values.Select(f => f.Path).ToList(), emails);
+        var informedPaths = facts.Values.Select(f => f.Path).Concat(target?.Workspaces.Values.Select(w => w.Path) ?? []).ToList();
+        var problems = ProposalGuard.Check(content, request.OpensPullRequests, informedPaths, emails);
         if (problems.Count > 0)
             return Error.Validation("Assistant.ProposalRefused", string.Join(" ", problems));
 
@@ -87,7 +105,7 @@ public class CreateFromAssistantUseCase : IUseCase
         foreach (var key in analysis.Value.Automations.SelectMany(a => a.Pendencies)
                      .Where(p => p.Kind == PendencyKind.Workspace).Select(p => p.Key).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!facts.ContainsKey(key))
+            if (!facts.ContainsKey(key) && target?.Workspaces.ContainsKey(key) != true)
                 return AssistantErrors.PathRequired(key);
         }
 
@@ -95,6 +113,12 @@ public class CreateFromAssistantUseCase : IUseCase
         var newName = string.IsNullOrWhiteSpace(request.NewName) ? null : request.NewName.Trim();
         foreach (var automation in analysis.Value.Automations.Where(a => a.Conflict is not null))
         {
+            if (target is not null)
+            {
+                decisions.Add(new ImportDecision(ImportItemKind.Automation, automation.Name, ImportAction.Replace));
+                continue;
+            }
+
             if (newName is null)
                 return AssistantErrors.NameInUse($"{automation.Name} (2)");
             decisions.Add(new ImportDecision(ImportItemKind.Automation, automation.Name, ImportAction.Copy, newName));
@@ -112,23 +136,27 @@ public class CreateFromAssistantUseCase : IUseCase
             return imported.Errors;
 
         var createdAutomations = imported.Value.CreatedAutomations.Select(a => a.Id).ToList();
+        var touchedAutomations = target is null ? createdAutomations : imported.Value.ReplacedAutomations.Select(a => a.Id).ToList();
         var createdWorkspaces = new List<Guid>();
 
-        var resolved = await ResolvePendenciesAsync(createdAutomations, facts, createdWorkspaces, cancellationToken);
+        var resolved = await ResolvePendenciesAsync(touchedAutomations, facts, target?.Workspaces, createdWorkspaces, cancellationToken);
         if (resolved.IsError)
         {
-            await UndoAsync(createdAutomations, createdWorkspaces);
+            // Na edição nada é apagado: a automação já existia e fica em rascunho com a pendência para resolver.
+            if (target is null)
+                await UndoAsync(createdAutomations, createdWorkspaces);
             return resolved.Errors;
         }
 
-        var main = createdAutomations.FirstOrDefault();
+        var main = touchedAutomations.FirstOrDefault();
         return main == Guid.Empty
             ? Error.Failure("Assistant.NothingCreated", "Nenhuma automação foi criada.")
             : await _getAutomation.ExecuteAsync(main, cancellationToken);
     }
 
     private async Task<ErrorOr<Success>> ResolvePendenciesAsync(
-        IReadOnlyList<Guid> automationIds, Dictionary<string, PathFactsResponse> facts, List<Guid> createdWorkspaces, CancellationToken cancellationToken)
+        IReadOnlyList<Guid> automationIds, Dictionary<string, PathFactsResponse> facts, IReadOnlyDictionary<string, EditWorkspace>? existing,
+        List<Guid> createdWorkspaces, CancellationToken cancellationToken)
     {
         foreach (var automationId in automationIds)
         {
@@ -138,7 +166,9 @@ public class CreateFromAssistantUseCase : IUseCase
 
             foreach (var pendency in current.Value.Pendencies.Where(p => p.Kind == PendencyKind.Workspace))
             {
-                var workspaceId = await EnsureWorkspaceAsync(facts[pendency.Key], createdWorkspaces, cancellationToken);
+                var workspaceId = !facts.TryGetValue(pendency.Key, out var informed) && existing?.TryGetValue(pendency.Key, out var kept) == true
+                    ? kept!.Id
+                    : await EnsureWorkspaceAsync(informed!, createdWorkspaces, cancellationToken);
                 if (workspaceId.IsError)
                     return workspaceId.Errors;
 

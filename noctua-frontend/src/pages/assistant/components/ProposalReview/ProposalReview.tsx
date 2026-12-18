@@ -10,6 +10,7 @@ interface ProposalReviewProps {
   creating: boolean;
   error: string | null;
   nameConflict: boolean;
+  editing?: boolean;
   onCreate: (newName?: string) => void;
   onAdjust: () => void;
 }
@@ -21,6 +22,7 @@ export function ProposalReview({
   creating,
   error,
   nameConflict,
+  editing = false,
   onCreate,
   onAdjust,
 }: ProposalReviewProps) {
@@ -33,11 +35,12 @@ export function ProposalReview({
     .filter((facts): facts is PathFacts => Boolean(facts));
 
   return (
-    <Card title="Revise antes de criar">
+    <Card title={editing ? 'Revise antes de aplicar' : 'Revise antes de criar'}>
       <Stack $gap={16}>
         <Muted>
-          Nada foi criado ainda. Ao confirmar, a automação nasce como rascunho e você decide quando
-          ativar.
+          {editing
+            ? 'Nada foi alterado ainda. Ao confirmar, as mudanças são aplicadas e a automação volta a rascunho para você revisar e ativar de novo. A versão anterior fica no histórico.'
+            : 'Nada foi criado ainda. Ao confirmar, a automação nasce como rascunho e você decide quando ativar.'}
         </Muted>
 
         {proposal.opensPullRequests && (
@@ -62,7 +65,7 @@ export function ProposalReview({
           </Stack>
         )}
 
-        {nameConflict && (
+        {nameConflict && !editing && (
           <Input
             label="Já existe uma automação com esse nome. Use outro"
             value={newName}
@@ -75,10 +78,10 @@ export function ProposalReview({
           <Button
             variant="primary"
             loading={creating}
-            disabled={nameConflict && !newName.trim()}
-            onClick={() => onCreate(nameConflict ? newName.trim() : undefined)}
+            disabled={nameConflict && !editing && !newName.trim()}
+            onClick={() => onCreate(nameConflict && !editing ? newName.trim() : undefined)}
           >
-            Criar rascunho
+            {editing ? 'Aplicar alterações' : 'Criar rascunho'}
           </Button>
           <Button disabled={creating} onClick={onAdjust}>
             Pedir ajustes

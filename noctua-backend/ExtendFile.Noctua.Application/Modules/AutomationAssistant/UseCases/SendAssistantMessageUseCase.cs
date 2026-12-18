@@ -31,10 +31,13 @@ public class SendAssistantMessageUseCase : IUseCase
     private readonly IRunScratch _scratch;
     private readonly AssistantPathService _paths;
     private readonly AnalyzeImportUseCase _analyze;
+    private readonly AssistantEditService _edit;
 
     public SendAssistantMessageUseCase(
-        IClaudeCodeRunner claude, IUnitOfWork unitOfWork, IRunScratch scratch, AssistantPathService paths, AnalyzeImportUseCase analyze)
+        IClaudeCodeRunner claude, IUnitOfWork unitOfWork, IRunScratch scratch, AssistantPathService paths, AnalyzeImportUseCase analyze,
+        AssistantEditService edit)
     {
+        _edit = edit;
         _claude = claude;
         _unitOfWork = unitOfWork;
         _scratch = scratch;
@@ -58,17 +61,29 @@ public class SendAssistantMessageUseCase : IUseCase
         if (!status.Value.Ready)
             return AssistantErrors.ClaudeUnavailable(status.Value.Message);
 
+        // Edição (RN-I10): a automação atual vai ao Claude e os espaços que ela já usa valem sem informar de novo.
+        EditTarget? target = null;
+        if (request.AutomationId is { } automationId)
+        {
+            var loaded = await _edit.LoadAsync(automationId, cancellationToken);
+            if (loaded.IsError)
+                return loaded.Errors;
+            target = loaded.Value;
+        }
+
         var paths = await _paths.InspectAllAsync(request.Paths, cancellationToken);
-        var informed = paths.Where(p => p.Facts is not null).Select(p => p.Facts!.Path).ToList();
-        var informedKeys = paths.Where(p => p.Facts is not null).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var informed = paths.Where(p => p.Facts is not null).Select(p => p.Facts!.Path)
+            .Concat(target?.Workspaces.Values.Select(w => w.Path) ?? []).ToList();
+        var informedKeys = paths.Where(p => p.Facts is not null).Select(p => p.Key)
+            .Concat(target?.Workspaces.Keys ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var model = await ResolveModelAsync(cancellationToken);
         var emails = await AssistantEmailCatalog.LoadAsync(_unitOfWork, cancellationToken);
 
         string? correction = null;
         for (var attempt = 0; attempt <= AssistantErrors.MaxCorrections; attempt++)
         {
-            var instruction = AssistantInstructionBuilder.Build(messages, paths, correction, emails);
-            var answer = await AskClaudeAsync(instruction, model, cancellationToken);
+            var instruction = AssistantInstructionBuilder.Build(messages, paths, correction, emails, target?.CurrentFile);
+            var answer = await AskClaudeAsync(instruction, model, target is not null, cancellationToken);
             if (answer.IsError)
                 return answer.Errors;
 
@@ -88,6 +103,16 @@ public class SendAssistantMessageUseCase : IUseCase
             {
                 correction = "A proposta foi recusada pelo Noctua. Corrija e envie de novo:\n- " + string.Join("\n- ", problems);
                 continue;
+            }
+
+            if (target is not null)
+            {
+                var wrongTarget = AssistantEditRules.Check(reply.FileContent!, target.Name);
+                if (wrongTarget is not null)
+                {
+                    correction = wrongTarget;
+                    continue;
+                }
             }
 
             var analysis = await _analyze.ExecuteAsync(reply.FileContent!, cancellationToken);
@@ -131,7 +156,7 @@ public class SendAssistantMessageUseCase : IUseCase
         return resolved.IsError ? null : resolved.Value.Model;
     }
 
-    private async Task<ErrorOr<string>> AskClaudeAsync(string instruction, string? model, CancellationToken cancellationToken)
+    private async Task<ErrorOr<string>> AskClaudeAsync(string instruction, string? model, bool editing, CancellationToken cancellationToken)
     {
         var runId = Guid.NewGuid();
         var folder = _scratch.EnsureWorkFolder(runId);
@@ -147,7 +172,7 @@ public class SendAssistantMessageUseCase : IUseCase
                 AllowedTools = [],
                 DisallowedTools = DeniedTools,
                 AllowedMcpServers = [],
-                AppendSystemPrompt = AssistantPrompt.Build(),
+                AppendSystemPrompt = AssistantPrompt.Build(editing),
                 RunId = runId
             };
 

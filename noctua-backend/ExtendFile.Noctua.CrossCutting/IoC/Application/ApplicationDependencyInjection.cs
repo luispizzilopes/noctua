@@ -56,6 +56,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<PortabilityExporter>();
         services.AddScoped<PortabilityImporter>();
         services.AddScoped<AssistantPathService>();
+        services.AddScoped<AssistantEditService>();
     }
 
     /// <summary>A ordem de registro é a ordem dos passos de uma etapa.</summary>

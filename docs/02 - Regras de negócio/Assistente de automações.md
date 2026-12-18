@@ -21,4 +21,8 @@ O usuário descreve a automação em linguagem natural e o Claude Code dele mont
 - **RN-I08.** Ao confirmar, a automação é criada **como rascunho** e nunca é ativada pelo assistente (RN-A05). Os espaços de trabalho são cadastrados ou reaproveitados pelos caminhos informados e as pendências são resolvidas. Nome existente pede um novo nome (cria cópia) e nunca substitui. Se algo falha no meio, o que o pedido criou é desfeito.
 - **RN-I09.** Cada resposta usa o Claude Code da conta do usuário, com o perfil de modelo padrão, e conta no consumo. A conversa nunca dispara execuções.
 
+## Edição por conversa
+- **RN-I10.** Uma automação existente também é editada conversando ("Editar com Claude", na própria automação). O Noctua exporta a automação atual no formato de importação (sem caminhos, ids ou segredos, RN-A13) e a entrega ao Claude como dado; o Claude devolve o arquivo completo e atualizado, mudando só o que foi pedido. Vale tudo o que vale na criação (RN-I01 a RN-I07): sem ferramentas, revisão antes de aplicar, privilégio mínimo e caminhos validados.
+- **RN-I11.** A edição mantém o nome (renomear continua no editor) e uma única automação no arquivo. Ao confirmar, a proposta é aplicada como "substituir" (RN-A15): a automação ganha nova versão, volta a **rascunho** para ser revisada e ativada de novo, e o histórico é mantido. Espaços de trabalho que a automação já usa continuam ligados sem pedir o caminho de novo; só espaços novos pedem caminho. Se algo falha depois de aplicar, nada é apagado.
+
 Relacionado: [[Automações]], [[Permissões e segurança]], [[Modelos de LLM]], [[ADR-10 Assistente de automações sem estado e sem ferramentas]]

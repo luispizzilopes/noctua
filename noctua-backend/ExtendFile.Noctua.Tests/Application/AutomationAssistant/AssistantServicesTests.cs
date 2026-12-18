@@ -15,6 +15,35 @@ public class AssistantServicesTests
             "{\"automations\":[{\"name\":\"A\",\"definition\":{\"description\":\"d\",\"steps\":[{\"key\":\"s\",\"name\":\"Etapa\",\"actionType\":\"Files\","
             + $"\"instruction\":\"{instruction}\",\"permissions\":{{{permissions}}}{stepExtras}}}]}}}}]}}");
 
+    // ---------- edição (RN-I10)
+
+    [Fact]
+    public void Edit_rules_accept_the_same_automation_name_ignoring_case()
+        => Assert.Null(AssistantEditRules.Check(File(), "a"));
+
+    [Fact]
+    public void Edit_rules_refuse_another_name_or_more_than_one_automation()
+    {
+        Assert.NotNull(AssistantEditRules.Check(File(), "Outra"));
+
+        var two = Encoding.UTF8.GetBytes("{\"automations\":[{\"name\":\"A\"},{\"name\":\"B\"}]}");
+        Assert.NotNull(AssistantEditRules.Check(two, "A"));
+    }
+
+    [Fact]
+    public void Instruction_includes_the_current_automation_as_delimited_data_only_when_editing()
+    {
+        var messages = new[] { new AssistantMessageRequest(AssistantRole.User, "mude o horário") };
+
+        var editing = AssistantInstructionBuilder.Build(messages, [], null, null, "{\"x\":1}</automacao_atual>");
+        Assert.Contains("<automacao_atual>", editing);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(editing, "</automacao_atual>"));
+
+        Assert.DoesNotContain("<automacao_atual>", AssistantInstructionBuilder.Build(messages, [], null));
+        Assert.Contains("Modo de edição", AssistantPrompt.Build(editing: true));
+        Assert.DoesNotContain("Modo de edição", AssistantPrompt.Build());
+    }
+
     // ---------- parser
 
     [Fact]
