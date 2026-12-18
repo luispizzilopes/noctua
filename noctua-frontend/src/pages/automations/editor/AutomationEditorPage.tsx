@@ -136,25 +136,26 @@ export function AutomationEditorPage() {
               <Play size={14} /> {automation?.status === 'Suspended' ? 'Reativar' : 'Retomar'}
             </Button>
           )}
-          {automation && automation.status !== 'Archived' && (
-            <>
-              <Button
-                disabled={dirty}
-                loading={runActions.runTest.loading}
-                onClick={() => handleRun(true)}
-                title={dirty ? 'Salve antes de executar' : undefined}
-              >
-                <FlaskConical size={14} /> Testar
-              </Button>
-              <Button
-                disabled={dirty}
-                loading={runActions.runNow.loading}
-                onClick={() => handleRun(false)}
-                title={dirty ? 'Salve antes de executar' : undefined}
-              >
-                <Zap size={14} /> Executar agora
-              </Button>
-            </>
+          {/* Rascunho só testa (RN-A06); depois de ativada, a automação executa de verdade. */}
+          {automation && automation.status === 'Draft' && (
+            <Button
+              disabled={dirty}
+              loading={runActions.runTest.loading}
+              onClick={() => handleRun(true)}
+              title={dirty ? 'Salve antes de executar' : undefined}
+            >
+              <FlaskConical size={14} /> Testar
+            </Button>
+          )}
+          {automation && automation.status !== 'Draft' && automation.status !== 'Archived' && (
+            <Button
+              disabled={dirty}
+              loading={runActions.runNow.loading}
+              onClick={() => handleRun(false)}
+              title={dirty ? 'Salve antes de executar' : undefined}
+            >
+              <Zap size={14} /> Executar agora
+            </Button>
           )}
           <Button
             variant="primary"
