@@ -11,7 +11,7 @@ import {
 import { useEmailAccounts, useEmailTemplates } from '../../../../../hooks/useEmail';
 import { NO_ACCOUNT, type StepDocument, type StepEmail } from '../../../../../types/automation';
 
-type ContentMode = 'message' | 'template';
+type ContentMode = 'message' | 'html' | 'template';
 
 interface StepEmailFormProps {
   step: StepDocument;
@@ -23,7 +23,7 @@ export function StepEmailForm({ step, onChange }: StepEmailFormProps) {
   const { accounts } = useEmailAccounts();
   const { templates } = useEmailTemplates();
   const email: StepEmail = step.email ?? { accountId: NO_ACCOUNT, recipients: [] };
-  const mode: ContentMode = email.templateId ? 'template' : 'message';
+  const mode: ContentMode = email.templateId ? 'template' : email.format === 'Html' ? 'html' : 'message';
 
   const setEmail = (patch: Partial<StepEmail>) => onChange({ email: { ...email, ...patch } });
 
@@ -35,7 +35,7 @@ export function StepEmailForm({ step, onChange }: StepEmailFormProps) {
         email: { ...email, templateId: templates[0]?.id ?? NO_ACCOUNT },
       });
     } else {
-      onChange({ email: { ...email, templateId: null } });
+      onChange({ email: { ...email, templateId: null, format: next === 'html' ? 'Html' : 'PlainText' } });
     }
   }
 
@@ -62,6 +62,7 @@ export function StepEmailForm({ step, onChange }: StepEmailFormProps) {
           onChange={(event) => changeMode(event.target.value as ContentMode)}
           options={[
             { value: 'message', label: 'Mensagem simples (escrita aqui)' },
+            { value: 'html', label: 'Template HTML (escrito aqui)' },
             { value: 'template', label: 'Usar um modelo cadastrado' },
           ]}
         />
@@ -84,11 +85,15 @@ export function StepEmailForm({ step, onChange }: StepEmailFormProps) {
         />
       ) : (
         <Textarea
-          label="Mensagem"
-          rows={8}
+          label={mode === 'html' ? 'HTML' : 'Mensagem'}
+          rows={mode === 'html' ? 14 : 8}
           value={step.instruction}
           onChange={(event) => onChange({ instruction: event.target.value })}
-          hint="Aceita {variáveis} da automação, {item} e o resultado de etapas anteriores, como {etapas.pesquisa.resumo}. Segredos não entram em e-mail."
+          hint={
+            mode === 'html'
+              ? 'Escreva o HTML do e-mail. Aceita {variáveis} da automação, {item} e {etapas.pesquisa.resumo}; os valores entram escapados. Segredos não entram em e-mail.'
+              : 'Aceita {variáveis} da automação, {item} e o resultado de etapas anteriores, como {etapas.pesquisa.resumo}. Segredos não entram em e-mail.'
+          }
         />
       )}
       <Input

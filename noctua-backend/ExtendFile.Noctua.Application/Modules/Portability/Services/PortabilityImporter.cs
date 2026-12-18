@@ -12,6 +12,7 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Email.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Email.Enums;
 using ExtendFile.Noctua.Domain.Modules.Secret.Services;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Enums;
 using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation;
@@ -583,7 +584,8 @@ public partial class PortabilityImporter
                 warnings.Add($"{label} usa o modelo de e-mail \"{email.Template}\", que não existe aqui; escolha o modelo ou escreva uma mensagem antes de ativar.");
         }
 
-        return new StepEmail(accountId, email?.Recipients ?? [], templateId, email?.Subject);
+        var format = templateId is null && email?.Format is { } f && Enum.IsDefined(f) ? f : EmailFormat.PlainText;
+        return new StepEmail(accountId, email?.Recipients ?? [], templateId, email?.Subject, format);
     }
 
     private async Task<Guid?> ResolveProfileAsync(string? name, string label, LocalNames names, List<string> warnings, CancellationToken cancellationToken)

@@ -38,6 +38,20 @@ describe('StepEmailForm', () => {
     expect(onChange).toHaveBeenLastCalledWith({ instruction: 'Olá {cliente}!' });
   });
 
+  it('em HTML mostra o campo HTML e mantém o formato ao editar', async () => {
+    const onChange = renderForm(vi.fn(), {
+      ...step,
+      instruction: '<p>Olá</p>',
+      email: { ...step.email!, format: 'Html' },
+    });
+
+    const html = screen.getByRole('textbox', { name: /^HTML/ });
+    expect((html as HTMLTextAreaElement).value).toBe('<p>Olá</p>');
+
+    await userEvent.type(html, '!');
+    expect(onChange).toHaveBeenLastCalledWith({ instruction: '<p>Olá</p>!' });
+  });
+
   it('com modelo escolhido esconde a mensagem e pede o modelo', () => {
     renderForm(vi.fn(), { ...step, instruction: '', email: { ...step.email!, templateId: 't1' } });
 

@@ -300,7 +300,7 @@ public class PortabilityExporter
 
             var account = email.AccountId == Guid.Empty ? null : (await _unitOfWork.EmailAccountRepository.GetByIdAsync(email.AccountId, _cancellationToken))?.Name;
             var template = email.TemplateId is { } templateId ? (await _unitOfWork.EmailTemplateRepository.GetReadOnlyAsync(templateId, _cancellationToken))?.Name : null;
-            return new PortableStepEmail(account, email.Recipients, template, email.Subject);
+            return new PortableStepEmail(account, email.Recipients, template, email.Subject, template is null ? email.Format : null);
         }
 
         public async Task<string?> ProfileNameAsync(Guid? id)

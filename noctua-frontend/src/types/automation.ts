@@ -89,12 +89,16 @@ export interface UnrestrictedConfirmation {
 // Conta ainda não escolhida: salva como rascunho, mas bloqueia a ativação (o backend usa o Guid vazio).
 export const NO_ACCOUNT = '00000000-0000-0000-0000-000000000000';
 
-// Só nas etapas do tipo E-mail. A mensagem simples é a instrução da etapa; com modelo, a instrução fica vazia.
+export type EmailFormat = 'PlainText' | 'Html';
+
+// Só nas etapas do tipo E-mail. A mensagem (texto simples ou HTML escrito na etapa) é a instrução; com modelo, a instrução
+// fica vazia e o formato é o do modelo.
 export interface StepEmail {
   accountId: string;
   recipients: string[];
   templateId?: string | null;
   subject?: string | null;
+  format?: EmailFormat;
 }
 
 export interface StepDocument {

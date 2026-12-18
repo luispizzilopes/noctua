@@ -113,7 +113,8 @@ public sealed record PortableStepEmail(
     string? Account,
     IReadOnlyList<string>? Recipients = null,
     string? Template = null,
-    string? Subject = null);
+    string? Subject = null,
+    ExtendFile.Noctua.Domain.Modules.Email.Enums.EmailFormat? Format = null);
 
 /// <param name="Schedule">A agenda; num gatilho encadeado o <c>sourceAutomationId</c> vai vazio.</param>
 /// <param name="SourceAutomation">Gatilho encadeado: nome da automação de origem.</param>

@@ -350,12 +350,16 @@ public partial class Automation
             errors.Add(AutomationErrors.Invalid($"{path}.email.subject", "O assunto deve ter uma linha e no máximo 200 caracteres."));
 
         if (source.TemplateId is not null && instruction.Trim().Length > 0)
-            errors.Add(AutomationErrors.Invalid($"{path}.instruction", "Use um modelo ou uma mensagem simples, não os dois: deixe a mensagem em branco para usar o modelo."));
+            errors.Add(AutomationErrors.Invalid($"{path}.instruction", "Use um modelo ou uma mensagem escrita aqui (simples ou HTML), não os dois: deixe a mensagem em branco para usar o modelo."));
 
         if (SecretReferences.Extract(instruction).Count > 0)
             errors.Add(AutomationErrors.Invalid($"{path}.instruction", "Segredos não podem ir em e-mail: tire a referência {segredos.…} da mensagem."));
 
-        return new StepEmail(source.AccountId, recipients, source.TemplateId, subject);
+        var format = source.TemplateId is null && Enum.IsDefined(source.Format)
+            ? source.Format
+            : ExtendFile.Noctua.Domain.Modules.Email.Enums.EmailFormat.PlainText;
+
+        return new StepEmail(source.AccountId, recipients, source.TemplateId, subject, format);
     }
 
     private static List<string> ValidateContextFiles(StepDocument document, string path, AuthoringRules rules, List<Error> errors)

@@ -15,7 +15,7 @@ namespace ExtendFile.Noctua.Application.Modules.Execution.Pipeline.Steps;
 /// Etapa do tipo E-mail: não chama o Claude. Monta a mensagem com o que as etapas anteriores produziram e envia pela conta
 /// escolhida. É o primeiro passo da cadeia e encerra a etapa; nas demais, não faz nada.
 /// <list type="bullet">
-/// <item>Mensagem simples (a instrução da etapa): mesmos marcadores de qualquer instrução (<c>{variavel}</c>, <c>{item}</c>,
+/// <item>Mensagem escrita na etapa (a instrução; texto simples ou HTML, com os valores escapados no HTML): mesmos marcadores de qualquer instrução (<c>{variavel}</c>, <c>{item}</c>,
 /// <c>{etapas.chave.campo}</c>, <c>{execucao.data}</c>), com erro de configuração para o que não existir. Segredos não entram.</item>
 /// <item>Modelo cadastrado: marcadores de e-mail (<c>{automacao}</c>, <c>{execucao.resumo}</c>…), com o resumo do que já rodou.</item>
 /// </list>
@@ -67,7 +67,7 @@ public sealed class SendEmailStep : IStepPipelineStep
         }
         else
         {
-            var rendered = RenderMessage(context, request.Step.Instruction);
+            var rendered = RenderMessage(context, request.Step.Instruction, email.Format);
             if (rendered.IsError)
                 return StepFailures.Configuration(context, string.Join(" ", rendered.Errors.Select(e => e.Description)));
 
@@ -79,7 +79,7 @@ public sealed class SendEmailStep : IStepPipelineStep
 
             subject = subjectText.Value.ReplaceLineEndings(" ").Trim();
             body = rendered.Value;
-            format = EmailFormat.PlainText;
+            format = email.Format;
         }
 
         // Tudo que sai passa pelo mascaramento (RN-P10), como o resultado e o log.
@@ -102,13 +102,14 @@ public sealed class SendEmailStep : IStepPipelineStep
         return StepOutcome.Succeeded(new StepOutput(summary, fields), context.BuildDetails());
     }
 
-    private static ErrorOr.ErrorOr<string> RenderMessage(StepExecutionContext context, string text)
+    private static ErrorOr.ErrorOr<string> RenderMessage(StepExecutionContext context, string text, EmailFormat format = EmailFormat.PlainText)
     {
         var request = context.Request;
         return InstructionRenderer.Render(text, new RenderContext(
             (request.Definition.Variables ?? []).Select(v => v.Name).ToList(),
             request.Variables, request.Item, request.PreviousOutputs, context.LocalNow,
-            new Dictionary<string, string>()));
+            new Dictionary<string, string>()),
+            format == EmailFormat.Html ? value => EmailRenderer.Escape(value, format) : null);
     }
 
     private static EmailRenderContext BuildRenderContext(StepExecutionContext context)

@@ -28,82 +28,91 @@ public static partial class InstructionRenderer
     [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
-    public static ErrorOr<string> Render(string text, RenderContext context)
+    public static ErrorOr<string> Render(string text, RenderContext context) => Render(text, context, escape: null);
+
+    /// <param name="escape">Aplicada a cada valor que entra no texto (ex.: escapar HTML); o que não foi substituído fica como está.</param>
+    public static ErrorOr<string> Render(string text, RenderContext context, Func<string, string>? escape)
     {
         var errors = new List<Error>();
 
         var rendered = Pattern().Replace(text ?? string.Empty, match =>
         {
-            if (match.Groups[1].Success)
-                return StepValue(match.Groups[2].Value, match.Groups[3].Value, match.Value, context, errors);
-
-            if (match.Groups[4].Success)
-            {
-                var name = match.Groups[5].Value;
-                if (context.Secrets.TryGetValue(name, out var secret))
-                    return secret;
-
-                errors.Add(Invalid($"O segredo \"{name}\" não existe no cofre."));
-                return match.Value;
-            }
-
-            if (match.Groups[6].Success)
-                return match.Groups[7].Value == "data"
-                    ? context.ExecutionLocalTime.ToString("yyyy-MM-dd")
-                    : context.ExecutionLocalTime.ToString("HH:mm");
-
-            if (match.Groups[8].Success)
-            {
-                // Gatilho encadeado: o resultado da execução de origem chega como variáveis "origem.*" (RN-S11).
-                var key = "origem." + match.Groups[9].Value;
-                if (context.Variables.TryGetValue(key, out var origin))
-                    return origin;
-
-                errors.Add(Invalid(context.Variables.ContainsKey("origem.estado")
-                    ? $"A execução de origem não retornou o campo \"{match.Groups[9].Value.Replace("campos.", "")}\" ({match.Value})."
-                    : $"{match.Value} só existe em execuções disparadas por um gatilho encadeado."));
-                return match.Value;
-            }
-
-            if (match.Groups[10].Success)
-            {
-                // Disparada a partir de uma tarefa (RN-K11): o conteúdo dela chega como variáveis "tarefa.*".
-                var key = "tarefa." + match.Groups[11].Value;
-                if (context.Variables.TryGetValue(key, out var task))
-                    return task;
-
-                errors.Add(Invalid($"{match.Value} só existe em execuções disparadas a partir de uma tarefa."));
-                return match.Value;
-            }
-
-            var variable = match.Groups[12].Value;
-            if (variable == "item")
-            {
-                if (context.Item is not null)
-                    return context.Item;
-
-                errors.Add(Invalid("A instrução usa {item}, mas esta etapa não está numa repetição."));
-                return match.Value;
-            }
-
-            // Marcadores reservados sem a forma completa (ex.: "{etapas}") não são variáveis: ficam como texto.
-            if (Defaults.ReservedPlaceholders.Contains(variable))
-                return match.Value;
-
-            if (!context.DefinedVariables.Contains(variable))
-            {
-                errors.Add(Invalid($"A variável \"{variable}\" não está definida na automação."));
-                return match.Value;
-            }
-
-            if (context.Variables.TryGetValue(variable, out var value))
-                return value;
-
-            errors.Add(Invalid($"A variável \"{variable}\" não tem valor nesta execução."));
-            return match.Value;
+            var value = Resolve(match, context, errors);
+            return escape is null || value == match.Value ? value : escape(value);
         });
 
         return errors.Count > 0 ? errors.DistinctBy(e => e.Description).ToList() : rendered;
+    }
+
+    private static string Resolve(Match match, RenderContext context, List<Error> errors)
+    {
+        if (match.Groups[1].Success)
+            return StepValue(match.Groups[2].Value, match.Groups[3].Value, match.Value, context, errors);
+
+        if (match.Groups[4].Success)
+        {
+            var name = match.Groups[5].Value;
+            if (context.Secrets.TryGetValue(name, out var secret))
+                return secret;
+
+            errors.Add(Invalid($"O segredo \"{name}\" não existe no cofre."));
+            return match.Value;
+        }
+
+        if (match.Groups[6].Success)
+            return match.Groups[7].Value == "data"
+                ? context.ExecutionLocalTime.ToString("yyyy-MM-dd")
+                : context.ExecutionLocalTime.ToString("HH:mm");
+
+        if (match.Groups[8].Success)
+        {
+            // Gatilho encadeado: o resultado da execução de origem chega como variáveis "origem.*" (RN-S11).
+            var key = "origem." + match.Groups[9].Value;
+            if (context.Variables.TryGetValue(key, out var origin))
+                return origin;
+
+            errors.Add(Invalid(context.Variables.ContainsKey("origem.estado")
+                ? $"A execução de origem não retornou o campo \"{match.Groups[9].Value.Replace("campos.", "")}\" ({match.Value})."
+                : $"{match.Value} só existe em execuções disparadas por um gatilho encadeado."));
+            return match.Value;
+        }
+
+        if (match.Groups[10].Success)
+        {
+            // Disparada a partir de uma tarefa (RN-K11): o conteúdo dela chega como variáveis "tarefa.*".
+            var key = "tarefa." + match.Groups[11].Value;
+            if (context.Variables.TryGetValue(key, out var task))
+                return task;
+
+            errors.Add(Invalid($"{match.Value} só existe em execuções disparadas a partir de uma tarefa."));
+            return match.Value;
+        }
+
+        var variable = match.Groups[12].Value;
+        if (variable == "item")
+        {
+            if (context.Item is not null)
+                return context.Item;
+
+            errors.Add(Invalid("A instrução usa {item}, mas esta etapa não está numa repetição."));
+            return match.Value;
+        }
+
+        // Marcadores reservados sem a forma completa (ex.: "{etapas}") não são variáveis: ficam como texto.
+        if (Defaults.ReservedPlaceholders.Contains(variable))
+            return match.Value;
+
+        if (!context.DefinedVariables.Contains(variable))
+        {
+            errors.Add(Invalid($"A variável \"{variable}\" não está definida na automação."));
+            return match.Value;
+        }
+
+        if (context.Variables.TryGetValue(variable, out var value))
+            return value;
+
+        errors.Add(Invalid($"A variável \"{variable}\" não tem valor nesta execução."));
+        return match.Value;
     }
 
     private static string StepValue(string stepKey, string field, string original, RenderContext context, List<Error> errors)

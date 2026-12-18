@@ -90,7 +90,8 @@ public static partial class EmailRenderer
         return null;
     }
 
-    private static string Escape(string value, EmailFormat format)
+    /// <summary>Um valor a entrar no corpo: em HTML, escapado e com quebras de linha como <c>&lt;br&gt;</c>.</summary>
+    public static string Escape(string value, EmailFormat format)
         => format == EmailFormat.Html
             ? EscapeHtml(value).ReplaceLineEndings("<br>")
             : value;
