@@ -129,6 +129,7 @@ export function withNewField(
 
 const EXAMPLE: Record<ReturnFieldType, unknown> = {
   Text: 'texto',
+  Html: '<!DOCTYPE html><html>...</html>',
   Number: 0,
   Boolean: true,
   TextList: ['item 1', 'item 2'],

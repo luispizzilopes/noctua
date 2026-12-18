@@ -33,11 +33,18 @@ public static partial class EmailRenderer
     [GeneratedRegex(@"\{(?:(automacao|item)|execucao\.(estado|motivo|resumo|data|hora|duracao|id)|etapas\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|variaveis\.([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
-    public static string Render(string text, EmailFormat format, EmailRenderContext context)
+    /// <param name="rawHtmlFields">Campos "etapa.campo" do tipo HTML: em e-mail HTML entram sem escape (só sanitizados).</param>
+    public static string Render(string text, EmailFormat format, EmailRenderContext context, IReadOnlySet<string>? rawHtmlFields = null)
         => Pattern().Replace(text ?? string.Empty, match =>
         {
             var value = ValueOf(match, context);
-            return value is null ? match.Value : Escape(value, format);
+            if (value is null)
+                return match.Value;
+
+            return format == EmailFormat.Html && match.Groups[3].Success && match.Groups[4].Length > 0
+                   && rawHtmlFields?.Contains($"{match.Groups[3].Value}.{match.Groups[4].Value}") == true
+                ? EmailHtmlSanitizer.Clean(value)
+                : Escape(value, format);
         });
 
     /// <summary>O assunto é sempre uma linha de texto: sem escape de HTML e sem quebras de linha.</summary>

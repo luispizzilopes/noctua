@@ -54,6 +54,7 @@ public static partial class StepResultContract
     private static string Describe(ReturnField field) => field.Type switch
     {
         ReturnFieldType.Text => "texto",
+        ReturnFieldType.Html => "texto com um documento HTML completo",
         ReturnFieldType.Number => field.Min is not null || field.Max is not null
             ? $"número de {field.Min?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-∞"} a {field.Max?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "∞"}"
             : "número",
@@ -144,6 +145,7 @@ public static partial class StepResultContract
         switch (field.Type)
         {
             case ReturnFieldType.Text:
+            case ReturnFieldType.Html:
                 return kind == JsonValueKind.String ? null : $"O campo \"{field.Name}\" deve ser texto.";
 
             case ReturnFieldType.Boolean:

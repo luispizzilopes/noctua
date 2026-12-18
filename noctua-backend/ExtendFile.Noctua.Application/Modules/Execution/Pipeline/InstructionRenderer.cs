@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using ErrorOr;
 using ExtendFile.Noctua.Domain.Modules.Automation.Constants;
+using ExtendFile.Noctua.Domain.Modules.Email.Services;
 using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 
 namespace ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
@@ -31,14 +32,21 @@ public static partial class InstructionRenderer
     public static ErrorOr<string> Render(string text, RenderContext context) => Render(text, context, escape: null);
 
     /// <param name="escape">Aplicada a cada valor que entra no texto (ex.: escapar HTML); o que não foi substituído fica como está.</param>
-    public static ErrorOr<string> Render(string text, RenderContext context, Func<string, string>? escape)
+    /// <param name="rawFields">Campos "etapa.campo" que já são HTML e entram sem escape (só sanitizados).</param>
+    public static ErrorOr<string> Render(
+        string text, RenderContext context, Func<string, string>? escape, IReadOnlySet<string>? rawFields = null)
     {
         var errors = new List<Error>();
 
         var rendered = Pattern().Replace(text ?? string.Empty, match =>
         {
             var value = Resolve(match, context, errors);
-            return escape is null || value == match.Value ? value : escape(value);
+            if (escape is null || value == match.Value)
+                return value;
+
+            return match.Groups[1].Success && rawFields?.Contains($"{match.Groups[2].Value}.{match.Groups[3].Value}") == true
+                ? EmailHtmlSanitizer.Clean(value)
+                : escape(value);
         });
 
         return errors.Count > 0 ? errors.DistinctBy(e => e.Description).ToList() : rendered;

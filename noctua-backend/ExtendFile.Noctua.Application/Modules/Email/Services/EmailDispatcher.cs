@@ -2,6 +2,8 @@ using ErrorOr;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Automation.Constants;
+using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
+using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Email.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Email.Constants;
 using ExtendFile.Noctua.Domain.Modules.Email.Enums;
@@ -107,7 +109,11 @@ public class EmailDispatcher
         var subject = masker.Mask(EmailRenderer.RenderSubject(subjectText, context));
         if (run.IsTest)
             subject = $"[teste] {subject}";
-        var body = masker.Mask(EmailRenderer.Render(bodyText, format, context));
+        AutomationDocument? definition = null;
+        if (run.DefinitionSnapshotJson is { Length: > 0 } json && AutomationSnapshots.Deserialize(json) is { IsError: false } parsed)
+            definition = parsed.Value;
+        var htmlFields = EmailHtmlFields.From(definition);
+        var body = masker.Mask(EmailRenderer.Render(bodyText, format, context, htmlFields));
 
         return await _sender.SendAsync(connection.Value, new OutgoingEmail(rule.Recipients, subject, body, format), cancellationToken);
     }

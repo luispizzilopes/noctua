@@ -62,7 +62,7 @@ public sealed class SendEmailStep : IStepPipelineStep
 
             var render = BuildRenderContext(context);
             subject = EmailRenderer.RenderSubject(email.Subject ?? template.Subject, render);
-            body = EmailRenderer.Render(template.Body, template.Format, render);
+            body = EmailRenderer.Render(template.Body, template.Format, render, EmailHtmlFields.From(request.Definition));
             format = template.Format;
         }
         else
@@ -109,7 +109,8 @@ public sealed class SendEmailStep : IStepPipelineStep
             (request.Definition.Variables ?? []).Select(v => v.Name).ToList(),
             request.Variables, request.Item, request.PreviousOutputs, context.LocalNow,
             new Dictionary<string, string>()),
-            format == EmailFormat.Html ? value => EmailRenderer.Escape(value, format) : null);
+            format == EmailFormat.Html ? value => EmailRenderer.Escape(value, format) : null,
+            EmailHtmlFields.From(request.Definition));
     }
 
     private static EmailRenderContext BuildRenderContext(StepExecutionContext context)

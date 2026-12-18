@@ -16,6 +16,7 @@ import { FieldCard, FieldGrid, FieldHead, FieldWide, MentionChip } from './StepP
 const TYPE_OPTIONS: { value: ReturnFieldType; label: string }[] = [
   { value: 'Text', label: 'Texto' },
   { value: 'Number', label: 'Número' },
+  { value: 'Html', label: 'HTML (corpo de e-mail)' },
   { value: 'Boolean', label: 'Sim/Não' },
   { value: 'TextList', label: 'Lista de textos' },
   { value: 'ObjectList', label: 'Lista de objetos' },

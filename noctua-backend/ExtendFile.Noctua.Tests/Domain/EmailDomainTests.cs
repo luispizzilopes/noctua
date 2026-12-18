@@ -20,6 +20,34 @@ public class EmailDomainTests
             new DateTime(2026, 12, 17, 9, 30, 0), TimeSpan.FromSeconds(95), variables ?? new Dictionary<string, string>(),
             steps ?? new Dictionary<string, StepOutput>());
 
+    // ---------- campos HTML
+
+    [Fact]
+    public void Html_field_enters_the_html_email_unescaped_but_other_fields_stay_escaped()
+    {
+        var steps = new Dictionary<string, StepOutput>
+        {
+            ["pesquisa"] = new("ok", "{\"boletim_html\":\"<h1>Oi</h1><script>x()</script><a href=\\\"javascript:y()\\\" onclick=\\\"z()\\\">l</a>\",\"texto\":\"<b>x</b>\"}")
+        };
+        var raw = new HashSet<string> { "pesquisa.boletim_html" };
+
+        var body = EmailRenderer.Render("{etapas.pesquisa.boletim_html}|{etapas.pesquisa.texto}", EmailFormat.Html, Context(steps: steps), raw);
+
+        Assert.Contains("<h1>Oi</h1>", body);
+        Assert.DoesNotContain("<script", body);
+        Assert.DoesNotContain("onclick", body);
+        Assert.DoesNotContain("javascript:", body);
+        Assert.Contains("&lt;b&gt;x&lt;/b&gt;", body);
+    }
+
+    [Fact]
+    public void Without_the_html_type_the_field_is_still_escaped()
+    {
+        var steps = new Dictionary<string, StepOutput> { ["pesquisa"] = new("ok", "{\"boletim_html\":\"<h1>Oi</h1>\"}") };
+
+        Assert.Contains("&lt;h1&gt;", EmailRenderer.Render("{etapas.pesquisa.boletim_html}", EmailFormat.Html, Context(steps: steps)));
+    }
+
     // ---------- conta
 
     [Fact]

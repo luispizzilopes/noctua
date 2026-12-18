@@ -2,7 +2,7 @@
 // Compartilhado entre lista, editor, fluxo, execuções e importação.
 
 export type DestinationKind = 'Board' | 'TodoList';
-export type ReturnFieldType = 'Text' | 'Number' | 'Boolean' | 'TextList' | 'ObjectList';
+export type ReturnFieldType = 'Text' | 'Number' | 'Boolean' | 'TextList' | 'ObjectList' | 'Html';
 export type ConditionKind = 'Status' | 'Field' | 'NaturalLanguage' | 'Otherwise';
 export type StatusConditionValue = 'Success' | 'Failure' | 'NothingFound';
 export type ConditionOperator =

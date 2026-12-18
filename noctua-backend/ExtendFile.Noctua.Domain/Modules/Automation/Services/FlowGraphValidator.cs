@@ -135,6 +135,10 @@ public static class FlowGraphValidator
                     errors.Add(AutomationErrors.Invalid(path, "Campos de texto aceitam \"igual\", \"diferente\" e \"contém\"."));
                 break;
 
+            case ReturnFieldType.Html:
+                errors.Add(AutomationErrors.Invalid(path, $"O campo \"{field.Name}\" é um documento HTML e não pode ser usado em condição."));
+                break;
+
             case ReturnFieldType.TextList:
                 if (op is not ConditionOperator.Contains)
                     errors.Add(AutomationErrors.Invalid(path, "Listas de textos aceitam só \"contém\"."));
