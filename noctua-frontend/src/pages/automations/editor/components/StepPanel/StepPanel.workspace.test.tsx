@@ -45,6 +45,7 @@ function renderPanel() {
         workspaces={[]}
         destinations={[]}
         isStart
+        variables={[]}
         onWorkspacesChanged={onWorkspacesChanged}
         onChange={onChange}
         onRename={vi.fn()}

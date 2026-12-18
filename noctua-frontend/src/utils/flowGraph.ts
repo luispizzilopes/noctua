@@ -270,3 +270,22 @@ export function separateFromOthers(moving: Box, others: Box[], gap: number = CAR
 
   return { x: current.x, y: current.y };
 }
+
+/** As etapas que vêm antes de `key` em algum caminho do fluxo: só os resultados delas estão disponíveis em `{etapas.…}`. */
+export function ancestorsOf(steps: StepDocument[], key: string): StepDocument[] {
+  const parents = new Map<string, string[]>();
+  steps.forEach((step) => parents.set(step.key, []));
+  steps.forEach((step) =>
+    (step.links ?? []).forEach((link) => parents.get(link.to)?.push(step.key)),
+  );
+
+  const seen = new Set<string>();
+  const queue = [...(parents.get(key) ?? [])];
+  while (queue.length > 0) {
+    const current = queue.shift() as string;
+    if (current === key || seen.has(current)) continue;
+    seen.add(current);
+    queue.push(...(parents.get(current) ?? []));
+  }
+  return steps.filter((step) => seen.has(step.key));
+}

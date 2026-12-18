@@ -104,3 +104,19 @@ export const ItemRow = styled.div`
     overflow-wrap: anywhere;
   }
 `;
+
+// "@campo": o mesmo visual onde quer que um campo de retorno apareça (instrução, chips e aba Retorno), para o olho ligar os dois.
+export const MentionChip = styled.span<{ $used?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: ${({ $used = true }) => ($used ? 'var(--accent2)' : 'var(--muted)')};
+  background: ${({ $used = true }) => ($used ? 'var(--accent-bg)' : 'transparent')};
+  border: 1px solid
+    ${({ $used = true }) => ($used ? 'color-mix(in srgb, var(--accent) 35%, transparent)' : 'var(--line-strong)')};
+`;

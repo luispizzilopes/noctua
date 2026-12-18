@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FolderPlus, Trash2 } from 'lucide-react';
 import {
   Button,
@@ -9,7 +9,6 @@ import {
   Select,
   Stack,
   Tabs,
-  Textarea,
   Toggle,
 } from '../../../../../components/common';
 import { WorkspaceFormModal } from '../../../../../components/forms/WorkspaceFormModal/WorkspaceFormModal';
@@ -25,9 +24,13 @@ import type {
   DestinationRef,
   RepeatSettings,
   StepDocument,
+  VariableDocument,
 } from '../../../../../types/automation';
 import { NO_ACCOUNT } from '../../../../../types/automation';
 import { KEY_PATTERN } from '../../../../../utils/flowGraph';
+import { effectiveFields, withNewField } from '../../../../../utils/fieldMentions';
+import { buildReferences } from '../../../../../utils/instructionReferences';
+import { InstructionEditor } from './InstructionEditor';
 import { ListEditor } from './ListEditor';
 import { PermissionsEditor } from './PermissionsEditor';
 import { ReturnFieldsEditor } from './ReturnFieldsEditor';
@@ -47,6 +50,8 @@ interface StepPanelProps {
   workspaces: WorkspaceResponse[];
   destinations: DestinationOption[];
   isStart: boolean;
+  /** Variáveis da automação, para citar na instrução com {nome}. */
+  variables: VariableDocument[];
   /** Depois de cadastrar um espaço de trabalho aqui mesmo: recarrega a lista da aba. */
   onWorkspacesChanged: () => void;
   onChange: (patch: Partial<StepDocument>) => void;
@@ -70,6 +75,7 @@ export function StepPanel({
   workspaces,
   destinations,
   isStart,
+  variables,
   onWorkspacesChanged,
   onChange,
   onRename,
@@ -88,6 +94,10 @@ export function StepPanel({
   const keyTaken = steps.some((other) => other !== step && other.key === keyDraft);
   const keyInvalid = !KEY_PATTERN.test(keyDraft) || keyTaken;
   const others = steps.filter((other) => other.key !== step.key);
+  const references = useMemo(
+    () => buildReferences(step, steps, variables),
+    [step, steps, variables],
+  );
   const repeat = step.repeat ?? null;
 
   const setRepeat = (patch: Partial<RepeatSettings>) =>
@@ -168,12 +178,12 @@ export function StepPanel({
           {isEmail ? (
             <StepEmailForm step={step} onChange={onChange} />
           ) : (
-            <Textarea
-              label="Instrução"
-              rows={10}
+            <InstructionEditor
               value={step.instruction}
-              onChange={(event) => onChange({ instruction: event.target.value })}
-              hint="Aceita {variáveis} da automação e o resultado de etapas anteriores, como {etapas.pesquisa.resumo} (RN-S02)."
+              onChange={(instruction) => onChange({ instruction })}
+              fields={effectiveFields(step)}
+              references={references}
+              onCreateField={(name) => onChange({ returnFields: withNewField(step, name) })}
             />
           )}
           {!isEmail && (
@@ -237,10 +247,7 @@ export function StepPanel({
 
       {tab === 'return' && (
         <Body>
-          <ReturnFieldsEditor
-            fields={step.returnFields}
-            onChange={(returnFields) => onChange({ returnFields })}
-          />
+          <ReturnFieldsEditor step={step} onChange={onChange} />
         </Body>
       )}
 

@@ -42,6 +42,9 @@ public static partial class StepResultContract
             text.AppendLine("Em \"campos\", devolva:");
             foreach (var field in fields)
                 text.AppendLine($"- {field.Name} ({Describe(field)}){(field.Description is null ? "" : ": " + field.Description)}");
+
+            // A instrução pode citar "@campo" para apontar para um destes campos; o texto dela não é alterado.
+            text.AppendLine("Na instrução, \"@nome\" aponta para o campo \"nome\" acima.");
         }
 
         text.AppendLine("Use \"nada_encontrado\" quando não houver nada a fazer ou a relatar.");

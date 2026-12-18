@@ -469,6 +469,13 @@ public class StepPipelineUnitTests
         Assert.Contains("itens (lista de textos): o que achou", prompt);
     }
 
+    [Fact]
+    public void The_system_prompt_explains_the_at_mention_only_when_there_are_fields()
+    {
+        Assert.Contains("\"@nome\" aponta para o campo \"nome\"", StepResultContract.BuildSystemPrompt([Relevance]));
+        Assert.DoesNotContain("@nome", StepResultContract.BuildSystemPrompt([]));
+    }
+
     [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 2)]

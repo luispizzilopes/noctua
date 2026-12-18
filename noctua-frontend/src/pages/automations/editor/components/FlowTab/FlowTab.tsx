@@ -204,6 +204,7 @@ export function FlowTab({ automationKey, draft, onChange }: FlowTabProps) {
               workspaces={workspaces}
               destinations={destinations}
               isStart={starts.length === 1 && starts[0] === selectedStep.key}
+              variables={draft.variables ?? []}
               onWorkspacesChanged={reloadWorkspaces}
               onChange={(patch) => apply(updateStep(steps, selectedStep.key, patch), false)}
               onRename={(newKey) => handleRename(selectedStep.key, newKey)}
