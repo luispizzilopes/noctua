@@ -105,7 +105,7 @@ public sealed class ClaudeStepRunner
                     context.AddUsage(
                         usage.DurationMs, usage.InputTokens, usage.OutputTokens, usage.CacheReadTokens, usage.CacheCreationTokens,
                         context.CostEnabled ? usage.CostUsd : null);
-                    context.CurrentModel = usage.Model ?? context.CurrentModel;
+                    context.ReportedModel = usage.Model ?? context.ReportedModel;
                     context.Log.Add("usage", new { usage.Model, usage.DurationMs, usage.InputTokens, usage.OutputTokens, usage.Turns });
                     break;
 

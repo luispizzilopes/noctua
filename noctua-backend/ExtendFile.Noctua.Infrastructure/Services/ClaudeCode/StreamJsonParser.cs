@@ -279,11 +279,16 @@ public sealed partial class StreamJsonParser
     }
 
     /// <summary>
-    /// Modelo que de fato respondeu: o que mais gastou tokens em <c>modelUsage</c> (o resultado pode misturar
-    /// modelos, por exemplo com um reserva); sem isso, o da última mensagem; por último, o pedido na inicialização.
+    /// Modelo que de fato respondeu: o da última mensagem real do assistente (o que muda se um reserva assumir); sem
+    /// isso, o que mais gastou tokens em <c>modelUsage</c>; por último, o pedido na inicialização. <c>modelUsage</c> vem
+    /// depois porque inclui modelos auxiliares das ferramentas (a busca na web usa um modelo menor por dentro) que podem
+    /// gastar mais tokens que o principal sem terem respondido.
     /// </summary>
     private string? EffectiveModel(JsonElement root)
     {
+        if (Evidence.AssistantModel is { } answered)
+            return answered;
+
         if (root.TryGetProperty("modelUsage", out var perModel) && perModel.ValueKind == JsonValueKind.Object)
         {
             string? best = null;

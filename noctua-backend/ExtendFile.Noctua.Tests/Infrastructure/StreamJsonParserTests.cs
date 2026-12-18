@@ -197,6 +197,17 @@ public class StreamJsonParserTests
     }
 
     [Fact]
+    public void An_auxiliary_model_with_more_tokens_does_not_replace_the_one_that_answered()
+    {
+        var usage = ParseLines(
+                """{"type":"assistant","message":{"model":"claude-sonnet-5-5","content":[{"type":"text","text":"oi"}]}}""",
+                """{"type":"result","is_error":false,"result":"x","duration_ms":10,"modelUsage":{"claude-haiku-4-5":{"inputTokens":90000,"outputTokens":300},"claude-sonnet-5-5":{"inputTokens":10,"outputTokens":6000}}}""")
+            .OfType<ClaudeUsage>().Single();
+
+        Assert.Equal("claude-sonnet-5-5", usage.Model);
+    }
+
+    [Fact]
     public void Without_per_model_usage_the_last_real_assistant_model_is_used()
     {
         var events = ParseLines(

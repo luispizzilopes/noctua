@@ -53,6 +53,9 @@ public sealed class StepExecutionContext
     public string? CurrentModel { get; set; }
     public string? SwitchedFromModel { get; set; }
 
+    /// <summary>Modelo que o Claude Code disse ter usado; só para exibir. Nunca alimenta uma nova chamada (retentativa ou correção).</summary>
+    public string? ReportedModel { get; set; }
+
     public string WorkingDirectory { get; set; } = string.Empty;
     public string? RepositoryPath { get; set; }
     public string? BaseBranch { get; set; }
@@ -100,7 +103,7 @@ public sealed class StepExecutionContext
     }
 
     public StepRunDetails BuildDetails() => new(
-        EffectiveModel: CurrentModel,
+        EffectiveModel: ReportedModel ?? CurrentModel,
         SwitchedFromModel: SwitchedFromModel,
         Unrestricted: Request.Step.Unrestricted,
         Usage: Usage,
