@@ -57,3 +57,50 @@ export const Body = styled.div`
   gap: 14px;
   padding-top: 14px;
 `;
+
+// Mesma grade de colunas do FormGrid dos seletores acima: o primeiro espaço vazio ocupa a coluna do "Perfil de modelo" e o botão
+// fica na do "Espaço de trabalho", com a largura do dropdown. Em uma coluna só, o espaço vazio não tem altura e some.
+// O recuo negativo cancela o respiro de baixo do campo (12px) e o espaçamento entre blocos (14px), deixando ~6px.
+export const WorkspaceAction = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  column-gap: 12px;
+  margin-top: -20px;
+
+  > button {
+    width: 100%;
+    justify-content: center;
+  }
+`;
+
+// Campo de texto e botão de adicionar: o botão fica na base do campo (e não centralizado no rótulo + campo) e tem a mesma
+// altura dele; o campo ocupa o que sobrar da linha.
+export const AddRow = styled.div`
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+
+  > label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  > button {
+    flex: none;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+`;
+
+export const ItemRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+
+  code {
+    overflow-wrap: anywhere;
+  }
+`;

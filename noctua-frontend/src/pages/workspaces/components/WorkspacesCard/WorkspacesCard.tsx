@@ -19,7 +19,7 @@ import type {
   WorkspacePayload,
   WorkspaceResponse,
 } from '../../../../services/workspace/workspaceService';
-import { WorkspaceFormModal } from './WorkspaceFormModal';
+import { WorkspaceFormModal } from '../../../../components/forms/WorkspaceFormModal/WorkspaceFormModal';
 
 export function WorkspacesCard() {
   const { workspaces, loading, error, reload } = useWorkspaces();

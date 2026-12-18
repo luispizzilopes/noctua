@@ -10,14 +10,14 @@ import {
   Select,
   Stack,
   Textarea,
-} from '../../../../components/common';
-import { useWorkspacePicker } from '../../../../hooks/useWorkspaces';
+} from '../../common';
+import { useWorkspacePicker } from '../../../hooks/useWorkspaces';
 import type {
   LocalChangesPolicy,
   WorkspacePathInfo,
   WorkspacePayload,
   WorkspaceResponse,
-} from '../../../../services/workspace/workspaceService';
+} from '../../../services/workspace/workspaceService';
 
 interface WorkspaceFormModalProps {
   workspace: WorkspaceResponse | null;

@@ -41,7 +41,7 @@ export function FlowTab({ automationKey, draft, onChange }: FlowTabProps) {
   const steps = draft.steps ?? [];
   const { positions, move, commit, reset, rename } = useFlowPositions(automationKey);
   const { profiles } = useModelProfiles();
-  const { workspaces } = useWorkspaces();
+  const { workspaces, reload: reloadWorkspaces } = useWorkspaces();
   const { boards } = useBoards();
   const { lists } = useTodoLists();
   const [selection, setSelection] = useState<Selection>(null);
@@ -204,6 +204,7 @@ export function FlowTab({ automationKey, draft, onChange }: FlowTabProps) {
               workspaces={workspaces}
               destinations={destinations}
               isStart={starts.length === 1 && starts[0] === selectedStep.key}
+              onWorkspacesChanged={reloadWorkspaces}
               onChange={(patch) => apply(updateStep(steps, selectedStep.key, patch), false)}
               onRename={(newKey) => handleRename(selectedStep.key, newKey)}
               onRemove={() => handleRemoveStep(selectedStep.key)}

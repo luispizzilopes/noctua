@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { Button, Input, Muted, Row, Stack } from '../../../../../components/common';
+import { Button, Input, Muted, Stack } from '../../../../../components/common';
+import { AddRow, ItemRow } from './StepPanel.styles';
 
 interface ListEditorProps {
   label: string;
@@ -28,7 +29,7 @@ export function ListEditor({ label, items, placeholder, hint, onChange }: ListEd
 
   return (
     <Stack $gap={6}>
-      <Row>
+      <AddRow>
         <Input
           aria-label={label}
           label={label}
@@ -37,18 +38,13 @@ export function ListEditor({ label, items, placeholder, hint, onChange }: ListEd
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKey}
         />
-        <Button
-          size="sm"
-          aria-label={`Adicionar em ${label}`}
-          disabled={!text.trim()}
-          onClick={add}
-        >
+        <Button aria-label={`Adicionar em ${label}`} disabled={!text.trim()} onClick={add}>
           <Plus size={14} />
         </Button>
-      </Row>
+      </AddRow>
       {hint && <Muted>{hint}</Muted>}
       {items.map((item) => (
-        <Row key={item}>
+        <ItemRow key={item}>
           <code>{item}</code>
           <Button
             size="sm"
@@ -58,7 +54,7 @@ export function ListEditor({ label, items, placeholder, hint, onChange }: ListEd
           >
             <Trash2 size={13} />
           </Button>
-        </Row>
+        </ItemRow>
       ))}
     </Stack>
   );

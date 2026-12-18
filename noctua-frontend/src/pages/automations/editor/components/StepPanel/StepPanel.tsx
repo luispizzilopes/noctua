@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { FolderPlus, Trash2 } from 'lucide-react';
 import {
   Button,
   FormGrid,
@@ -12,9 +12,14 @@ import {
   Textarea,
   Toggle,
 } from '../../../../../components/common';
+import { WorkspaceFormModal } from '../../../../../components/forms/WorkspaceFormModal/WorkspaceFormModal';
+import { useWorkspaceMutations } from '../../../../../hooks/useWorkspaces';
 import { actionTypeOptions } from '../../../../../data/actionTypes';
 import type { ModelProfileResponse } from '../../../../../services/modelProfile/modelProfileService';
-import type { WorkspaceResponse } from '../../../../../services/workspace/workspaceService';
+import type {
+  WorkspacePayload,
+  WorkspaceResponse,
+} from '../../../../../services/workspace/workspaceService';
 import type {
   ActionType,
   DestinationRef,
@@ -27,7 +32,7 @@ import { ListEditor } from './ListEditor';
 import { PermissionsEditor } from './PermissionsEditor';
 import { ReturnFieldsEditor } from './ReturnFieldsEditor';
 import { StepEmailForm } from './StepEmailForm';
-import { Body, PanelBox } from './StepPanel.styles';
+import { Body, PanelBox, WorkspaceAction } from './StepPanel.styles';
 import { UnrestrictedBox } from './UnrestrictedBox';
 
 interface DestinationOption {
@@ -42,6 +47,8 @@ interface StepPanelProps {
   workspaces: WorkspaceResponse[];
   destinations: DestinationOption[];
   isStart: boolean;
+  /** Depois de cadastrar um espaço de trabalho aqui mesmo: recarrega a lista da aba. */
+  onWorkspacesChanged: () => void;
   onChange: (patch: Partial<StepDocument>) => void;
   onRename: (newKey: string) => void;
   onRemove: () => void;
@@ -63,6 +70,7 @@ export function StepPanel({
   workspaces,
   destinations,
   isStart,
+  onWorkspacesChanged,
   onChange,
   onRename,
   onRemove,
@@ -74,6 +82,8 @@ export function StepPanel({
     ? TABS.filter((item) => item.id === 'instruction' || item.id === 'advanced')
     : TABS;
   const tab = tabs.some((item) => item.id === selectedTab) ? selectedTab : 'instruction';
+  const [importingWorkspace, setImportingWorkspace] = useState(false);
+  const { create: createWorkspace } = useWorkspaceMutations();
   const [keyDraft, setKeyDraft] = useState(step.key);
   const keyTaken = steps.some((other) => other !== step && other.key === keyDraft);
   const keyInvalid = !KEY_PATTERN.test(keyDraft) || keyTaken;
@@ -100,6 +110,15 @@ export function StepPanel({
             })
           : null,
     });
+  }
+
+  // Cadastra o espaço sem sair do fluxo e já o escolhe para esta etapa.
+  async function handleImportWorkspace(payload: WorkspacePayload) {
+    const created = await createWorkspace.execute(payload);
+    if (!created) return;
+    onWorkspacesChanged();
+    onChange({ workspaceId: created.id });
+    setImportingWorkspace(false);
   }
 
   function commitKey() {
@@ -184,6 +203,20 @@ export function StepPanel({
                 ]}
               />
             </FormGrid>
+          )}
+          {!isEmail && (
+            <WorkspaceAction>
+              <span aria-hidden="true" />
+              <Button
+                size="sm"
+                onClick={() => {
+                  createWorkspace.reset();
+                  setImportingWorkspace(true);
+                }}
+              >
+                <FolderPlus size={13} /> Importar pasta
+              </Button>
+            </WorkspaceAction>
           )}
           {isStart && <Muted>Esta é a etapa inicial (a única sem ligação de entrada).</Muted>}
         </Body>
@@ -320,6 +353,15 @@ export function StepPanel({
           </Stack>
           {!isEmail && <UnrestrictedBox step={step} onChange={onChange} />}
         </Body>
+      )}
+      {importingWorkspace && (
+        <WorkspaceFormModal
+          workspace={null}
+          saving={createWorkspace.loading}
+          error={createWorkspace.error}
+          onSave={handleImportWorkspace}
+          onClose={() => setImportingWorkspace(false)}
+        />
       )}
     </PanelBox>
   );
