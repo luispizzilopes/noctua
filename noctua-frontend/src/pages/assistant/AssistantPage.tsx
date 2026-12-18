@@ -35,6 +35,8 @@ export function AssistantPage() {
   const create = useCreateFromAssistant();
   const [focusToken, setFocusToken] = useState(0);
   const [nameConflict, setNameConflict] = useState(false);
+  const [choice, setChoice] = useState<string | null>(null);
+  const choiceRef = useRef<string | null>(null);
   const thread = useRef<HTMLDivElement>(null);
 
   const claudeReady = status?.claudeCode.ready ?? true;
@@ -48,25 +50,50 @@ export function AssistantPage() {
     if (area) area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
   }, [messages.length, chat.sending, nameConflict, proposal]);
 
-  // Quando o último caminho pedido é validado, a conversa continua sozinha com o resumo do que foi informado.
+  // A cada resposta nova do Claude, a escolha da resposta anterior não vale mais.
+  useEffect(() => {
+    choiceRef.current = null;
+    setChoice(null);
+  }, [lastReply]);
+
+  // Uma resposta pode pedir mais de uma coisa ao mesmo tempo (caminhos e uma das opções sugeridas). A conversa só segue quando
+  // tudo o que estava pendente foi preenchido, e segue uma vez só, com o resumo de tudo.
+  const needsChoice = pendingNeeds.length > 0 && (lastReply?.suggestions.length ?? 0) > 0;
+
+  function continueIfComplete(known: Record<string, PathFacts>, picked: string | null) {
+    if (!pendingNeeds.every((need) => known[need.key])) return;
+    if (needsChoice && picked === null) return;
+
+    const lines = pendingNeeds
+      .map((need) => `${need.key}: ${known[need.key].path} (${describeFacts(known[need.key])})`)
+      .join('\n');
+    const informed = Object.fromEntries(pendingNeeds.map((need) => [need.key, known[need.key]]));
+    void chat.send(`Caminhos informados:\n${lines}${picked ? `\n\n${picked}` : ''}`, informed);
+  }
+
   async function handleValidate(need: PathNeed, path: string) {
     const result = await chat.validatePath(need.key, path, need.expects);
-    if (!result.facts) return result;
-
-    const needs = lastReply?.needs ?? [];
-    const allDone = needs.every((n) => n.key === need.key || paths[n.key]);
-    if (allDone) {
-      const informed: Record<string, PathFacts> = { [need.key]: result.facts };
-      const lines = needs
-        .map((n) => {
-          const facts = n.key === need.key ? result.facts! : paths[n.key];
-          return `${n.key}: ${facts.path} (${describeFacts(facts)})`;
-        })
-        .join('\n');
-      void chat.send(`Caminhos informados:\n${lines}`, informed);
-    }
+    if (result.facts) continueIfComplete({ ...paths, [need.key]: result.facts }, choiceRef.current);
     return result;
   }
+
+  // Sem nada mais pendente, a sugestão é a resposta e já envia; com caminhos a preencher, ela só fica marcada.
+  function handleSuggestion(text: string) {
+    if (pendingNeeds.length === 0) {
+      void chat.send(text);
+      return;
+    }
+
+    const next = choiceRef.current === text ? null : text;
+    choiceRef.current = next;
+    setChoice(next);
+    continueIfComplete(paths, next);
+  }
+
+  const missing = [
+    ...pendingNeeds.filter((need) => !paths[need.key]).map((need) => need.label),
+    ...(needsChoice && choice === null ? ['escolher uma das opções'] : []),
+  ];
 
   async function handleCreate(newName?: string) {
     if (!proposal) return;
@@ -147,7 +174,8 @@ export function AssistantPage() {
             messages={messages}
             sending={chat.sending}
             disabled={chat.sending || chat.limitReached}
-            onSuggestion={(text) => void chat.send(text)}
+            onSuggestion={handleSuggestion}
+            selectedSuggestion={choice}
           />
         )}
 
@@ -162,6 +190,11 @@ export function AssistantPage() {
                 onValidate={handleValidate}
               />
             ))}
+          {!chat.sending && needsChoice && missing.length > 0 && (
+            <Muted role="status">
+              A conversa continua quando tudo estiver preenchido. Falta: {missing.join('; ')}.
+            </Muted>
+          )}
           {!chat.sending && proposal && (
             <ProposalReview
               proposal={proposal}

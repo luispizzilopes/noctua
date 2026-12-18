@@ -203,4 +203,120 @@ describe('AssistantPage', () => {
       true,
     );
   });
+
+  it('esvazia o campo na hora de enviar, sem esperar a resposta do Claude', async () => {
+    let answer!: (reply: AssistantReply) => void;
+    service.sendMessage.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderPage();
+
+    await type('corrigir bugs');
+
+    expect((screen.getByLabelText('Mensagem para o Claude') as HTMLTextAreaElement).value).toBe('');
+    expect(screen.getByRole('status')).toBeTruthy(); // "Claude está pensando"
+    answer(askPath);
+    expect(await screen.findByText('Repositório do app')).toBeTruthy();
+  });
+
+  it('devolve o texto ao campo quando o envio falha', async () => {
+    service.sendMessage.mockRejectedValue(new Error('x'));
+    renderPage();
+
+    await type('corrigir bugs');
+
+    await waitFor(() =>
+      expect((screen.getByLabelText('Mensagem para o Claude') as HTMLTextAreaElement).value).toBe(
+        'corrigir bugs',
+      ),
+    );
+  });
+
+  describe('com caminho e opção pendentes ao mesmo tempo', () => {
+    const askBoth: AssistantReply = {
+      ...askPath,
+      message: 'Onde salvo e com qual nome?',
+      suggestions: ['relatorio.md', 'resumo.md'],
+    };
+
+    async function startAskingBoth() {
+      service.sendMessage.mockResolvedValueOnce(askBoth).mockResolvedValueOnce(proposal);
+      service.validatePath.mockResolvedValue(facts);
+      renderPage();
+      await type('salvar um relatório');
+      await screen.findByText('Repositório do app');
+    }
+
+    async function validateRepo() {
+      await userEvent.type(screen.getByLabelText(/Caminho do repositório git/), '/x/repo');
+      await userEvent.click(screen.getByRole('button', { name: 'Validar e usar' }));
+    }
+
+    it('validar o caminho sozinho não continua a conversa', async () => {
+      await startAskingBoth();
+
+      await validateRepo();
+
+      expect(await screen.findByText(/Falta: escolher uma das opções/)).toBeTruthy();
+      expect(service.sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('escolher a opção sozinha não continua e mostra o que falta', async () => {
+      await startAskingBoth();
+
+      await userEvent.click(screen.getByRole('button', { name: 'resumo.md' }));
+
+      expect(screen.getByRole('button', { name: 'resumo.md' }).getAttribute('aria-pressed')).toBe(
+        'true',
+      );
+      expect(screen.getByText(/Falta: Repositório do app/)).toBeTruthy();
+      expect(service.sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('com o caminho e a opção preenchidos, continua uma vez só com os dois', async () => {
+      await startAskingBoth();
+
+      await validateRepo();
+      await userEvent.click(screen.getByRole('button', { name: 'resumo.md' }));
+
+      expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
+      expect(service.sendMessage).toHaveBeenCalledTimes(2);
+      const content = service.sendMessage.mock.calls[1][0].at(-1)?.content;
+      expect(content).toContain('/x/repo');
+      expect(content).toContain('resumo.md');
+    });
+
+    it('a ordem inversa (opção e depois caminho) também continua uma vez só', async () => {
+      await startAskingBoth();
+
+      await userEvent.click(screen.getByRole('button', { name: 'relatorio.md' }));
+      await validateRepo();
+
+      expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
+      expect(service.sendMessage).toHaveBeenCalledTimes(2);
+      expect(service.sendMessage.mock.calls[1][0].at(-1)?.content).toContain('relatorio.md');
+    });
+
+    it('clicar de novo na opção desmarca e volta a esperar', async () => {
+      await startAskingBoth();
+
+      await userEvent.click(screen.getByRole('button', { name: 'relatorio.md' }));
+      await userEvent.click(screen.getByRole('button', { name: 'relatorio.md' }));
+      await validateRepo();
+
+      expect(await screen.findByText(/Falta: escolher uma das opções/)).toBeTruthy();
+      expect(service.sendMessage).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('só com sugestões (sem caminho pendente), clicar na opção continua na hora', async () => {
+    service.sendMessage
+      .mockResolvedValueOnce({ ...askPath, needs: [], suggestions: ['toda segunda', 'todo dia'] })
+      .mockResolvedValueOnce(proposal);
+    renderPage();
+
+    await type('quero um relatório');
+    await userEvent.click(await screen.findByRole('button', { name: 'todo dia' }));
+
+    expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
+    expect(service.sendMessage.mock.calls[1][0].at(-1)?.content).toBe('todo dia');
+  });
 });

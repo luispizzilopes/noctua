@@ -12,7 +12,8 @@ interface ComposerProps {
   onCancel: () => void;
 }
 
-// Enter envia, Shift+Enter quebra a linha. O texto só some depois de enviado com sucesso.
+// Enter envia, Shift+Enter quebra a linha. O campo esvazia na hora de enviar (a resposta do Claude demora); se o envio falhar
+// ou for cancelado, o texto volta, a menos que a pessoa já tenha começado a escrever outra coisa.
 export function Composer({
   sending,
   disabled,
@@ -29,8 +30,10 @@ export function Composer({
   }, [focusToken]);
 
   async function submit() {
-    if (!text.trim() || sending || disabled) return;
-    if (await onSend(text)) setText('');
+    const message = text;
+    if (!message.trim() || sending || disabled) return;
+    setText('');
+    if (!(await onSend(message))) setText((current) => current || message);
   }
 
   function handleKey(event: KeyboardEvent<HTMLTextAreaElement>) {

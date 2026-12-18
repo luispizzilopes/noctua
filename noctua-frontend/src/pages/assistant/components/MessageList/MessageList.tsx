@@ -7,9 +7,17 @@ interface MessageListProps {
   sending: boolean;
   disabled: boolean;
   onSuggestion: (text: string) => void;
+  /** A sugestão já escolhida, quando a conversa só segue depois de preencher mais coisas. */
+  selectedSuggestion?: string | null;
 }
 
-export function MessageList({ messages, sending, disabled, onSuggestion }: MessageListProps) {
+export function MessageList({
+  messages,
+  sending,
+  disabled,
+  onSuggestion,
+  selectedSuggestion = null,
+}: MessageListProps) {
   const lastId = messages[messages.length - 1]?.id;
 
   return (
@@ -33,6 +41,8 @@ export function MessageList({ messages, sending, disabled, onSuggestion }: Messa
                     <Button
                       key={suggestion}
                       size="sm"
+                      variant={suggestion === selectedSuggestion ? 'primary' : 'ghost'}
+                      aria-pressed={suggestion === selectedSuggestion}
                       disabled={disabled}
                       onClick={() => onSuggestion(suggestion)}
                     >
