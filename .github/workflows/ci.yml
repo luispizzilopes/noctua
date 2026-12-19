@@ -82,12 +82,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          ./install.ps1 -DryRun -Yes
-          ./uninstall.ps1 -DryRun -Yes
+          ./scripts/windows/install.ps1 -DryRun -Yes
+          ./scripts/windows/uninstall.ps1 -DryRun -Yes
       - name: Instalador em modo simulação (macOS e Linux)
         if: runner.os != 'Windows'
         run: |
-          for file in install.sh uninstall.sh scripts/*.sh; do bash -n "$file"; done
+          for file in install.sh uninstall.sh scripts/unix/*.sh scripts/unix/lib/*.sh; do bash -n "$file"; done
           ./install.sh --dry-run --yes
           ./uninstall.sh --dry-run --yes
 
@@ -105,7 +105,7 @@ jobs:
           node-version: 22
       - name: Gerar o pacote
         shell: pwsh
-        run: scripts/build.ps1 -Runtime win-x64 -SelfContained -Zip
+        run: scripts/windows/build.ps1 -Runtime win-x64 -SelfContained -Zip
       - name: Conferir o conteúdo
         shell: pwsh
         run: |

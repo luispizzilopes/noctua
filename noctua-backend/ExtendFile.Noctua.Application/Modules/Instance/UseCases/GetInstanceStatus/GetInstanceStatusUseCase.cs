@@ -52,7 +52,7 @@ public class GetInstanceStatusUseCase : IUseCase
     {
         var registration = await _service.DetectAsync(cancellationToken);
         var warning = !registration.Registered && await _unitOfWork.AutomationRepository.AnyActiveAsync(cancellationToken)
-            ? $"As automações só rodam enquanto o Noctua estiver aberto. Rode {(_platform.OperatingSystem == "windows" ? @"scripts\install-service.ps1" : "scripts/install-service.sh")} para iniciar com o sistema."
+            ? $"As automações só rodam enquanto o Noctua estiver aberto. Rode {(_platform.OperatingSystem == "windows" ? "install.cmd" : "./install.sh")} para iniciar com o sistema."
             : null;
 
         return new AvailabilityResponse(registration.Registered, registration.Mechanism, registration.Detail, warning);

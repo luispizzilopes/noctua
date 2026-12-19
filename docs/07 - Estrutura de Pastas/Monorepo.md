@@ -29,10 +29,17 @@ noctua/
 ├── openspec/                  ← specs e mudanças (mesmo fluxo do Kerdos)
 │   ├── specs/
 │   └── changes/
+├── install.sh / install.cmd   ← instalador: compila, copia, registra para iniciar com o sistema e abre
+├── uninstall.sh / uninstall.cmd
 ├── scripts/
-│   ├── dev.sh                 ← sobe backend (dotnet watch) e frontend (vite) juntos
-│   ├── build.sh               ← build do frontend → copia para Presentation/wwwroot → dotnet publish
-│   └── install-service.sh     ← registra launchd (macOS) / systemd (Linux)
+│   ├── unix/                  ← macOS e Linux
+│   │   ├── install.sh · uninstall.sh      ← a lógica dos instaladores (funções por etapa)
+│   │   ├── build.sh           ← build do frontend → copia para wwwroot → dotnet publish (--runtime, --self-contained, --zip)
+│   │   ├── dev.sh             ← sobe backend (dotnet watch) e frontend (vite) juntos
+│   │   ├── install-service.sh · uninstall-service.sh   ← launchd (macOS) / systemd de usuário (Linux)
+│   │   └── lib/common.sh      ← mensagens, confirmação, detecção de sistema, apelido no /etc/hosts
+│   └── windows/               ← os mesmos, em PowerShell (.ps1), com tarefa agendada no lugar do serviço
+│       └── lib/common.ps1
 ├── .github/workflows/ci.yml   ← build + testes dos dois lados
 ├── CLAUDE.md                  ← visão do monorepo e links para os CLAUDE.md de cada lado
 ├── README.md

@@ -3,14 +3,14 @@
 Sobe o backend (dotnet watch em 127.0.0.1:15000) e, quando existir, o frontend (Vite).
 
 .DESCRIPTION
-Equivale ao scripts/dev.sh. Ctrl+C encerra os dois com todos os processos filhos.
-Para outra pasta de dados: $env:NOCTUA_HOME = 'C:\temp\x'; scripts\dev.ps1
+Equivale ao scripts/unix/dev.sh. Ctrl+C encerra os dois com todos os processos filhos.
+Para outra pasta de dados: $env:NOCTUA_HOME = 'C:\temp\x'; scripts\windows\dev.ps1
 #>
 [CmdletBinding()]
 param()
 
 $ErrorActionPreference = 'Stop'
-$Root = Split-Path -Parent $PSScriptRoot
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Backend = Join-Path $Root 'noctua-backend'
 $Frontend = Join-Path $Root 'noctua-frontend'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'

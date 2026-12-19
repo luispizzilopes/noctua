@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Remove a tarefa agendada do Noctua instalada por scripts\install-service.ps1.
+Remove a tarefa agendada do Noctua instalada por scripts\windows\install-service.ps1.
 
 .DESCRIPTION
 Não apaga a pasta de dados (~\.noctua): bancos, logs e segredos continuam onde estão.

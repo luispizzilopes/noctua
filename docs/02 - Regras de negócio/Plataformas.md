@@ -17,14 +17,14 @@ O Noctua roda em **Windows 10/11, macOS e Linux**, com as mesmas regras e as mes
 - **RN-O08.** A instância informa seu sistema (`windows`, `macos` ou `linux`) e a interface mostra exemplos de caminho nesse formato. O fuso horário aceita identificadores IANA e do Windows em qualquer sistema.
 - **RN-O09.** Iniciar com o sistema (RN-L07): `launchd` no macOS, `systemd` de usuário no Linux e **tarefa agendada ao fazer logon** no Windows, sempre com o usuário que instalou.
 - **RN-O10.** A instância responde também pelo nome local **`noctua.localhost`** (`http://noctua.localhost:15000`), sem nenhum DNS externo: os navegadores resolvem `*.localhost` para a própria máquina (RFC 6761) e o instalador, se a pessoa aceitar, grava `127.0.0.1 noctua.localhost # noctua` no arquivo hosts para curl, Safari e outros programas. É um nome **fixo e único**: o `HostGuard` e a checagem de `Origin` aceitam só `noctua.localhost` na porta da instância, nunca outro subdomínio, então a proteção contra DNS rebinding (RN-P09) continua valendo. O Noctua continua escutando só em `127.0.0.1`; o nome não abre acesso pela rede. O token fica por origem no navegador: ao abrir por um nome novo, a interface pede o dela sozinha.
-- **RN-O11.** O **instalador** (`install.sh`, `install.cmd`/`install.ps1`) compila o projeto baixado, copia o resultado para uma pasta fixa (macOS `~/Library/Application Support/Noctua`, Linux `~/.local/share/noctua`, Windows `%LOCALAPPDATA%\Noctua`), registra o início com o sistema (RN-O09), liga e abre o navegador. Rodar de novo atualiza (para, troca os arquivos e liga), sem tocar nos dados. O desinstalador (`uninstall.sh`, `uninstall.cmd`/`uninstall.ps1`) remove tudo, menos os dados, que só saem com `--purge`/`-Purge` e confirmação. Nada é feito como administrador, exceto o apelido no arquivo hosts, que só é gravado com a confirmação da pessoa.
+- **RN-O11.** O **instalador** (`install.sh` e `install.cmd`, que chamam `scripts/unix/install.sh` e `scripts/windows/install.ps1`) compila o projeto baixado, copia o resultado para uma pasta fixa (macOS `~/Library/Application Support/Noctua`, Linux `~/.local/share/noctua`, Windows `%LOCALAPPDATA%\Noctua`), registra o início com o sistema (RN-O09), liga e abre o navegador. Rodar de novo atualiza (para, troca os arquivos e liga), sem tocar nos dados. O desinstalador (`uninstall.sh` e `uninstall.cmd`) remove tudo, menos os dados, que só saem com `--purge`/`-Purge` e confirmação. Nada é feito como administrador, exceto o apelido no arquivo hosts, que só é gravado com a confirmação da pessoa.
 
 ## Instalar (todos os sistemas)
 Requisitos para compilar: **Node.js 22.12+** e o **SDK do .NET 10** (se faltar, o instalador oferece instalar o .NET em `~/.dotnet`, sem administrador). Para as automações funcionarem: **Claude Code** instalado e com login feito; no Windows, também o **Git for Windows**.
 
 ```bash
 ./install.sh            # macOS e Linux
-.\install.cmd           # Windows (ou .\install.ps1 no PowerShell)
+.\install.cmd           # Windows
 ```
 
 Ao final o Noctua está rodando, inicia com o sistema e abre em `http://noctua.localhost:15000`. Opções: `--dry-run` (`-DryRun`) mostra o que seria feito, `--yes` (`-Yes`) responde sim a tudo, `--no-hosts` (`-NoHosts`) não grava o apelido, `--no-open` (`-NoOpen`) não abre o navegador, `--skip-build` (`-SkipBuild`) usa o `dist/noctua` já gerado. Para remover: `./uninstall.sh` ou `.\uninstall.cmd`.
@@ -33,13 +33,13 @@ Ao final o Noctua está rodando, inicia com o sistema e abre em `http://noctua.l
 Requisitos: Claude Code (de preferência o instalador nativo, que cria `claude.exe`) já autenticado, Git for Windows, PowerShell 5.1 ou superior, e `LongPathsEnabled` ligado.
 
 ```powershell
-scripts\build.ps1 -Runtime win-x64 -SelfContained   # gera dist\noctua
-scripts\install-service.ps1                          # tarefa agendada "Noctua" ao fazer logon
-scripts\uninstall-service.ps1                        # remove a tarefa, mantém ~\.noctua
+scripts\windows\build.ps1 -Runtime win-x64 -SelfContained   # gera dist\noctua
+scripts\windows\install-service.ps1                          # tarefa agendada "Noctua" ao fazer logon
+scripts\windows\uninstall-service.ps1                        # remove a tarefa, mantém ~\.noctua
 ```
 
 - `install-service.ps1 -DryRun` mostra o que seria criado; `-NoStart` só cria a tarefa; `-DataHome` muda a pasta de dados.
 - A tarefa inicia só **depois do logon**: sem sessão aberta o Noctua não roda, e o alerta de horários perdidos (RN-L07) continua valendo.
-- Desenvolvimento: `scripts\dev.ps1` sobe backend e frontend.
+- Desenvolvimento: `scripts\windows\dev.ps1` (macOS e Linux: `scripts/unix/dev.sh`) sobe backend e frontend.
 
 Relacionado: [[Limites e concorrência]], [[Permissões e segurança]], [[ADR-11 Iniciar com o sistema no Windows por tarefa agendada]]

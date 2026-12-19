@@ -15,10 +15,10 @@ import { useRotateToken } from '../../../../hooks/useInstanceActions';
 import { setToken } from '../../../../services/api/api';
 import { Access, AccessText, Facts, Notice } from './InstanceCard.styles';
 
-// Destaca caminhos de script ("scripts/install-service.sh") no texto de aviso vindo do backend.
+// Destaca o instalador ("./install.sh", "install.cmd") no texto de aviso vindo do backend.
 function withCode(text: string) {
   return text
-    .split(/(scripts\/\S+?\.sh)/g)
+    .split(/(\.\/install\.sh|install\.cmd)/g)
     .map((part, index) => (index % 2 === 1 ? <Code key={index}>{part}</Code> : part));
 }
 

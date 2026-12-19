@@ -34,7 +34,7 @@ O Noctua nasceu para macOS e Linux. No Windows o backend e o frontend sobem, mas
 
 - Backend: `ClaudeProcess`/`ClaudeEnvironmentProbe`, `GitProcess`, `GhCliService`, `SensitivePathPolicy`, `NoctuaPaths`, DataProtection (`CrossCutting`), `ServiceRegistrationDetector`, `OsNotifiers`, `WorktreeManager`, `RunScratch`, estado da instância (campo de sistema operacional) e `Presentation` (manifesto e publicação).
 - Frontend: `WorkspaceFormModal`, `PathRequestCard` e o contexto da instância.
-- Scripts: novos `.ps1` em `scripts/`; `.sh` existentes inalterados.
+- Scripts: novos `.ps1` em `scripts/windows/`; os `.sh` passam para `scripts/unix/` (mesmos nomes).
 - Testes: `FakeClaude` e testes que usam caminhos fixos; novo workflow de CI.
 - Docs: regra RN-L07, nova regra de suporte multiplataforma e novo ADR.
 - Sem novas dependências obrigatórias para macOS e Linux; no Windows, Git for Windows passa a ser requisito para os passos com comandos.

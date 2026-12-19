@@ -12,7 +12,7 @@ export DOTNET_ROOT="$HOME/.dotnet" PATH="$HOME/.dotnet:$PATH"
 
 dotnet build ExtendFile.Noctua.sln
 dotnet test ExtendFile.Noctua.sln
-dotnet run --project ExtendFile.Noctua.Presentation      # ou ../scripts/dev.sh
+dotnet run --project ExtendFile.Noctua.Presentation      # ou ../scripts/unix/dev.sh
 
 # Migrations (dotnet-ef é ferramenta local: dotnet tool restore)
 dotnet ef migrations add <Nome> --project ExtendFile.Noctua.Infrastructure --startup-project ExtendFile.Noctua.Infrastructure

@@ -12,7 +12,7 @@ Publica sem exigir o .NET instalado na máquina de destino.
 Também gera dist\noctua-RID.zip.
 
 .EXAMPLE
-scripts\build.ps1 -Runtime win-x64 -SelfContained   # dist\noctua
+scripts\windows\build.ps1 -Runtime win-x64 -SelfContained   # dist\noctua
 #>
 [CmdletBinding()]
 param(
@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = Split-Path -Parent $PSScriptRoot
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Out = Join-Path $Root 'dist\noctua'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 

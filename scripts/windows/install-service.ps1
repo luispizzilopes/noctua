@@ -5,10 +5,10 @@ Registra o Noctua para iniciar com o Windows e reiniciar se cair (RN-L07).
 .DESCRIPTION
 Cria a tarefa agendada "Noctua", executada ao fazer logon com o usuário que instalou (para usar o `claude` autenticado dele).
 Não exige administrador. Rodar de novo atualiza a tarefa, sem duplicar. O Noctua só acessa 127.0.0.1:15000.
-Equivale ao scripts/install-service.sh do macOS e do Linux.
+Equivale ao scripts/unix/install-service.sh do macOS e do Linux.
 
 .PARAMETER Dir
-Pasta da publicação (padrão: dist\noctua; gere com scripts\build.ps1).
+Pasta da publicação (padrão: dist\noctua; gere com scripts\windows\build.ps1).
 
 .PARAMETER Exec
 Executável publicado (padrão: Dir\ExtendFile.Noctua.Presentation.exe).
@@ -38,7 +38,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $TaskName = 'Noctua'
-$Root = Split-Path -Parent $PSScriptRoot
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Dir) { $Dir = Join-Path $Root 'dist\noctua' }
 if (-not $DataHome) {
     $DataHome = if ($env:NOCTUA_HOME) { $env:NOCTUA_HOME } else { Join-Path $env:USERPROFILE '.noctua' }
@@ -63,7 +63,7 @@ else {
         $program = @($dotnet, (Resolve-Path $dllInDir).Path)
     }
     else {
-        throw "Não achei o Noctua publicado em $Dir. Gere com: scripts\build.ps1"
+        throw "Não achei o Noctua publicado em $Dir. Gere com: scripts\windows\build.ps1"
     }
 }
 
@@ -76,7 +76,7 @@ function ConvertTo-PsLiteral([string]$Text) { "'" + $Text.Replace("'", "''") + "
 $launcher = Join-Path $DataHome 'start-noctua.ps1'
 $argumentList = ($program | Select-Object -Skip 1 | ForEach-Object { ConvertTo-PsLiteral $_ }) -join ', '
 $launcherText = @(
-    '# Gerado por scripts\install-service.ps1: não edite à mão.',
+    '# Gerado por scripts\windows\install-service.ps1: não edite à mão.',
     "`$env:NOCTUA_HOME = $(ConvertTo-PsLiteral $DataHome)",
     "`$env:ASPNETCORE_URLS = 'http://127.0.0.1:15000'",
     "Set-Location -LiteralPath $(ConvertTo-PsLiteral $workdir)",

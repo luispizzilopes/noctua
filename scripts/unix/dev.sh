@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Sobe o backend (dotnet watch em 127.0.0.1:15000) e, quando existir, o frontend (Vite).
-# Uso: scripts/dev.sh            → backend + frontend
-#      NOCTUA_HOME=/tmp/x scripts/dev.sh  → pasta de dados alternativa
+# Uso: scripts/unix/dev.sh            → backend + frontend
+#      NOCTUA_HOME=/tmp/x scripts/unix/dev.sh  → pasta de dados alternativa
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BACKEND="$ROOT/noctua-backend"
 FRONTEND="$ROOT/noctua-frontend"
 

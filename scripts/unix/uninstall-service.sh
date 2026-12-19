@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Remove o serviço do Noctua instalado por scripts/install-service.sh (launchd no macOS, systemd de usuário no Linux).
+# Remove o serviço do Noctua instalado por scripts/unix/install-service.sh (launchd no macOS, systemd de usuário no Linux).
 # Não apaga a pasta de dados (~/.noctua): bancos, logs e segredos continuam onde estão.
 #
-# Uso: scripts/uninstall-service.sh [--no-start]
+# Uso: scripts/unix/uninstall-service.sh [--no-start]
 #   --no-start   só apaga o arquivo; não chama launchctl/systemctl
 # NOCTUA_SERVICE_OS=macos|linux força o formato (testes).
 set -euo pipefail

@@ -14,7 +14,7 @@ No macOS e no Linux o Noctua inicia com o sistema por um agente do usuário (`la
 ## Decisão
 - **Tarefa agendada ao fazer logon** (`Register-ScheduledTask`), com o usuário que instalou, nível limitado, reinício automático e sem limite de tempo. Não exige administrador. Um iniciador gerado (`start-noctua.ps1`, na pasta de dados) define `NOCTUA_HOME` e `ASPNETCORE_URLS` e abre o Noctua herdando o `PATH` do usuário.
 - **Detecção no backend** por `schtasks /Query /XML`, informando o mecanismo "tarefa agendada" e se está habilitada.
-- **Scripts PowerShell** (`install-service.ps1`, `uninstall-service.ps1`, `build.ps1`, `dev.ps1`) paralelos aos `.sh`, que ficam como estão.
+- **Scripts PowerShell** em `scripts/windows/` (`install-service.ps1`, `uninstall-service.ps1`, `build.ps1`, `dev.ps1`) paralelos aos `.sh`, que ficam como estão.
 - **`.cmd` do npm desembrulhado**, nunca por `cmd.exe`: os argumentos incluem o prompt de sistema com texto livre.
 
 ## Alternativas descartadas

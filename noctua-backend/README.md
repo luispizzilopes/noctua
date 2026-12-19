@@ -20,7 +20,7 @@ curl -H "Authorization: Bearer nct_..." http://127.0.0.1:15000/api/v1/instance/s
 
 Sem token? Nada a fazer: a interface pede um sozinha (`POST /api/v1/instance/session`). Para apagar todos os tokens pelo terminal: `dotnet run --project ExtendFile.Noctua.Presentation -- --reset-token`.
 
-Ou `../scripts/dev.sh` (Windows: `..\scripts\dev.ps1`) para subir backend e frontend juntos. Como instalar e iniciar com o sistema em cada sistema: [Plataformas](../docs/02%20-%20Regras%20de%20neg%C3%B3cio/Plataformas.md).
+Ou `../scripts/unix/dev.sh` (Windows: `..\scripts\windows\dev.ps1`) para subir backend e frontend juntos. Como instalar e iniciar com o sistema em cada sistema: [Plataformas](../docs/02%20-%20Regras%20de%20neg%C3%B3cio/Plataformas.md).
 
 Os dados ficam em `~/.noctua/` (banco `noctua.db`, `logs/`, `tmp/`, `worktrees/`, `keys/`). Para usar outra pasta: `NOCTUA_HOME=/caminho dotnet run ...`.
 

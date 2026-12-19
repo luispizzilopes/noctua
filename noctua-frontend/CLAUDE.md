@@ -19,7 +19,7 @@ npm run format   # prettier --write src
 
 `NOCTUA_BACKEND_URL` (em `.env`, modelo em `.env.example`) define o alvo do proxy; o `.env` não é versionado. O proxy reescreve o `Host` porque o backend só aceita `127.0.0.1`/`localhost` na porta da instância (RN-P09).
 
-Pacote final (um único processo, ADR-04): `scripts/build.sh` publica o backend e copia `dist` para `wwwroot`.
+Pacote final (um único processo, ADR-04): `scripts/unix/build.sh` (Windows: `scripts\windows\build.ps1`) publica o backend e copia `dist` para `wwwroot`.
 
 ## Arquitetura
 

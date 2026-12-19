@@ -1,0 +1,77 @@
+# Funções e constantes compartilhadas pelos scripts de macOS e Linux (scripts/unix). Não é executável: use `source`.
+#
+# Quem carrega define antes, se quiser, estas opções (0 ou 1): yes (responder "sim" a tudo) e dry (só mostrar o que faria).
+
+NOCTUA_NAME="noctua.localhost"     # nome local fixo da instância (RN-O10)
+NOCTUA_PORT=15000
+NOCTUA_URL="http://$NOCTUA_NAME:$NOCTUA_PORT"
+HOSTS_FILE="/etc/hosts"
+HOSTS_TAG="# noctua"               # marca a linha como nossa: é só ela que o desinstalador remove
+SERVICE_LABEL="dev.noctua"         # launchd
+SERVICE_UNIT="noctua"              # systemd de usuário
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+UNIX_SCRIPTS="$ROOT/scripts/unix"
+
+yes="${yes:-0}"
+dry="${dry:-0}"
+
+say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[33maviso:\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[31merro:\033[0m %s\n' "$*" >&2; exit 1; }
+run()  { if (( dry )); then printf '[dry-run] %s\n' "$*"; else "$@"; fi; }
+
+# Pergunta sim/não. Com --yes responde sim; sem terminal, vale o padrão ($2: s ou n).
+confirm() {
+  (( yes )) && return 0
+  local default="${2:-s}" answer
+  if [[ ! -t 0 ]]; then [[ "$default" == "s" ]]; return; fi
+  read -r -p "$1 [$([[ $default == s ]] && echo 'S/n' || echo 's/N')] " answer || true
+  answer="${answer:-$default}"
+  [[ "$answer" =~ ^[sSyY] ]]
+}
+
+# Define: os (macos|linux), arch (arm64|x64), rid (osx-arm64, linux-x64...), default_prefix.
+detect_platform() {
+  case "$(uname -s)" in
+    Darwin) os="macos"; default_prefix="$HOME/Library/Application Support/Noctua" ;;
+    Linux)  os="linux"; default_prefix="${XDG_DATA_HOME:-$HOME/.local/share}/noctua" ;;
+    *) die "Sistema sem suporte neste script. No Windows use install.cmd." ;;
+  esac
+  case "$(uname -m)" in
+    arm64|aarch64) arch="arm64" ;;
+    x86_64|amd64)  arch="x64" ;;
+    *) die "Arquitetura sem suporte: $(uname -m)." ;;
+  esac
+  rid="$([[ $os == macos ]] && echo osx || echo linux)-$arch"
+}
+
+# Para o serviço do Noctua, se houver (antes de trocar os arquivos).
+stop_service() {
+  if [[ "$os" == "macos" ]]; then launchctl bootout "gui/$(id -u)/$SERVICE_LABEL" 2>/dev/null || true
+  else systemctl --user stop "$SERVICE_UNIT" 2>/dev/null || true; fi
+}
+
+# ---------- apelido no arquivo hosts
+
+hosts_has_entry() {
+  grep -Eq "^[[:space:]]*127\.0\.0\.1[[:space:]]+([^#]*[[:space:]])?${NOCTUA_NAME//./\\.}([[:space:]]|\$)" "$HOSTS_FILE" 2>/dev/null
+}
+
+hosts_has_own_entry() {
+  grep -Eq "^127\.0\.0\.1[[:space:]]+${NOCTUA_NAME//./\\.}[[:space:]]+$HOSTS_TAG\$" "$HOSTS_FILE" 2>/dev/null
+}
+
+hosts_add_entry() {
+  printf '127.0.0.1 %s %s\n' "$NOCTUA_NAME" "$HOSTS_TAG" | sudo tee -a "$HOSTS_FILE" >/dev/null
+}
+
+# Remove só a linha que nós gravamos (com a marca), nunca outras entradas da pessoa.
+hosts_remove_own_entry() {
+  local tmp; tmp="$(mktemp -t noctua-hosts.XXXXXX)"
+  grep -Ev "^127\.0\.0\.1[[:space:]]+${NOCTUA_NAME//./\\.}[[:space:]]+$HOSTS_TAG\$" "$HOSTS_FILE" > "$tmp" || true
+  local status=0
+  sudo cp "$tmp" "$HOSTS_FILE" || status=$?
+  rm -f "$tmp"
+  return "$status"
+}

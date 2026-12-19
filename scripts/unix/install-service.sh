@@ -3,7 +3,7 @@
 #   macOS → agente do launchd  (~/Library/LaunchAgents/dev.noctua.plist)
 #   Linux → systemd de usuário (~/.config/systemd/user/noctua.service)
 #
-# Uso: scripts/install-service.sh [--dir DIR] [--exec ARQUIVO | --dll ARQUIVO] [--home DIR]
+# Uso: scripts/unix/install-service.sh [--dir DIR] [--exec ARQUIVO | --dll ARQUIVO] [--home DIR]
 #                                 [--linger] [--no-start] [--dry-run]
 #   --dir DIR      pasta da publicação (padrão: dist/noctua; gere com
 #                  `dotnet publish noctua-backend/ExtendFile.Noctua.Presentation -c Release -o dist/noctua`)
@@ -19,7 +19,7 @@ set -euo pipefail
 
 LABEL="dev.noctua"
 UNIT="noctua"
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 dir="$ROOT/dist/noctua"; exec_file=""; dll_file=""; data_home="${NOCTUA_HOME:-$HOME/.noctua}"
 linger=0; start=1; dry=0

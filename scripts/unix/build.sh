@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gera o pacote de um único processo: backend publicado com o frontend em wwwroot (ADR-04).
-# Uso: scripts/build.sh [--runtime RID] [--self-contained] [--zip]   → dist/noctua/ (rode depois scripts/install-service.sh)
+# Uso: scripts/unix/build.sh [--runtime RID] [--self-contained] [--zip]   → dist/noctua/ (rode depois scripts/unix/install-service.sh, ou use ./install.sh que faz tudo)
 #   --runtime RID      sistema de destino: win-x64, win-arm64, osx-arm64, osx-x64, linux-x64, linux-arm64 (padrão: o da máquina)
 #   --self-contained   publica sem exigir o .NET na máquina de destino
 #   --zip              também gera dist/noctua-RID.zip
@@ -17,7 +17,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="$ROOT/dist/noctua"
 
 if [[ -x "$HOME/.dotnet/dotnet" ]]; then

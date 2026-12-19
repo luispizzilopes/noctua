@@ -44,4 +44,4 @@ O instalador compila, copia o aplicativo para uma pasta fixa, **registra para in
 Seus dados (`~/.noctua`: banco, segredos e logs) ficam; para apagá-los junto, use `--purge` (`-Purge`).
 
 ## Documentação
-Comece por [`docs/00 - Início.md`](docs/00%20-%20In%C3%ADcio.md). Para desenvolver: [`CLAUDE.md`](CLAUDE.md), `scripts/dev.sh` (Windows: `scripts\dev.ps1`) e [Plataformas](docs/02%20-%20Regras%20de%20neg%C3%B3cio/Plataformas.md).
+Comece por [`docs/00 - Início.md`](docs/00%20-%20In%C3%ADcio.md). Para desenvolver: [`CLAUDE.md`](CLAUDE.md), `scripts/unix/dev.sh` (Windows: `scripts\windows\dev.ps1`) e [Plataformas](docs/02%20-%20Regras%20de%20neg%C3%B3cio/Plataformas.md).

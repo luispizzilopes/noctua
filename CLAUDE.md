@@ -13,7 +13,8 @@ noctua/
 ├── docs/              ← vault Obsidian (regras, arquitetura, ADRs)
 ├── prototipo/         ← esboço visual em HTML
 ├── openspec/          ← specs e mudanças
-└── scripts/           ← dev, build e instalação como serviço
+├── install.sh/.cmd    ← instalador (macOS/Linux e Windows); uninstall.* remove
+└── scripts/           ← unix/ (macOS+Linux) e windows/: dev, build, instalador e serviço
 ```
 
 Backend e frontend não compartilham código; o contrato é a API `/api/v1` e o hub SignalR `/hubs/noctua`. O build final é um único processo: o backend publicado com o frontend em `wwwroot`.
