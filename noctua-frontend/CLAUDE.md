@@ -31,7 +31,7 @@ Page / Component → Hook (use<Feature>) → Service (<domain>Service) → api.t
 - **Hooks** guardam estado. Leitura: `{ data, loading, error, reload }`; mutação: `{ execute, loading, error }`. `extractApiError` em todo `catch`.
 - **Services** são objetos literais sem estado. Tipos `*Response`/`*Payload` ficam no service do módulo; `types/` só para o que é compartilhado.
 - **Components** são presentacionais, cada um em pasta própria: `X.tsx` + `X.styles.ts` (props de estilo com `$`). Usado em uma página só: `pages/<feature>/components/<X>/`; em duas ou mais: `components/common` (barrel `index.ts`).
-- Rotas em `routes/router.tsx`; páginas ainda não implementadas usam `PlaceholderPage`.
+- Rotas em `routes/router.tsx` (`createBrowserRouter`); `AppRoutes.tsx` só renderiza o `RouterProvider`. A lista de rotas está em `docs/07 - Estrutura de Pastas/Frontend.md`.
 
 ## Acesso
 

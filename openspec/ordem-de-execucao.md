@@ -20,7 +20,17 @@ Ordem de implementação das mudanças em `openspec/changes/`. Cada mudança dep
 | 12 | `add-trigger-scheduling` | Cálculo de ocorrências, disparo, vigência, execuções perdidas, encadeamento | RN-G01–G07, S11 | 9, 11 | [x] |
 | 13 | `add-result-delivery` | Resultado final, tarefas por modo, colunas por estado, duplicatas, ações na tarefa | RN-E02, E03, K03, K05–K11 | 6, 11 | [x] |
 | 14 | `add-notifications` | Central, tipos, agrupamento, silêncio, alertas do SO, resumo diário | RN-N01–N04, N06–N12 | 12, 13 | [x] |
-| 15 | `add-usage-and-retention` | Orçamento, consumo, retenção, serviço do SO, painel inicial | RN-L05–L07, E11, N05 | 14 | [ ] |
+| 15 | `add-usage-and-retention` | Orçamento, consumo, retenção, serviço do SO, painel inicial | RN-L05–L07, E11, N05 | 14 | [x] |
+
+### Mudanças fora da sequência
+
+Mudanças que não fazem parte da ordem acima. O estado vem do `tasks.md` de cada uma.
+
+| Mudança | Entrega | Tarefas |
+| --- | --- | --- |
+| `add-automation-assistant` | Assistente que propõe e cria automações a partir de conversa | 22 de 22 |
+| `add-windows-support` | Suporte ao Windows (RN-O01–O09), inclusive início com o sistema | 17 de 20; faltam o `FakeClaude` multiplataforma (5.1), a verificação do CI em matriz (5.3) e a validação manual no Windows 11 (5.5) |
+| `add-frontend` | Interface web ([proposta](proposta-frontend.md)) | 44 de 48; ver `tasks.md` |
 
 ## Grafo de dependências
 

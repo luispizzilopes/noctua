@@ -23,12 +23,15 @@ noctua/
 ├── noctua-frontend/           ← SPA React/Vite — ver [[Frontend]]
 │   ├── src/
 │   ├── CLAUDE.md
+│   ├── README.md
 │   └── package.json
 ├── docs/                      ← este vault do Obsidian
 ├── prototipo/                 ← esboço visual (index.html)
 ├── openspec/                  ← specs e mudanças (mesmo fluxo do Kerdos)
 │   ├── specs/
-│   └── changes/
+│   ├── changes/
+│   ├── ordem-de-execucao.md
+│   └── proposta-frontend.md
 ├── install.sh / install.command / install.cmd   ← instalador (.command: duplo clique no macOS): compila, copia, registra para iniciar com o sistema e abre
 ├── uninstall.sh / uninstall.command / uninstall.cmd
 ├── scripts/
@@ -40,10 +43,11 @@ noctua/
 │   │   └── lib/common.sh      ← mensagens, confirmação, detecção de sistema, apelido no /etc/hosts
 │   └── windows/               ← os mesmos, em PowerShell (.ps1), com tarefa agendada no lugar do serviço
 │       └── lib/common.ps1
-├── .github/workflows/ci.yml   ← build + testes dos dois lados
+├── .github/workflows/ci.yml   ← build e testes de backend e frontend (Windows, macOS e Linux), instaladores em --dry-run e pacote win-x64
 ├── CLAUDE.md                  ← visão do monorepo e links para os CLAUDE.md de cada lado
 ├── README.md
 ├── LICENSE
+├── dist/                      ← saída do build (gerada, fora do git)
 └── .gitignore
 ```
 

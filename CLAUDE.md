@@ -13,7 +13,7 @@ noctua/
 ├── docs/              ← vault Obsidian (regras, arquitetura, ADRs)
 ├── prototipo/         ← esboço visual em HTML
 ├── openspec/          ← specs e mudanças
-├── install.sh/.cmd    ← instalador (macOS/Linux e Windows); uninstall.* remove
+├── install.sh/.command/.cmd ← instalador (macOS/Linux e Windows); uninstall.* remove
 └── scripts/           ← unix/ (macOS+Linux) e windows/: dev, build, instalador e serviço
 ```
 

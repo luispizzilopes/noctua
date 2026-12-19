@@ -37,4 +37,4 @@ API REST /api/v1                  Hub /hubs/noctua
 As telas seguem o [[Protótipo visual]]. O editor de fluxo usa uma biblioteca de grafo (`@xyflow/react`) e o Kanban usa `@dnd-kit`.
 
 ## Stack
-React 19, TypeScript, Vite, styled-components, react-router-dom, axios, `@microsoft/signalr`, lucide-react, oxlint, prettier, vitest.
+React 19, TypeScript, Vite, styled-components v6, react-router-dom v7, axios, `@microsoft/signalr`, `@xyflow/react` (editor de fluxo), `@dnd-kit` (Kanban e TODO), lucide-react, oxlint, prettier, vitest e Testing Library. Estrutura de pastas e rotas: [[Frontend]].

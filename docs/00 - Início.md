@@ -1,6 +1,6 @@
 ---
 tags: [noctua, moc]
-atualizado: 2026-12-16
+atualizado: 2026-12-19
 ---
 # 🦉 Noctua
 
