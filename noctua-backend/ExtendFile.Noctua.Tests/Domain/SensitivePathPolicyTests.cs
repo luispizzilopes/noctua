@@ -182,6 +182,65 @@ public class SensitivePathPolicyTests
         AssertAllowed(policy, "/private/Users/luis/projetos");
     }
 
+    // ---------- Windows (as pastas vêm das variáveis de ambiente; os caminhos são montados para o sistema que roda o teste)
+
+    private static string WinRoot(params string[] parts) => Path.Combine(parts.Prepend(Path.GetFullPath("win-c")).ToArray());
+
+    private static Func<string, string?> WindowsEnvironment => name => name switch
+    {
+        "SystemRoot" => WinRoot("Windows"),
+        "ProgramFiles" => WinRoot("Program Files"),
+        "ProgramFiles(x86)" => WinRoot("Program Files (x86)"),
+        "ProgramData" => WinRoot("ProgramData"),
+        "APPDATA" => WinRoot("Users", "luis", "AppData", "Roaming"),
+        "LOCALAPPDATA" => WinRoot("Users", "luis", "AppData", "Local"),
+        _ => null
+    };
+
+    private static SensitivePathPolicy WindowsPolicy()
+    {
+        var (system, credentials) = SensitivePathPolicy.WindowsProtectedFolders(WindowsEnvironment);
+        return new SensitivePathPolicy([WinRoot("Users", "luis")], [WinRoot("Users", "luis", ".noctua")], system, credentials);
+    }
+
+    [Theory]
+    [InlineData("Windows", "System32")]
+    [InlineData("Program Files", "Git")]
+    [InlineData("Program Files (x86)", "App")]
+    [InlineData("ProgramData", "Pacote")]
+    public void Windows_system_folders_are_blocked_with_everything_inside(string folder, string inside)
+    {
+        AssertBlocked(WindowsPolicy(), WinRoot(folder));
+        AssertBlocked(WindowsPolicy(), WinRoot(folder, inside));
+    }
+
+    [Theory]
+    [InlineData("Roaming", "GitHub CLI")]
+    [InlineData("Roaming", "gcloud")]
+    [InlineData("Roaming", "Microsoft/Credentials")]
+    [InlineData("Roaming", "Microsoft/Protect")]
+    [InlineData("Local", "Microsoft/Credentials")]
+    public void Windows_credential_folders_are_blocked(string appData, string folder)
+    {
+        var path = WinRoot("Users", "luis", "AppData", appData, folder.Replace('/', Path.DirectorySeparatorChar));
+
+        AssertBlocked(WindowsPolicy(), path);
+        AssertBlocked(WindowsPolicy(), Path.Combine(path, "token"));
+    }
+
+    [Fact]
+    public void Windows_protected_folders_ignore_missing_environment_variables()
+    {
+        var (system, credentials) = SensitivePathPolicy.WindowsProtectedFolders(_ => null);
+
+        Assert.Empty(system);
+        Assert.Empty(credentials);
+    }
+
+    [Fact]
+    public void A_project_under_the_windows_home_stays_allowed()
+        => AssertAllowed(WindowsPolicy(), WinRoot("Users", "luis", "projetos", "app"));
+
     [Fact]
     public void Error_message_names_the_folder_and_is_in_portuguese()
     {

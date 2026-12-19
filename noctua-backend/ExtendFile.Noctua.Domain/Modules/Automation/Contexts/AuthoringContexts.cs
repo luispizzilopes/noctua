@@ -41,6 +41,7 @@ public sealed record ModelProfileInfo(string Name, string Model);
 /// <param name="FailedModels">Modelos cujo último teste falhou (RN-M03).</param>
 /// <param name="EmailAccountIds">Contas de e-mail existentes entre as usadas pelas etapas de e-mail.</param>
 /// <param name="EmailTemplateIds">Modelos de e-mail existentes entre os usados pelas etapas de e-mail.</param>
+/// <param name="ShellReady">O sistema tem o que os passos com comandos exigem (no Windows, o Git for Windows).</param>
 public sealed record ActivationContext(
     AuthoringRules Rules,
     bool ClaudeReady,
@@ -49,4 +50,6 @@ public sealed record ActivationContext(
     IReadOnlyDictionary<Guid, ModelProfileInfo> ModelProfiles,
     IReadOnlySet<string> FailedModels,
     IReadOnlySet<Guid>? EmailAccountIds = null,
-    IReadOnlySet<Guid>? EmailTemplateIds = null);
+    IReadOnlySet<Guid>? EmailTemplateIds = null,
+    bool ShellReady = true,
+    string? ShellMessage = null);

@@ -9,22 +9,25 @@ public delegate Task<(int ExitCode, string Output)> CommandProbe(string program,
 
 /// <summary>
 /// Diz se a instância inicia com o sistema (RN-L07): no macOS pelo agente do launchd instalado em <c>~/Library/LaunchAgents</c>; no
-/// Linux pela unidade do systemd de usuário em <c>~/.config/systemd/user</c>, que também precisa estar habilitada.
+/// Linux pela unidade do systemd de usuário em <c>~/.config/systemd/user</c>, que também precisa estar habilitada; no Windows pela
+/// tarefa agendada "Noctua" (ao fazer logon), que precisa existir e estar habilitada.
 /// </summary>
 public sealed class ServiceRegistrationDetector : IServiceRegistrationDetector
 {
     public const string LaunchdLabel = "dev.noctua";
     public const string SystemdUnit = "noctua";
+    public const string ScheduledTaskName = "Noctua";
+    public const string ScheduledTaskMechanism = "tarefa agendada";
 
     private readonly string _home;
     private readonly string _platform;
     private readonly CommandProbe _probe;
 
-    /// <param name="platform">"macos", "linux" ou outro; por padrão, o sistema atual.</param>
+    /// <param name="platform">"macos", "linux", "windows" ou outro; por padrão, o sistema atual.</param>
     public ServiceRegistrationDetector(string? home = null, string? platform = null, CommandProbe? probe = null)
     {
         _home = home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        _platform = platform ?? (OperatingSystem.IsMacOS() ? "macos" : OperatingSystem.IsLinux() ? "linux" : "other");
+        _platform = platform ?? (OperatingSystem.IsMacOS() ? "macos" : OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsWindows() ? "windows" : "other");
         _probe = probe ?? RunAsync;
     }
 
@@ -58,8 +61,30 @@ public sealed class ServiceRegistrationDetector : IServiceRegistrationDetector
                     return new ServiceRegistration(true, "systemd", SystemdUnitFile);
                 }
 
+            case "windows":
+                return await DetectScheduledTaskAsync(cancellationToken);
+
             default:
                 return new ServiceRegistration(false, null, "Este sistema não tem suporte para iniciar o Noctua automaticamente.");
+        }
+    }
+
+    // "schtasks /Query /XML" sai com 0 se a tarefa existe; tarefa desabilitada traz <Enabled>false</Enabled> nas configurações.
+    private async Task<ServiceRegistration> DetectScheduledTaskAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (exit, output) = await _probe("schtasks", ["/Query", "/TN", ScheduledTaskName, "/XML"], cancellationToken);
+            if (exit != 0)
+                return new ServiceRegistration(false, ScheduledTaskMechanism, "A tarefa agendada do Noctua não está instalada.");
+
+            return output.Contains("<Enabled>false</Enabled>", StringComparison.OrdinalIgnoreCase)
+                ? new ServiceRegistration(false, ScheduledTaskMechanism, "A tarefa agendada do Noctua está instalada, mas desabilitada.")
+                : new ServiceRegistration(true, ScheduledTaskMechanism, $"Tarefa agendada \"{ScheduledTaskName}\" (ao fazer logon).");
+        }
+        catch (Win32Exception)
+        {
+            return new ServiceRegistration(false, ScheduledTaskMechanism, "Não foi possível consultar o Agendador de Tarefas do Windows.");
         }
     }
 

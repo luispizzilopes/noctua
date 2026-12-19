@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, FormError, Input, Muted, Row, Stack } from '../../../../components/common';
+import { useOperatingSystem } from '../../../../contexts/InstanceContext';
 import type { PathFacts, PathNeed } from '../../../../services/assistant/assistantService';
+import { pathExample } from '../../../../utils/pathExample';
 
 interface PathRequestCardProps {
   need: PathNeed;
@@ -17,6 +19,7 @@ export function describeFacts(facts: PathFacts): string {
 
 // O Claude pediu um caminho: o Noctua valida (existe, tipo, não é pasta sensível) e só os fatos voltam ao Claude.
 export function PathRequestCard({ need, facts, disabled, onValidate }: PathRequestCardProps) {
+  const operatingSystem = useOperatingSystem();
   const [path, setPath] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,7 @@ export function PathRequestCard({ need, facts, disabled, onValidate }: PathReque
               label={
                 need.expects === 'Repository' ? 'Caminho do repositório git' : 'Caminho da pasta'
               }
-              placeholder="/Users/voce/projetos/app"
+              placeholder={pathExample(operatingSystem)}
               value={path}
               disabled={disabled}
               onChange={(event) => setPath(event.target.value)}

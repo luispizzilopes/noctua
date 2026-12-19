@@ -3,6 +3,7 @@ using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Interceptor;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Services;
+using ExtendFile.Noctua.Domain.Interfaces.Logger;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using ExtendFile.Noctua.Infrastructure.Services.ClaudeCode;
 using ExtendFile.Noctua.Infrastructure.Services.Email;
@@ -94,8 +95,9 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<IPathResolver, PathResolver>();
         services.AddSingleton<IFolderPicker, FolderPickerService>();
         services.AddSingleton<IGitService>(_ => new GitCliService(configuration["Git:BinaryPath"] ?? "git"));
-        services.AddSingleton<IWorktreeManager>(_ => new WorktreeManager(configuration["Git:BinaryPath"] ?? "git"));
+        services.AddSingleton<IWorktreeManager>(provider => new WorktreeManager(configuration["Git:BinaryPath"] ?? "git", provider.GetService<ILoggerManager>()));
         services.AddSingleton<IPullRequestService>(_ => new GhCliService(configuration["Gh:BinaryPath"] ?? "gh"));
+        services.AddSingleton<IPlatformInfo>(_ => new PlatformInfo(configuration["Git:BinaryPath"] ?? "git"));
 
         // Pasta pessoal e de dados entram também na forma canônica (links resolvidos), porque é
         // com ela que o caminho do espaço de trabalho é comparado.
@@ -108,7 +110,15 @@ public static class InfrastructureDependencyInjection
             static IEnumerable<string> WithCanonical(IPathResolver resolver, string path)
                 => string.IsNullOrWhiteSpace(path) ? [] : new[] { path, resolver.Resolve(path).CanonicalPath };
 
-            return new SensitivePathPolicy(WithCanonical(resolver, home), WithCanonical(resolver, paths.Root));
+            // No Windows entram também as pastas de sistema e de credenciais do próprio Windows, e a forma canônica delas.
+            IReadOnlyList<string> windowsSystem = [], windowsCredentials = [];
+            if (OperatingSystem.IsWindows())
+                (windowsSystem, windowsCredentials) = SensitivePathPolicy.WindowsProtectedFolders(Environment.GetEnvironmentVariable);
+
+            return new SensitivePathPolicy(
+                WithCanonical(resolver, home), WithCanonical(resolver, paths.Root),
+                windowsSystem.SelectMany(path => WithCanonical(resolver, path)),
+                windowsCredentials.SelectMany(path => WithCanonical(resolver, path)));
         });
 
         services.AddScoped<IWorkspaceUsageChecker, WorkspaceUsageChecker>();
@@ -116,7 +126,10 @@ public static class InfrastructureDependencyInjection
 
     private static void AddSecretServices(this IServiceCollection services)
     {
-        services.AddDataProtection().SetApplicationName("Noctua");
+        var dataProtection = services.AddDataProtection().SetApplicationName("Noctua");
+        // Windows: as chaves em disco são cifradas pelo DPAPI do usuário (nos outros sistemas, só o acesso restrito à pasta).
+        if (OperatingSystem.IsWindows())
+            dataProtection.ProtectKeysWithDpapi();
         // Chaves na pasta de dados da instância, resolvida só quando o provedor é criado (NoctuaPaths é lazy).
         services.AddOptions<KeyManagementOptions>().Configure<NoctuaPaths, ILoggerFactory>((options, paths, loggerFactory) =>
         {

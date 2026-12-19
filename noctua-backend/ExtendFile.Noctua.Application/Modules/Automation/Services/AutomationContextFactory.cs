@@ -19,10 +19,13 @@ public class AutomationContextFactory
     private readonly IPathResolver _pathResolver;
     private readonly IClaudeCodeRunner _claudeRunner;
     private readonly IModelTestHistory _modelTestHistory;
+    private readonly IPlatformInfo _platform;
 
     public AutomationContextFactory(
-        IUnitOfWork unitOfWork, IClock clock, IPathResolver pathResolver, IClaudeCodeRunner claudeRunner, IModelTestHistory modelTestHistory)
+        IUnitOfWork unitOfWork, IClock clock, IPathResolver pathResolver, IClaudeCodeRunner claudeRunner, IModelTestHistory modelTestHistory,
+        IPlatformInfo platform)
     {
+        _platform = platform;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _pathResolver = pathResolver;
@@ -92,7 +95,10 @@ public class AutomationContextFactory
                 emailTemplates.Add(templateId);
         }
 
-        return new ActivationContext(rules, ready, message, existingSecrets, profiles, failed, emailAccounts, emailTemplates);
+        var platform = await _platform.CheckAsync(cancellationToken);
+
+        return new ActivationContext(
+            rules, ready, message, existingSecrets, profiles, failed, emailAccounts, emailTemplates, platform.ShellAvailable, platform.ShellMessage);
     }
 
     private async Task<DestinationInfo?> FindDestinationAsync(DestinationKind kind, Guid id, CancellationToken cancellationToken)

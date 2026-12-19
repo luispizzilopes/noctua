@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Common;
 using ErrorOr;
 using ExtendFile.Noctua.BuildingBlocks.Common.Class.AggregateRoot;
 using ExtendFile.Noctua.Domain.Modules.Settings.Constants;
@@ -45,15 +46,7 @@ public class InstanceSettings : AggregateRoot<Guid>
         if (string.IsNullOrWhiteSpace(timeZoneId))
             return false;
 
-        try
-        {
-            TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            return true;
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return false;
-        }
+        return TimeZoneResolver.TryFind(timeZoneId, out _);
     }
 
     public ErrorOr<Success> Update(

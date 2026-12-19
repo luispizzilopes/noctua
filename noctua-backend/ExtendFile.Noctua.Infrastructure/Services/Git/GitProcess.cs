@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using ExtendFile.Noctua.Infrastructure.Services.Execution;
 using ErrorOr;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Constants;
 
@@ -27,7 +28,8 @@ public static class GitProcess
         CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? environment = null)
     {
-        var info = new ProcessStartInfo(binary)
+        var command = ExecutableLocator.Prepare(binary, WithPlatformOptions(binary, arguments));
+        var info = new ProcessStartInfo(command.FileName)
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardInput = true,
@@ -38,7 +40,7 @@ public static class GitProcess
             UseShellExecute = false,
             CreateNoWindow = true
         };
-        foreach (var argument in arguments)
+        foreach (var argument in command.Arguments)
             info.ArgumentList.Add(argument);
 
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";   // nunca esperar senha
@@ -84,6 +86,18 @@ public static class GitProcess
                 return GitErrors.CommandFailed("o comando demorou demais para responder.");
             }
         }
+    }
+
+    /// <summary>
+    /// No Windows o git só abre caminhos acima de 260 caracteres com <c>core.longpaths</c> (worktrees com <c>node_modules</c>
+    /// passam disso). Vale só para o próprio git; o <c>gh</c> usa a mesma execução e não recebe a opção.
+    /// </summary>
+    internal static IReadOnlyList<string> WithPlatformOptions(string binary, IEnumerable<string> arguments, bool? isWindows = null)
+    {
+        var args = arguments.ToList();
+        // Aceita "\" também fora do Windows: o caminho configurado pode ter sido escrito para outro sistema.
+        var isGit = Path.GetFileNameWithoutExtension(binary.Replace('\\', '/')).Equals("git", StringComparison.OrdinalIgnoreCase);
+        return isGit && (isWindows ?? OperatingSystem.IsWindows()) ? ["-c", "core.longpaths=true", .. args] : args;
     }
 
     private static void Kill(Process process)

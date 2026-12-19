@@ -11,7 +11,9 @@ import {
   Stack,
   Textarea,
 } from '../../common';
+import { useOperatingSystem } from '../../../contexts/InstanceContext';
 import { useWorkspacePicker } from '../../../hooks/useWorkspaces';
+import { fileManagerName, pathExample } from '../../../utils/pathExample';
 import type {
   LocalChangesPolicy,
   WorkspacePathInfo,
@@ -39,6 +41,7 @@ export function WorkspaceFormModal({
   onSave,
   onClose,
 }: WorkspaceFormModalProps) {
+  const operatingSystem = useOperatingSystem();
   const [name, setName] = useState(workspace?.name ?? '');
   const [path, setPath] = useState(workspace?.path ?? '');
   const [description, setDescription] = useState(workspace?.description ?? '');
@@ -104,9 +107,9 @@ export function WorkspaceFormModal({
                 setInfo(null);
               }}
               onBlur={() => path.trim() && !info && void inspectPath(path, true)}
-              placeholder="/Users/voce/projetos/app"
+              placeholder={pathExample(operatingSystem)}
               error={inspect.error ?? pick.error ?? undefined}
-              hint="Escolha no Finder/Explorer ou digite o caminho. Com .git, a pasta é um repositório. Pastas sensíveis (pessoal, chaves, sistema) são recusadas."
+              hint={`Escolha no ${fileManagerName(operatingSystem)} ou digite o caminho. Com .git, a pasta é um repositório. Pastas sensíveis (pessoal, chaves, sistema) são recusadas.`}
               required
             />
             {info && (

@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Common;
 using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 
@@ -13,19 +14,8 @@ public static class TriggerSchedule
 
     public static TimeZoneInfo ZoneOf(Trigger trigger, TimeZoneInfo instanceZone)
     {
-        if (!string.IsNullOrWhiteSpace(trigger.TimeZoneId))
-        {
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(trigger.TimeZoneId);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-            {
-                // Cai para o fuso da instância.
-            }
-        }
-
-        return instanceZone;
+        // Fuso desconhecido: cai para o da instância.
+        return TimeZoneResolver.FindOr(trigger.TimeZoneId, instanceZone);
     }
 
     /// <summary>Ocorrências em (<paramref name="afterUtc"/>, <paramref name="untilUtc"/>], em ordem. Lazy: quem só quer algumas, só paga por elas.</summary>

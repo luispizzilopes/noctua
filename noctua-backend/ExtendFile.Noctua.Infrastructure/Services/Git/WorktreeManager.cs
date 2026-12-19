@@ -1,3 +1,5 @@
+using ExtendFile.Noctua.Domain.Interfaces.Logger;
+using ExtendFile.Noctua.Infrastructure.Services.Execution;
 using ErrorOr;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Constants;
@@ -21,9 +23,12 @@ public class WorktreeManager : IWorktreeManager
 
     private readonly string _gitBinary;
 
-    public WorktreeManager(string gitBinary = "git")
+    private readonly ILoggerManager? _logger;
+
+    public WorktreeManager(string gitBinary = "git", ILoggerManager? logger = null)
     {
         _gitBinary = gitBinary;
+        _logger = logger;
     }
 
     public async Task<ErrorOr<bool>> HasLocalChangesAsync(string repositoryPath, CancellationToken cancellationToken = default)
@@ -152,8 +157,8 @@ public class WorktreeManager : IWorktreeManager
     private async Task DiscardLeftoverAsync(string repositoryPath, string worktreePath, CancellationToken cancellationToken)
     {
         await GitAsync(repositoryPath, ["worktree", "remove", "--force", "--", worktreePath], ShortTimeout, cancellationToken);
-        if (Directory.Exists(worktreePath))
-            Directory.Delete(worktreePath, recursive: true);
+        if (RobustDirectory.TryDelete(worktreePath) is { } problem)
+            _logger?.LogWarn(problem, "Não foi possível remover completamente a worktree {Worktree}.", worktreePath);
         await GitAsync(repositoryPath, ["worktree", "prune"], ShortTimeout, cancellationToken);
     }
 

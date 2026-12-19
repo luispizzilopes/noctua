@@ -71,6 +71,22 @@ public class ClaudeStatusApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Status_tells_the_operating_system_of_the_instance_and_lists_system_warnings()
+    {
+        using var factory = NewFactory(null);
+        using var client = await factory.CreateAuthenticatedClientAsync();
+
+        using var json = await (await client.GetAsync(StatusUrl)).ReadJsonAsync();
+        var root = json.RootElement;
+
+        var expected = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux";
+        Assert.Equal(expected, root.GetProperty("operatingSystem").GetString());
+        Assert.Equal(JsonValueKind.Array, root.GetProperty("warnings").ValueKind);
+        if (!OperatingSystem.IsWindows())
+            Assert.Equal(0, root.GetProperty("warnings").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Status_shows_api_key_access_without_ever_exposing_the_key()
     {
         if (!FakeClaude.IsSupported) return;

@@ -14,7 +14,7 @@ O sistema protege o limite de uso da conta do usuário e a integridade dos espa�
 - **RN-L06.** Painel de consumo por automação e por modelo nos últimos 7 e 30 dias.
 
 ## Disponibilidade
-- **RN-L07.** O sistema só executa enquanto está rodando na máquina. Oferece iniciar junto com o sistema operacional e alerta quando não há como garantir execução nos horários.
+- **RN-L07.** O sistema só executa enquanto está rodando na máquina. Oferece iniciar junto com o sistema operacional (`launchd` no macOS, `systemd` de usuário no Linux, tarefa agendada ao fazer logon no Windows, [[Plataformas]]) e alerta quando não há como garantir execução nos horários.
 - **RN-L08.** Ao iniciar, retoma execuções interrompidas marcando a etapa em curso como falha temporária, sujeita a nova tentativa.
 
 ## Valores padrão

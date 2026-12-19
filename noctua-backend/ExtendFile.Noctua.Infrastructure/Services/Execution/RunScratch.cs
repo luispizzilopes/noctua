@@ -1,3 +1,5 @@
+using ExtendFile.Noctua.Domain.Common;
+using ExtendFile.Noctua.Domain.Interfaces.Logger;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Infrastructure.Settings;
 
@@ -7,10 +9,19 @@ namespace ExtendFile.Noctua.Infrastructure.Services.Execution;
 public sealed class RunScratch : IRunScratch
 {
     private readonly NoctuaPaths _paths;
+    private readonly ILoggerManager? _logger;
 
-    public RunScratch(NoctuaPaths paths)
+    public RunScratch(NoctuaPaths paths, ILoggerManager? logger = null)
     {
         _paths = paths;
+        _logger = logger;
+    }
+
+    // Em uso por outro processo ou sem permissão: a próxima limpeza tenta de novo, sem derrubar o fim da execução.
+    private void Remove(string folder)
+    {
+        if (RobustDirectory.TryDelete(folder) is { } problem)
+            _logger?.LogWarn(problem, "Não foi possível remover completamente {Folder}; a próxima limpeza tenta de novo.", folder);
     }
 
     private string RunFolder(Guid runId) => Path.Combine(_paths.Tmp, runId.ToString("N"));
@@ -45,7 +56,7 @@ public sealed class RunScratch : IRunScratch
     {
         var root = Path.GetFullPath(sourceRoot);
         var source = Path.GetFullPath(Path.Combine(root, relativePath));
-        if (!source.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(source))
+        if (!PathComparison.IsInside(root, source) || !File.Exists(source))
             throw new FileNotFoundException("Arquivo fora da pasta de trabalho ou inexistente.", relativePath);
 
         var relative = Path.GetRelativePath(root, source);
@@ -82,34 +93,18 @@ public sealed class RunScratch : IRunScratch
         // Só apaga dentro da pasta de dados do Noctua, nunca um caminho qualquer.
         var full = System.IO.Path.GetFullPath(path);
         var inside = new[] { _paths.Tmp, _paths.Worktrees, _paths.Artifacts }
-            .Any(root => full.StartsWith(System.IO.Path.GetFullPath(root) + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal));
+            .Any(root => PathComparison.IsInside(System.IO.Path.GetFullPath(root), full));
         if (!inside)
             throw new InvalidOperationException("Caminho fora da pasta de dados do Noctua.");
 
-        try
-        {
-            if (Directory.Exists(full))
-                Directory.Delete(full, recursive: true);
-        }
-        catch (IOException)
-        {
-            // Em uso por outro processo: a próxima limpeza tenta de novo.
-        }
+        Remove(full);
     }
 
     public void Cleanup(Guid runId)
     {
         foreach (var folder in new[] { RunFolder(runId), Path.Combine(_paths.Worktrees, runId.ToString("N")) })
         {
-            try
-            {
-                if (Directory.Exists(folder))
-                    Directory.Delete(folder, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Em uso por outro processo: sobra para a próxima limpeza, sem derrubar o fim da execução.
-            }
+            Remove(folder);
         }
     }
 }

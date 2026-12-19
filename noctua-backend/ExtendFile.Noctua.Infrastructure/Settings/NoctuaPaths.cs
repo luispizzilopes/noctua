@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 
 namespace ExtendFile.Noctua.Infrastructure.Settings;
@@ -54,7 +57,38 @@ public sealed class NoctuaPaths : IInstanceEnvironment
         Directory.CreateDirectory(Keys);
 
         // As chaves decifram os segredos do banco: só o dono da conta pode entrar nesta pasta.
-        if (!OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows())
+            RestrictToCurrentUser(Keys);
+        else
             File.SetUnixFileMode(Keys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    /// <summary>
+    /// Windows: tira as permissões herdadas da pasta e deixa só o usuário atual. Se o disco não aceitar ACL (ex.: FAT), segue
+    /// sem isso: as chaves continuam cifradas pelo DPAPI do usuário.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private static void RestrictToCurrentUser(string folder)
+    {
+        try
+        {
+            var user = WindowsIdentity.GetCurrent().User;
+            if (user is null)
+                return;
+
+            var info = new DirectoryInfo(folder);
+            var security = info.GetAccessControl();
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            foreach (FileSystemAccessRule rule in security.GetAccessRules(includeExplicit: true, includeInherited: false, typeof(SecurityIdentifier)))
+                security.RemoveAccessRuleAll(rule);
+            security.AddAccessRule(new FileSystemAccessRule(
+                user, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None, AccessControlType.Allow));
+            info.SetAccessControl(security);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            // Sem ACL neste disco: o DPAPI continua protegendo o conteúdo das chaves.
+        }
     }
 }

@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Common;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -97,14 +98,7 @@ public static partial class UsageLimitReleaseParser
         if (id.Equals("UTC", StringComparison.OrdinalIgnoreCase) || id.Equals("GMT", StringComparison.OrdinalIgnoreCase))
             return TimeZoneInfo.Utc;
 
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(id);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return fallback;
-        }
+        return TimeZoneResolver.FindOr(id, fallback);
     }
 
     private static bool TryParseMonthDay(string month, string day, int year, out DateTime date)

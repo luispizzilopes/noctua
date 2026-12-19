@@ -52,6 +52,9 @@ public partial class Automation
         if (!context.ClaudeReady && _steps.Any(s => s.ActionType != ActionType.Email))
             errors.Add(AutomationErrors.ActivationProblem("claude", context.ClaudeMessage ?? "O Claude Code não está disponível."));
 
+        if (!context.ShellReady && _steps.Any(s => s.Permissions.CanRunCommands))
+            errors.Add(AutomationErrors.ActivationProblem("shell", context.ShellMessage ?? "Falta o que os passos com comandos precisam neste sistema."));
+
         if (_steps.Count == 0)
             errors.Add(AutomationErrors.ActivationProblem("steps", "A automação precisa de ao menos uma etapa."));
 

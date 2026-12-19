@@ -29,6 +29,10 @@ export interface InstanceStatusResponse {
   claudeCode: ClaudeCodeStatusResponse;
   queue: QueueStatus;
   availability: AvailabilityResponse | null;
+  // 'windows' | 'macos' | 'linux': o sistema da instância (não o do navegador).
+  operatingSystem: string;
+  // Avisos do sistema que a pessoa pode resolver (ex.: Git for Windows ausente, caminhos longos desligados).
+  warnings: string[];
 }
 
 export interface ClaudeModelTestResponse {

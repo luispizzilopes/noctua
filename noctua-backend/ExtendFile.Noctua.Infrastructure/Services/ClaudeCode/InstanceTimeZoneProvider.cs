@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Common;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 
@@ -16,13 +17,6 @@ public sealed class InstanceTimeZoneProvider : IInstanceTimeZoneProvider
     public async Task<TimeZoneInfo> GetAsync(CancellationToken cancellationToken = default)
     {
         var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZoneId);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return TimeZoneInfo.Utc;
-        }
+        return TimeZoneResolver.FindOr(settings.TimeZoneId, TimeZoneInfo.Utc);
     }
 }

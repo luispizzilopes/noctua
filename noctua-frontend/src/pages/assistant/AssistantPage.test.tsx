@@ -15,11 +15,12 @@ vi.mock('../../services/assistant/assistantService', async (importOriginal) => (
   assistantService: { sendMessage: vi.fn(), validatePath: vi.fn(), create: vi.fn() },
 }));
 
-const instance = vi.hoisted(() => ({ ready: true }));
+const instance = vi.hoisted(() => ({ ready: true, operatingSystem: 'macos' as string | null }));
 vi.mock('../../contexts/InstanceContext', () => ({
   useInstance: () => ({
     status: { claudeCode: { ready: instance.ready, message: instance.ready ? null : 'Sem login' } },
   }),
+  useOperatingSystem: () => instance.operatingSystem,
 }));
 
 const service = vi.mocked(assistantService);
@@ -104,6 +105,7 @@ describe('AssistantPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     instance.ready = true;
+    instance.operatingSystem = 'macos';
   });
 
   it('mostra exemplos e avisa do consumo', () => {
@@ -113,6 +115,22 @@ describe('AssistantPage', () => {
     expect(
       screen.getAllByRole('button').some((b) => /pasta Downloads/.test(b.textContent ?? '')),
     ).toBe(true);
+  });
+
+  it.each([
+    ['windows', 'C:\\Users\\voce\\projetos\\app'],
+    ['macos', '/Users/voce/projetos/app'],
+    ['linux', '/home/voce/projetos/app'],
+    [null, 'Caminho completo da pasta'],
+  ])('mostra o exemplo de caminho do sistema da instância (%s)', async (os, example) => {
+    instance.operatingSystem = os;
+    service.sendMessage.mockResolvedValueOnce(askPath);
+    renderPage();
+
+    await type('corrigir bugs no meu repositório');
+
+    const field = await screen.findByLabelText(/Caminho do repositório git/);
+    expect(field.getAttribute('placeholder')).toBe(example);
   });
 
   it('pede o caminho, valida e continua a conversa sozinho', async () => {

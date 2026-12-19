@@ -93,6 +93,11 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   return <InstanceContext.Provider value={value}>{children}</InstanceContext.Provider>;
 }
 
+// Para componentes que também rodam fora do provedor (formulários reutilizados): sem estado, devolve nulo.
+export function useOperatingSystem(): string | null {
+  return useContext(InstanceContext)?.status?.operatingSystem ?? null;
+}
+
 export function useInstance() {
   const ctx = useContext(InstanceContext);
   if (!ctx) throw new Error('useInstance deve ser usado dentro de InstanceProvider');

@@ -98,6 +98,49 @@ public sealed class LinuxNotifier : IOsNotifier
     private static string Clean(string text) => new(text.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 }
 
+/// <summary>
+/// Windows: toast do sistema por <c>powershell -EncodedCommand</c>. Título e mensagem nunca entram no código do script: vão em
+/// Base64 (só caracteres seguros) e são decodificados pelo próprio script, então aspas, <c>$(...)</c> e quebras de linha são
+/// só texto.
+/// </summary>
+public sealed class WindowsNotifier : IOsNotifier
+{
+    // O toast precisa de um AppId; o do próprio PowerShell é registrado em todo Windows 10/11.
+    private const string AppId = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe";
+
+    private readonly OsCommandRunner _run;
+
+    public WindowsNotifier(OsCommandRunner? run = null)
+    {
+        _run = run ?? OsCommand.RunAsync;
+    }
+
+    public Task NotifyAsync(string title, string message, CancellationToken cancellationToken = default)
+        => _run("powershell", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Encode(title, message)], cancellationToken);
+
+    /// <summary>O script do toast, já em Base64 UTF-16 como o <c>-EncodedCommand</c> exige.</summary>
+    public static string Encode(string title, string message)
+    {
+        static string B64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text ?? string.Empty));
+
+        var script = $$"""
+            $ErrorActionPreference = 'Stop'
+            $title = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{B64(title)}}'))
+            $message = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{B64(message)}}'))
+            [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+            [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
+            $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+            $nodes = $xml.GetElementsByTagName('text')
+            [void]$nodes.Item(0).AppendChild($xml.CreateTextNode($title))
+            [void]$nodes.Item(1).AppendChild($xml.CreateTextNode($message))
+            $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
+            [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{{AppId}}').Show($toast)
+            """;
+
+        return Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+    }
+}
+
 /// <summary>Demais plataformas: sem alerta nativo.</summary>
 public sealed class NullOsNotifier : IOsNotifier
 {
@@ -109,5 +152,6 @@ public static class OsNotifierFactory
     public static IOsNotifier ForCurrentSystem()
         => OperatingSystem.IsMacOS() ? new MacOsNotifier()
             : OperatingSystem.IsLinux() ? new LinuxNotifier()
+            : OperatingSystem.IsWindows() ? new WindowsNotifier()
             : new NullOsNotifier();
 }

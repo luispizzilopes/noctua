@@ -45,6 +45,38 @@ public class ServiceRegistrationDetectorTests : IDisposable
     }
 
     [Fact]
+    public async Task Windows_is_registered_only_by_an_enabled_scheduled_task()
+    {
+        var calls = new List<string>();
+        CommandProbe Schtasks(int exit, string xml) => (program, arguments, _) =>
+        {
+            calls.Add(program + " " + string.Join(' ', arguments));
+            return Task.FromResult((exit, xml));
+        };
+
+        var absent = await Detector("windows", Schtasks(1, "")).DetectAsync();
+        Assert.False(absent.Registered);
+        Assert.Equal("tarefa agendada", absent.Mechanism);
+
+        var disabled = await Detector("windows", Schtasks(0, "<Settings><Enabled>false</Enabled></Settings>")).DetectAsync();
+        Assert.False(disabled.Registered);
+        Assert.Contains("desabilitada", disabled.Detail);
+
+        var enabled = await Detector("windows", Schtasks(0, "<Settings><Enabled>true</Enabled></Settings>")).DetectAsync();
+        Assert.True(enabled.Registered);
+        Assert.Equal("tarefa agendada", enabled.Mechanism);
+        Assert.All(calls, call => Assert.Equal("schtasks /Query /TN Noctua /XML", call));
+    }
+
+    [Fact]
+    public async Task Windows_without_the_task_scheduler_is_not_registered_and_does_not_throw()
+    {
+        CommandProbe missing = (_, _, _) => throw new System.ComponentModel.Win32Exception("sem schtasks");
+
+        Assert.False((await Detector("windows", missing).DetectAsync()).Registered);
+    }
+
+    [Fact]
     public async Task Other_systems_are_never_registered()
         => Assert.Null((await Detector("other").DetectAsync()).Mechanism);
 }

@@ -27,6 +27,40 @@ public sealed class SensitivePathPolicy
         "/System", "/Library", "/private/etc"
     ];
 
+    /// <summary>Pastas de credenciais do Windows, relativas a <c>%APPDATA%</c> e a <c>%LOCALAPPDATA%</c>.</summary>
+    public static readonly IReadOnlyList<string> WindowsAppDataCredentialFolders =
+    [
+        "GitHub CLI", "gcloud", @"Microsoft\Credentials", @"Microsoft\Protect", @"Microsoft\Vault", @"Microsoft\SystemCertificates"
+    ];
+
+    public static readonly IReadOnlyList<string> WindowsLocalAppDataCredentialFolders =
+    [
+        @"Microsoft\Credentials", @"Microsoft\Vault"
+    ];
+
+    /// <summary>
+    /// As pastas protegidas do Windows, montadas pelas variáveis de ambiente (nunca por letra de unidade fixa): as do sistema e as
+    /// de credenciais. Variável ausente ou vazia é ignorada.
+    /// </summary>
+    public static (IReadOnlyList<string> System, IReadOnlyList<string> Credentials) WindowsProtectedFolders(Func<string, string?> environment)
+    {
+        static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        var system = new[] { "SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData" }
+            .Select(name => Clean(environment(name))).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        var credentials = new List<string>();
+        if (Clean(environment("APPDATA")) is { } appData)
+            credentials.AddRange(WindowsAppDataCredentialFolders.Select(relative => Path.Combine(appData, Native(relative))));
+        if (Clean(environment("LOCALAPPDATA")) is { } localAppData)
+            credentials.AddRange(WindowsLocalAppDataCredentialFolders.Select(relative => Path.Combine(localAppData, Native(relative))));
+
+        return (system, credentials);
+    }
+
+    // As listas usam "\" (formato do Windows); no resto do mundo o separador é outro.
+    private static string Native(string relative) => relative.Replace('\\', Path.DirectorySeparatorChar);
+
     private static readonly StringComparison Comparison = StringComparison.OrdinalIgnoreCase;
 
     private readonly List<string> _homes;
@@ -34,7 +68,11 @@ public sealed class SensitivePathPolicy
 
     /// <param name="homeDirectories">Pasta pessoal (e a forma canônica dela, se diferente).</param>
     /// <param name="dataDirectories">Pasta de dados do Noctua (e a forma canônica dela, se diferente).</param>
-    public SensitivePathPolicy(IEnumerable<string> homeDirectories, IEnumerable<string> dataDirectories)
+    /// <param name="additionalSystemFolders">Pastas de sistema extras de quem chama (as do Windows).</param>
+    /// <param name="additionalCredentialFolders">Pastas de credenciais extras de quem chama (as do Windows).</param>
+    public SensitivePathPolicy(
+        IEnumerable<string> homeDirectories, IEnumerable<string> dataDirectories,
+        IEnumerable<string>? additionalSystemFolders = null, IEnumerable<string>? additionalCredentialFolders = null)
     {
         _homes = homeDirectories.Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -46,6 +84,12 @@ public sealed class SensitivePathPolicy
 
         foreach (var system in SystemFolders)
             _protectedTrees.Add((Normalize(system), "é uma pasta do sistema"));
+
+        foreach (var system in (additionalSystemFolders ?? []).Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase))
+            _protectedTrees.Add((system, "é uma pasta do sistema"));
+
+        foreach (var credentials in (additionalCredentialFolders ?? []).Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase))
+            _protectedTrees.Add((credentials, "guarda chaves ou credenciais"));
 
         foreach (var data in dataDirectories.Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase))
             _protectedTrees.Add((data, "é a pasta de dados do próprio Noctua"));

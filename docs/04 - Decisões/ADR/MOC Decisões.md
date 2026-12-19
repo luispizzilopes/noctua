@@ -14,5 +14,6 @@ tags: [noctua, adr]
 - [[ADR-08 Monorepo com backend e frontend]]
 - [[ADR-09 Formato de exportação e importação]]
 - [[ADR-10 Assistente de automações sem estado e sem ferramentas]]
+- [[ADR-11 Iniciar com o sistema no Windows por tarefa agendada]]
 
 Decisões de produto: [[Registro de decisões]].

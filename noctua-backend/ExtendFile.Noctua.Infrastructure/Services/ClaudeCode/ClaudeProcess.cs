@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using ExtendFile.Noctua.Infrastructure.Services.Execution;
 
 namespace ExtendFile.Noctua.Infrastructure.Services.ClaudeCode;
 
@@ -19,7 +20,8 @@ internal static class ClaudeProcess
     public static ProcessStartInfo CreateStartInfo(string binary, string? workingDirectory, IEnumerable<string> arguments)
     {
         // Sem shell e com cada argumento separado: nada do que vem de automações é interpretado por um shell.
-        var info = new ProcessStartInfo(binary)
+        var command = ExecutableLocator.Prepare(binary, arguments);
+        var info = new ProcessStartInfo(command.FileName)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -33,7 +35,7 @@ internal static class ClaudeProcess
 
         if (workingDirectory is not null)
             info.WorkingDirectory = workingDirectory;
-        foreach (var argument in arguments)
+        foreach (var argument in command.Arguments)
             info.ArgumentList.Add(argument);
 
         return info;

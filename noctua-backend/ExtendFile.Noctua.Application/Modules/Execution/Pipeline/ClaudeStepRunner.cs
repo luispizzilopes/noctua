@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Common;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Modules.Claude.Enums;
 using ExtendFile.Noctua.Domain.Modules.Claude.ValueObjects;
@@ -149,7 +150,7 @@ public sealed class ClaudeStepRunner
 
         var root = Path.GetFullPath(context.WorkingDirectory);
         var full = Path.GetFullPath(Path.IsPathRooted(tool.Target) ? tool.Target : Path.Combine(root, tool.Target));
-        if (full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        if (PathComparison.IsInside(root, full))
             context.Touch(Path.GetRelativePath(root, full));
     }
 }

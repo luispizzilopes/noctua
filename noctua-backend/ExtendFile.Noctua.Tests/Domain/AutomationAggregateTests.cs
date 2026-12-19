@@ -529,6 +529,17 @@ public class AutomationActivationTests
     }
 
     [Fact]
+    public void Commands_without_the_system_shell_block_activation_but_other_steps_do_not()
+    {
+        var withCommands = Create(Doc(steps: [Step("compilar") with { Permissions = new PermissionSet(false, false, false, [], ["git branch"], [], false) }]));
+        var noShell = Activation() with { ShellReady = false, ShellMessage = "Falta o Git for Windows." };
+
+        Assert.Contains(withCommands.GetActivationProblems(noShell), e => e.Code == "shell" && e.Description.Contains("Git for Windows"));
+        Assert.DoesNotContain(withCommands.GetActivationProblems(Activation()), e => e.Code == "shell");
+        Assert.DoesNotContain(Create().GetActivationProblems(noShell), e => e.Code == "shell");
+    }
+
+    [Fact]
     public void Step_without_instruction_is_cited_by_name()
     {
         var automation = Create(Doc(steps: [Step("pesquisa", "Pesquisa", instruction: "  ")]));

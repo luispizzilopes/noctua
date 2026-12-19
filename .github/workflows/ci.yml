@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# Compila e testa nos três sistemas que o Noctua suporta; um pacote autocontido do Windows prova que a publicação funciona.
+jobs:
+  backend:
+    name: Backend (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: noctua-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: noctua-backend/global.json
+      # Testes de integração usam git de verdade; no Windows o Git for Windows já vem na imagem.
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-tests-${{ matrix.os }}
+          path: noctua-backend/**/TestResults/*.trx
+
+  frontend:
+    name: Frontend (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: noctua-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: noctua-frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npm test
+
+  package-windows:
+    name: Pacote win-x64
+    needs: [backend, frontend]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: noctua-backend/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gerar o pacote
+        shell: pwsh
+        run: scripts/build.ps1 -Runtime win-x64 -SelfContained -Zip
+      - name: Conferir o conteúdo
+        shell: pwsh
+        run: |
+          foreach ($item in 'dist\noctua\ExtendFile.Noctua.Presentation.exe', 'dist\noctua\wwwroot\index.html', 'dist\noctua-win-x64.zip') {
+            if (-not (Test-Path $item)) { throw "Faltou no pacote: $item" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noctua-win-x64
+          path: dist/noctua-win-x64.zip

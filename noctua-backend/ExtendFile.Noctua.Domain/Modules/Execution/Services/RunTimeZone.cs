@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Common;
 using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 
 namespace ExtendFile.Noctua.Domain.Modules.Execution.Services;
@@ -8,18 +9,7 @@ public static class RunTimeZone
     public static TimeZoneInfo Of(AutomationDocument definition, TimeZoneInfo instanceZone)
     {
         var id = definition.Triggers?.Select(t => t.TimeZoneId).FirstOrDefault(z => !string.IsNullOrWhiteSpace(z));
-        if (id is not null)
-        {
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(id);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-            {
-                // Cai para o fuso da instância.
-            }
-        }
-
-        return instanceZone;
+        // Fuso desconhecido: cai para o da instância.
+        return id is not null ? TimeZoneResolver.FindOr(id, instanceZone) : instanceZone;
     }
 }

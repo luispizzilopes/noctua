@@ -22,6 +22,35 @@ public class NoctuaPathsTests
     }
 
     [Fact]
+    public void The_keys_folder_is_only_for_the_owner()
+    {
+        using var temp = new TempDirectory();
+        var paths = new NoctuaPaths(temp.Combine("home"));
+
+        paths.EnsureCreated();
+
+        if (OperatingSystem.IsWindows())
+            AssertOnlyOwnerHasAccess(paths.Keys);
+        else
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(paths.Keys));
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AssertOnlyOwnerHasAccess(string folder)
+    {
+        var owner = System.Security.Principal.WindowsIdentity.GetCurrent().User;
+        var rules = new DirectoryInfo(folder).GetAccessControl()
+            .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(System.Security.Principal.SecurityIdentifier))
+            .Cast<System.Security.AccessControl.FileSystemAccessRule>().ToList();
+
+        Assert.NotEmpty(rules);
+        foreach (var rule in rules)
+            Assert.Equal(owner, rule.IdentityReference);
+    }
+
+    [Fact]
     public void Resolve_prefers_configured_value_then_environment_then_home()
     {
         var previous = Environment.GetEnvironmentVariable(NoctuaPaths.HomeEnvironmentVariable);

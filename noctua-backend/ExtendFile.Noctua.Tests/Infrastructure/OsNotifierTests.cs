@@ -61,6 +61,36 @@ public class OsNotifierTests
         Assert.Equal(["--app-name=Noctua", "--", "--urgency=critical", "linha1 linha2"], call.Arguments);
     }
 
+    private static string Decode(string encoded) => System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(encoded));
+
+    [Fact]
+    public async Task The_windows_notifier_runs_powershell_with_one_encoded_command_and_no_shell()
+    {
+        var recorder = new Recorder();
+
+        await new WindowsNotifier(recorder.Runner).NotifyAsync("Aprovação pendente", "Precisa de você.");
+
+        var call = Assert.Single(recorder.Calls);
+        Assert.Equal("powershell", call.Program);
+        Assert.Equal(["-NoProfile", "-NonInteractive", "-EncodedCommand"], call.Arguments[..3]);
+        Assert.Equal(4, call.Arguments.Length);
+        Assert.Contains("ToastNotificationManager", Decode(call.Arguments[3]));
+    }
+
+    [Theory]
+    [InlineData("\"; Remove-Item -Recurse C:\\ ; \"")]
+    [InlineData("$(calc.exe) `whoami` $env:USERNAME")]
+    [InlineData("duas\nlinhas com 'aspas' e \"duplas\"")]
+    public void The_toast_text_is_data_never_part_of_the_script(string text)
+    {
+        var script = Decode(WindowsNotifier.Encode(text, text));
+
+        Assert.DoesNotContain(text, script);
+        var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(text));
+        Assert.Contains($"FromBase64String('{base64}')", script);
+        Assert.Matches("^[A-Za-z0-9+/=]+$", base64);
+    }
+
     [Fact]
     public async Task The_null_notifier_does_nothing()
         => await new NullOsNotifier().NotifyAsync("t", "m");
@@ -74,6 +104,8 @@ public class OsNotifierTests
             Assert.IsType<MacOsNotifier>(notifier);
         else if (OperatingSystem.IsLinux())
             Assert.IsType<LinuxNotifier>(notifier);
+        else if (OperatingSystem.IsWindows())
+            Assert.IsType<WindowsNotifier>(notifier);
         else
             Assert.IsType<NullOsNotifier>(notifier);
     }
