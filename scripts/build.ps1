@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Gera o pacote de um único processo: backend publicado com o frontend em wwwroot (ADR-04).
 

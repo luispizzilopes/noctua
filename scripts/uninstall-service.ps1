@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Remove a tarefa agendada do Noctua instalada por scripts\install-service.ps1.
 

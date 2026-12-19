@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Presentation.Extensions;
+using ExtendFile.Noctua.Presentation.Settings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -7,14 +8,14 @@ namespace ExtendFile.Noctua.Presentation.Filters;
 /// <summary>
 /// Recusa (403) requisições vindas de páginas de outros sites. Sem <c>Origin</c> (curl, scripts,
 /// o próprio navegador em navegação direta) a requisição passa; com <c>Origin</c>, o host precisa
-/// ser <c>127.0.0.1</c> ou <c>localhost</c> (qualquer porta, para o Vite em desenvolvimento).
+/// ser <c>127.0.0.1</c>, <c>localhost</c> ou <c>noctua.localhost</c> (qualquer porta, para o Vite em desenvolvimento).
 /// Usado na configuração inicial, a única rota que não exige token.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public class LocalOriginOnlyAttribute : ActionFilterAttribute
 {
     public const string OriginNotAllowedCode = "Origin.NotAllowed";
-    private static readonly string[] LocalHosts = ["127.0.0.1", "localhost"];
+    private static readonly string[] LocalHosts = ["127.0.0.1", "localhost", HostSettings.LocalName];
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {

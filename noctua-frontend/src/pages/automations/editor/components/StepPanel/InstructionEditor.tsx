@@ -33,6 +33,7 @@ import { MentionChip } from './StepPanel.styles';
 
 const TYPE_LABEL: Record<ReturnField['type'], string> = {
   Text: 'texto',
+  Html: 'HTML',
   Number: 'número',
   Boolean: 'sim/não',
   TextList: 'lista de textos',

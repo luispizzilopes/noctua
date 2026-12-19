@@ -14,6 +14,7 @@ export interface InstructionReference {
 
 const TYPE_LABEL = {
   Text: 'texto',
+  Html: 'HTML',
   Number: 'número',
   Boolean: 'sim/não',
   TextList: 'lista de textos',

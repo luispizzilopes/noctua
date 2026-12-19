@@ -16,8 +16,20 @@ O Noctua roda em **Windows 10/11, macOS e Linux**, com as mesmas regras e as mes
 - **RN-O07.** No Windows o Claude Code executa os comandos dos passos pelo Git Bash, então o **Git for Windows** é requisito. Sem ele o estado da instância avisa e uma automação com comandos liberados não pode ser ativada. As regras de comandos permitidos e de bloqueio (`git push`, `gh pr`) valem igual.
 - **RN-O08.** A instância informa seu sistema (`windows`, `macos` ou `linux`) e a interface mostra exemplos de caminho nesse formato. O fuso horário aceita identificadores IANA e do Windows em qualquer sistema.
 - **RN-O09.** Iniciar com o sistema (RN-L07): `launchd` no macOS, `systemd` de usuário no Linux e **tarefa agendada ao fazer logon** no Windows, sempre com o usuário que instalou.
+- **RN-O10.** A instância responde também pelo nome local **`noctua.localhost`** (`http://noctua.localhost:15000`), sem nenhum DNS externo: os navegadores resolvem `*.localhost` para a própria máquina (RFC 6761) e o instalador, se a pessoa aceitar, grava `127.0.0.1 noctua.localhost # noctua` no arquivo hosts para curl, Safari e outros programas. É um nome **fixo e único**: o `HostGuard` e a checagem de `Origin` aceitam só `noctua.localhost` na porta da instância, nunca outro subdomínio, então a proteção contra DNS rebinding (RN-P09) continua valendo. O Noctua continua escutando só em `127.0.0.1`; o nome não abre acesso pela rede. O token fica por origem no navegador: ao abrir por um nome novo, a interface pede o dela sozinha.
+- **RN-O11.** O **instalador** (`install.sh`, `install.cmd`/`install.ps1`) compila o projeto baixado, copia o resultado para uma pasta fixa (macOS `~/Library/Application Support/Noctua`, Linux `~/.local/share/noctua`, Windows `%LOCALAPPDATA%\Noctua`), registra o início com o sistema (RN-O09), liga e abre o navegador. Rodar de novo atualiza (para, troca os arquivos e liga), sem tocar nos dados. O desinstalador (`uninstall.sh`, `uninstall.cmd`/`uninstall.ps1`) remove tudo, menos os dados, que só saem com `--purge`/`-Purge` e confirmação. Nada é feito como administrador, exceto o apelido no arquivo hosts, que só é gravado com a confirmação da pessoa.
 
-## Instalar no Windows
+## Instalar (todos os sistemas)
+Requisitos para compilar: **Node.js 22.12+** e o **SDK do .NET 10** (se faltar, o instalador oferece instalar o .NET em `~/.dotnet`, sem administrador). Para as automações funcionarem: **Claude Code** instalado e com login feito; no Windows, também o **Git for Windows**.
+
+```bash
+./install.sh            # macOS e Linux
+.\install.cmd           # Windows (ou .\install.ps1 no PowerShell)
+```
+
+Ao final o Noctua está rodando, inicia com o sistema e abre em `http://noctua.localhost:15000`. Opções: `--dry-run` (`-DryRun`) mostra o que seria feito, `--yes` (`-Yes`) responde sim a tudo, `--no-hosts` (`-NoHosts`) não grava o apelido, `--no-open` (`-NoOpen`) não abre o navegador, `--skip-build` (`-SkipBuild`) usa o `dist/noctua` já gerado. Para remover: `./uninstall.sh` ou `.\uninstall.cmd`.
+
+## Instalar no Windows, passo a passo (manual)
 Requisitos: Claude Code (de preferência o instalador nativo, que cria `claude.exe`) já autenticado, Git for Windows, PowerShell 5.1 ou superior, e `LongPathsEnabled` ligado.
 
 ```powershell

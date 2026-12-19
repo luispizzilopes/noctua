@@ -1,6 +1,6 @@
 # Noctua
 
-Orquestrador local e open source de automações com o Claude Code. Cada pessoa roda a própria instância em `http://127.0.0.1:15000`, usando o `claude` CLI que ela mesma instalou e autenticou. O Noctua **nunca** lê, pede ou guarda credenciais da conta Claude.
+Orquestrador local e open source de automações com o Claude Code. Cada pessoa roda a própria instância em `http://127.0.0.1:15000` (também `http://noctua.localhost:15000`, RN-O10), usando o `claude` CLI que ela mesma instalou e autenticou. O Noctua **nunca** lê, pede ou guarda credenciais da conta Claude.
 
 A documentação completa fica no vault Obsidian em `docs/` (comece por `docs/00 - Início.md`). Regras de negócio têm IDs `RN-*`; cite o ID em commits e PRs que implementam uma regra.
 

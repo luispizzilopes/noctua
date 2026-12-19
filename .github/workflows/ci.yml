@@ -52,9 +52,48 @@ jobs:
       - run: npx tsc -b
       - run: npm test
 
+  installers:
+    name: Instaladores (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: noctua-backend/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sintaxe dos scripts PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($file in Get-ChildItem -Recurse -Filter *.ps1 -Exclude node_modules) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $failed = $true; $errors | ForEach-Object { Write-Error "$($file.Name): $($_.Message)" } }
+          }
+          if ($failed) { exit 1 }
+      - name: Instalador em modo simulação (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install.ps1 -DryRun -Yes
+          ./uninstall.ps1 -DryRun -Yes
+      - name: Instalador em modo simulação (macOS e Linux)
+        if: runner.os != 'Windows'
+        run: |
+          for file in install.sh uninstall.sh scripts/*.sh; do bash -n "$file"; done
+          ./install.sh --dry-run --yes
+          ./uninstall.sh --dry-run --yes
+
   package-windows:
     name: Pacote win-x64
-    needs: [backend, frontend]
+    needs: [backend, frontend, installers]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

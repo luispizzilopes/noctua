@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Sobe o backend (dotnet watch em 127.0.0.1:15000) e, quando existir, o frontend (Vite).
 

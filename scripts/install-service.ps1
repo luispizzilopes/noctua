@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Registra o Noctua para iniciar com o Windows e reiniciar se cair (RN-L07).
 

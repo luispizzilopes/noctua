@@ -143,7 +143,7 @@ export function AssistantPage() {
         title={editing ? 'Editar com Claude' : 'Criar com Claude'}
         subtitle={
           editing
-            ? `Diga o que mudar em ${target?.name ?? 'a automação'} e o Claude ajusta`
+            ? `Diga o que mudar em ${target?.definition.name ?? 'a automação'} e o Claude ajusta`
             : 'Descreva o que você precisa e o Claude monta a automação'
         }
         actions={

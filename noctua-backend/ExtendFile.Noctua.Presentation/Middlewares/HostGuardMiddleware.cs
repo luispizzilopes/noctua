@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Presentation.Middlewares;
 /// <summary>
 /// Proteção contra DNS rebinding (RN-P09): um site malicioso pode apontar o próprio domínio para
 /// 127.0.0.1, mas o navegador continua enviando o domínio dele em <c>Host</c>. Só
-/// <c>127.0.0.1:porta</c> e <c>localhost:porta</c> passam.
+/// <c>127.0.0.1:porta</c>, <c>localhost:porta</c> e o nome local fixo <c>noctua.localhost:porta</c> passam.
 /// </summary>
 public class HostGuardMiddleware
 {
@@ -24,7 +24,8 @@ public class HostGuardMiddleware
         _allowedHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             $"127.0.0.1:{port}",
-            $"localhost:{port}"
+            $"localhost:{port}",
+            $"{HostSettings.LocalName}:{port}"
         };
     }
 
@@ -37,7 +38,7 @@ public class HostGuardMiddleware
         {
             Status = StatusCodes.Status400BadRequest,
             Title = ProblemDetailsFactoryExtension.TitleFor(StatusCodes.Status400BadRequest),
-            Detail = "O Noctua só aceita requisições para 127.0.0.1 ou localhost na porta configurada."
+            Detail = $"O Noctua só aceita requisições para 127.0.0.1, localhost ou {HostSettings.LocalName} na porta configurada."
         }.WithDefaults(HostNotAllowedCode, context);
 
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
