@@ -23,7 +23,7 @@ O Noctua roda em **Windows 10/11, macOS e Linux**, com as mesmas regras e as mes
 Requisitos para compilar: **Node.js 22.12+** e o **SDK do .NET 10** (se faltar, o instalador oferece instalar o .NET em `~/.dotnet`, sem administrador). Para as automações funcionarem: **Claude Code** instalado e com login feito; no Windows, também o **Git for Windows**.
 
 ```bash
-./install.sh            # macOS e Linux
+./install.sh            # macOS e Linux (no macOS, também install.command com duplo clique)
 .\install.cmd           # Windows
 ```
 

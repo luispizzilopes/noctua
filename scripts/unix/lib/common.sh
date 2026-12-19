@@ -21,14 +21,32 @@ warn() { printf '\033[33maviso:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[31merro:\033[0m %s\n' "$*" >&2; exit 1; }
 run()  { if (( dry )); then printf '[dry-run] %s\n' "$*"; else "$@"; fi; }
 
-# Pergunta sim/não. Com --yes responde sim; sem terminal, vale o padrão ($2: s ou n).
+# Lê UMA tecla (sem precisar de Enter) e a devolve; teclas especiais viram vazio. Alguns terminais mandam o Enter do teclado
+# numérico como uma sequência de escape (ESC O M): ler a linha inteira travaria; aqui a sequência é descartada.
+read_key() {
+  local key="" junk=""
+  IFS= read -r -s -n 1 key || true
+  if [[ "$key" == $'\e' ]]; then
+    IFS= read -r -s -t 1 -n 8 junk || true
+    key=""
+  fi
+  printf '%s' "$key"
+}
+
+# Pergunta sim/não com uma tecla. Com --yes responde sim; sem terminal, vale o padrão ($2: s ou n); Enter e teclas
+# desconhecidas também valem o padrão.
 confirm() {
   (( yes )) && return 0
   local default="${2:-s}" answer
   if [[ ! -t 0 ]]; then [[ "$default" == "s" ]]; return; fi
-  read -r -p "$1 [$([[ $default == s ]] && echo 'S/n' || echo 's/N')] " answer || true
-  answer="${answer:-$default}"
-  [[ "$answer" =~ ^[sSyY] ]]
+  printf '%s [%s] ' "$1" "$([[ $default == s ]] && echo 'S/n' || echo 's/N')"
+  answer="$(read_key)"
+  echo "$answer"
+  case "$answer" in
+    [sSyY]) return 0 ;;
+    [nN]) return 1 ;;
+    *) [[ "$default" == "s" ]] ;;
+  esac
 }
 
 # Define: os (macos|linux), arch (arm64|x64), rid (osx-arm64, linux-x64...), default_prefix.

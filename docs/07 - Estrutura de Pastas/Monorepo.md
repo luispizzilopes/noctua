@@ -29,8 +29,8 @@ noctua/
 ├── openspec/                  ← specs e mudanças (mesmo fluxo do Kerdos)
 │   ├── specs/
 │   └── changes/
-├── install.sh / install.cmd   ← instalador: compila, copia, registra para iniciar com o sistema e abre
-├── uninstall.sh / uninstall.cmd
+├── install.sh / install.command / install.cmd   ← instalador (.command: duplo clique no macOS): compila, copia, registra para iniciar com o sistema e abre
+├── uninstall.sh / uninstall.command / uninstall.cmd
 ├── scripts/
 │   ├── unix/                  ← macOS e Linux
 │   │   ├── install.sh · uninstall.sh      ← a lógica dos instaladores (funções por etapa)

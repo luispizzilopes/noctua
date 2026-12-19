@@ -7,8 +7,10 @@ Orquestrador local e open source de automações com o **Claude Code**. Cada pes
 Funciona em **macOS, Linux e Windows**. Baixe o projeto e rode o instalador de dentro dele:
 
 ```bash
-./install.sh        # macOS e Linux
+./install.sh        # macOS e Linux (no Terminal, dentro da pasta do projeto)
 ```
+
+No **macOS** também dá para clicar duas vezes em `install.command`. (Clicar em `install.sh` abre o arquivo num editor em vez de executar. Se o macOS reclamar de "desenvolvedor não identificado", clique com o botão direito em `install.command` → **Abrir**.)
 ```powershell
 .\install.cmd       # Windows (clique duas vezes ou rode no terminal)
 ```
@@ -36,7 +38,7 @@ O instalador compila, copia o aplicativo para uma pasta fixa, **registra para in
 
 ### Remover
 ```bash
-./uninstall.sh      # macOS e Linux
+./uninstall.sh      # macOS e Linux (no macOS também: uninstall.command)
 ```
 ```powershell
 .\uninstall.cmd     # Windows
