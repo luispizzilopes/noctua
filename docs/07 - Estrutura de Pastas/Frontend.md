@@ -23,6 +23,7 @@ noctua-frontend/
 │   ├── components/
 │   │   ├── common/            ← Button, Card, Chip, StatusChip, ConfirmDialog, EmptyState, ErrorBoundary,
 │   │   │                        FormError, Input, Layout, Loading, Logo, Modal, OwlMark, PageHeader,
+│   │   │                        ProgressBar, CollectionRail (lista lateral de listas e quadros),
 │   │   │                        Select, Table, Tabs, TagsInput, Textarea, Toast, Toggle
 │   │   │   └── index.ts       ← barrel export
 │   │   ├── forms/             ← AutomationSummary, RejectModal, TaskDetailModal, WorkspaceFormModal
@@ -47,7 +48,7 @@ noctua-frontend/
 │   │   ├── runs/              ← components: RunsTable, RunDetail, StepTimeline, LiveLog,
 │   │   │                        ApprovalPanel, ResultPanel
 │   │   ├── boards/            ← components: BoardColumn, TaskCard, NameDialog
-│   │   ├── todos/             ← components: TodoItemRow
+│   │   ├── todos/             ← "Listas"; components: ListHeader, TodoItemRow (a fazer e concluído), DoneSection
 │   │   ├── notifications/     ← components: NotificationItem
 │   │   ├── model-profiles/    ← components: ModelProfileFormModal
 │   │   ├── workspaces/        ← components: WorkspacesCard
@@ -83,7 +84,7 @@ noctua-frontend/
 | Automações | `useAutomations`, `useAutomation`, `useAutomationEditor`, `useAutomationVersions`, `useAutomationNotifications`, `useFlowPositions`, `usePortability` |
 | Assistente | `useAssistantChat`, `useCreateFromAssistant` |
 | Execuções | `useRuns`, `useRunLiveLog` |
-| Kanban e TODO | `useBoards`, `useBoard`, `useKanbanDrag`, `useTodoLists`, `useTodoList`, `useTaskActions` |
+| Kanban e Listas | `useBoards`, `useBoard`, `useKanbanDrag`, `useTodoLists`, `useTodoList`, `useTodoSummaries` (progresso de cada lista), `useTaskActions` |
 | Notificações e painel | `useNotifications`, `useDashboard` |
 | Configuração | `useSettings`, `useModelProfiles`, `useWorkspaces`, `useSecrets`, `useEmail` |
 | Instância | `useSetup`, `useInstanceActions` |
@@ -100,7 +101,7 @@ noctua-frontend/
 | `/automations/:id/assistant` | privado | `AssistantPage` (edita a automação) |
 | `/runs` e `/runs/:id` | privado | `RunsPage` |
 | `/boards/:id?` | privado | `BoardsPage` |
-| `/todos/:id?` | privado | `TodosPage` |
+| `/todos/:id?` | privado | `TodosPage` ("Listas") |
 | `/notifications` | privado | `NotificationsPage` |
 | `/model-profiles` | privado | `ModelProfilesPage` |
 | `/workspaces` | privado | `WorkspacesPage` |

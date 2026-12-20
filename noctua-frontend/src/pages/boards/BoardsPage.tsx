@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, SquareKanban, Trash2 } from 'lucide-react';
 import {
   Button,
+  CollectionRail,
   ConfirmDialog,
   EmptyState,
   FormError,
@@ -11,7 +12,9 @@ import {
   PageHeader,
   Row,
   Select,
+  Split,
   useToast,
+  type RailItem,
 } from '../../components/common';
 import { TaskDetailModal } from '../../components/forms/TaskDetailModal/TaskDetailModal';
 import { useBoard, useBoardMutations } from '../../hooks/useBoard';
@@ -22,7 +25,7 @@ import { cardsOfColumn } from '../../utils/kanban';
 import { CardView } from './components/TaskCard/TaskCard';
 import { BoardColumn } from './components/BoardColumn/BoardColumn';
 import { NameDialog } from './components/NameDialog/NameDialog';
-import { Scroller } from './BoardsPage.styles';
+import { BoardHead, Detail, Scroller } from './BoardsPage.styles';
 
 type Dialog =
   | { type: 'new-board' }
@@ -139,24 +142,41 @@ export function BoardsPage() {
     }
   }
 
+  const countColumns = (total: number) => `${total} ${total === 1 ? 'coluna' : 'colunas'}`;
+  const railItems: RailItem[] = boards.map((b) => ({
+    id: b.id,
+    name: b.name,
+    meta: b.columns ? countColumns(b.columns.length) : undefined,
+  }));
+
   return (
     <>
       <PageHeader
         title="Quadros"
         subtitle="Destino das tarefas das automações. Arraste os cartões entre as colunas"
-        actions={
-          <Row $wrap>
-            <Select
-              aria-label="Quadro"
-              value={id ?? ''}
-              onChange={(event) => navigate(`/boards/${event.target.value}`)}
-              options={boards.map((b) => ({ value: b.id, label: b.name }))}
-            />
-            <Button onClick={() => setDialog({ type: 'new-board' })}>
-              <Plus size={14} /> Novo quadro
-            </Button>
-            {board && (
-              <>
+      />
+      <Split>
+        <CollectionRail
+          title="Quadros"
+          icon={SquareKanban}
+          items={railItems}
+          activeId={id}
+          createLabel="Novo quadro"
+          emptyText="Nenhum quadro ainda."
+          onSelect={(boardId) => navigate(`/boards/${boardId}`)}
+          onCreate={() => setDialog({ type: 'new-board' })}
+        />
+        <Detail>
+          {board && (
+            <BoardHead>
+              <div>
+                <h3>{board.name}</h3>
+                <p>{countColumns(columns.length)}</p>
+              </div>
+              <Row $wrap>
+                <Button onClick={() => setDialog({ type: 'new-column' })}>
+                  <Plus size={14} /> Nova coluna
+                </Button>
                 <Button
                   aria-label="Renomear quadro"
                   onClick={() => setDialog({ type: 'rename-board' })}
@@ -173,53 +193,52 @@ export function BoardsPage() {
                 >
                   <Trash2 size={14} />
                 </Button>
-              </>
-            )}
-          </Row>
-        }
-      />
-      {view.loading && !board && <Loading />}
-      <FormError message={view.error} />
-      {board && (
-        <DndContext
-          sensors={drag.sensors}
-          collisionDetection={drag.collisionDetection}
-          onDragStart={drag.onDragStart}
-          onDragOver={drag.onDragOver}
-          onDragEnd={drag.onDragEnd}
-          onDragCancel={drag.onDragCancel}
-        >
-          <Scroller>
-            {columns.map((column, index) => (
-              <BoardColumn
-                key={column.id}
-                column={column}
-                cards={cardsOfColumn(cards, column.id)}
-                isFirst={index === 0}
-                isLast={index === columns.length - 1}
-                onOpenCard={(card) => {
-                  m.updateCard.reset();
-                  setDialog({ type: 'card', cardId: card.id });
-                }}
-                onAddCard={handleAddCard}
-                onRename={(c) => setDialog({ type: 'rename-column', column: c })}
-                onRemove={(c) => {
-                  m.removeColumn.reset();
-                  setDestination('');
-                  setDialog({ type: 'delete-column', column: c });
-                }}
-                onShift={handleShift}
-              />
-            ))}
-            <Button onClick={() => setDialog({ type: 'new-column' })}>
-              <Plus size={14} /> Nova coluna
-            </Button>
-          </Scroller>
-          <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
-            {drag.active ? <CardView card={drag.active} overlay /> : null}
-          </DragOverlay>
-        </DndContext>
-      )}
+              </Row>
+            </BoardHead>
+          )}
+          {view.loading && !board && <Loading />}
+          <FormError message={view.error} />
+          {board && (
+            <DndContext
+              sensors={drag.sensors}
+              collisionDetection={drag.collisionDetection}
+              onDragStart={drag.onDragStart}
+              onDragOver={drag.onDragOver}
+              onDragEnd={drag.onDragEnd}
+              onDragCancel={drag.onDragCancel}
+            >
+              <Scroller>
+                {columns.map((column, index) => (
+                  <BoardColumn
+                    key={column.id}
+                    column={column}
+                    cards={cardsOfColumn(cards, column.id)}
+                    isFirst={index === 0}
+                    isLast={index === columns.length - 1}
+                    onOpenCard={(card) => {
+                      m.updateCard.reset();
+                      setDialog({ type: 'card', cardId: card.id });
+                    }}
+                    onAddCard={handleAddCard}
+                    onRename={(c) => setDialog({ type: 'rename-column', column: c })}
+                    onRemove={(c) => {
+                      m.removeColumn.reset();
+                      setDestination('');
+                      setDialog({ type: 'delete-column', column: c });
+                    }}
+                    onShift={handleShift}
+                  />
+                ))}
+              </Scroller>
+              <DragOverlay
+                dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+              >
+                {drag.active ? <CardView card={drag.active} overlay /> : null}
+              </DragOverlay>
+            </DndContext>
+          )}
+        </Detail>
+      </Split>
 
       {dialog?.type === 'new-board' && (
         <NameDialog

@@ -15,12 +15,40 @@ export const Column = styled.section<{ $over: boolean }>`
 export const Head = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 
   h3 {
     margin: 0;
     font-size: 13px;
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+// Ações da coluna: ícones discretos que só ganham fundo ao passar o mouse, para o nome da coluna não quebrar.
+export const IconButton = styled.button<{ $danger?: boolean }>`
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  transition:
+    color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+
+  &:hover:not(:disabled) {
+    color: ${({ $danger }) => ($danger ? 'var(--err)' : 'var(--text)')};
+    background: ${({ $danger }) => ($danger ? 'var(--err-bg)' : 'var(--panel2)')};
+  }
+  &:disabled {
+    opacity: 0.3;
   }
 `;
 

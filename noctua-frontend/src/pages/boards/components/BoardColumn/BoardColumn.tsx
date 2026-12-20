@@ -6,7 +6,7 @@ import { Button, Chip } from '../../../../components/common';
 import type { CardResponse, ColumnResponse } from '../../../../services/board/boardService';
 import { columnDropId } from '../../../../hooks/useKanbanDrag';
 import { TaskCard } from '../TaskCard/TaskCard';
-import { AddRow, Cards, Column, Head } from './BoardColumn.styles';
+import { AddRow, Cards, Column, Head, IconButton } from './BoardColumn.styles';
 
 interface BoardColumnProps {
   column: ColumnResponse;
@@ -46,33 +46,41 @@ export function BoardColumn({
       <Head>
         <h3>{column.name}</h3>
         <Chip>{cards.length}</Chip>
-        <Button
-          size="sm"
+        <IconButton
+          type="button"
           aria-label="Mover coluna para a esquerda"
+          title="Mover para a esquerda"
           disabled={isFirst}
           onClick={() => onShift(column, -1)}
         >
-          <ChevronLeft size={13} />
-        </Button>
-        <Button
-          size="sm"
+          <ChevronLeft size={14} />
+        </IconButton>
+        <IconButton
+          type="button"
           aria-label="Mover coluna para a direita"
+          title="Mover para a direita"
           disabled={isLast}
           onClick={() => onShift(column, 1)}
         >
-          <ChevronRight size={13} />
-        </Button>
-        <Button size="sm" aria-label={`Renomear ${column.name}`} onClick={() => onRename(column)}>
+          <ChevronRight size={14} />
+        </IconButton>
+        <IconButton
+          type="button"
+          aria-label={`Renomear ${column.name}`}
+          title="Renomear"
+          onClick={() => onRename(column)}
+        >
           <Pencil size={13} />
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
+        </IconButton>
+        <IconButton
+          type="button"
+          $danger
           aria-label={`Remover ${column.name}`}
+          title="Remover"
           onClick={() => onRemove(column)}
         >
           <Trash2 size={13} />
-        </Button>
+        </IconButton>
       </Head>
       <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
         <Cards>

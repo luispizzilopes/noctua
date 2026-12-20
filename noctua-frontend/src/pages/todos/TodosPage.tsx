@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   DndContext,
@@ -9,28 +9,29 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Plus, Trash2 } from 'lucide-react';
+import { ListChecks, Plus } from 'lucide-react';
 import {
   Button,
+  CollectionRail,
   ConfirmDialog,
   EmptyState,
   FormError,
-  Input,
   Loading,
-  Muted,
   PageHeader,
-  Row,
-  Select,
-  Stack,
-  Toggle,
+  Split,
   useToast,
+  type RailItem,
 } from '../../components/common';
 import { TaskDetailModal } from '../../components/forms/TaskDetailModal/TaskDetailModal';
 import { useTodoLists } from '../../hooks/useTodoLists';
 import { useTodoItems, useTodoMutations } from '../../hooks/useTodoList';
+import { useTodoSummaries } from '../../hooks/useTodoSummaries';
 import type { TodoItemResponse } from '../../services/todo/todoService';
 import { NameDialog } from '../boards/components/NameDialog/NameDialog';
+import { DoneSection } from './components/DoneSection/DoneSection';
+import { ListHeader } from './components/ListHeader/ListHeader';
 import { TodoItemRow } from './components/TodoItemRow/TodoItemRow';
+import { AddForm, Group, Hint, Items, Panel, SectionTitle } from './TodosPage.styles';
 
 type Dialog =
   | { type: 'new-list' }
@@ -45,21 +46,50 @@ export function TodosPage() {
   const toast = useToast();
   const { lists, loading: loadingLists, reload: reloadLists } = useTodoLists();
   const { items, setItems, loading, error, refresh } = useTodoItems(id);
+  const summaries = useTodoSummaries(lists);
   const m = useTodoMutations();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [title, setTitle] = useState('');
-  const [showDone, setShowDone] = useState(true);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   useEffect(() => {
     if (!id && lists.length > 0) navigate(`/todos/${lists[0].id}`, { replace: true });
   }, [id, lists, navigate]);
 
+  const ordered = useMemo(() => [...items].sort((a, b) => a.position - b.position), [items]);
+  const pending = useMemo(() => ordered.filter((item) => item.status !== 'Completed'), [ordered]);
+  // As concluídas mais recentes primeiro: é o que a pessoa quer conferir ao voltar à lista.
+  const done = useMemo(
+    () =>
+      ordered
+        .filter((item) => item.status === 'Completed')
+        .sort((a, b) => (b.completedAtUtc ?? '').localeCompare(a.completedAtUtc ?? '')),
+    [ordered],
+  );
+
+  const railItems = useMemo<RailItem[]>(
+    () =>
+      lists.map((list) => {
+        // A lista aberta usa os itens carregados (sempre em dia); as outras, o resumo.
+        const summary =
+          list.id === id && !loading
+            ? { done: done.length, total: ordered.length }
+            : summaries[list.id];
+        return {
+          id: list.id,
+          name: list.name,
+          progress: summary,
+          meta: summary?.total === 0 ? 'Vazia' : undefined,
+        };
+      }),
+    [lists, id, loading, done.length, ordered.length, summaries],
+  );
+
   if (loadingLists) return <Loading />;
   if (lists.length === 0 && dialog?.type !== 'new-list') {
     return (
       <>
-        <PageHeader title="TODO lists" />
+        <PageHeader title="Listas" />
         <EmptyState
           title="Nenhuma lista"
           description="Crie uma lista para receber tarefas das automações ou anotar as suas."
@@ -73,9 +103,7 @@ export function TodosPage() {
     );
   }
 
-  const ordered = [...items].sort((a, b) => a.position - b.position);
-  const visible = showDone ? ordered : ordered.filter((item) => item.status !== 'Completed');
-  const pending = ordered.filter((item) => item.status === 'Pending').length;
+  const current = lists.find((list) => list.id === id);
   const openItem =
     dialog?.type === 'item' ? items.find((item) => item.id === dialog.itemId) : undefined;
 
@@ -97,17 +125,31 @@ export function TodosPage() {
 
   async function handleToggle(item: TodoItemResponse) {
     if (!id) return;
+    // O item muda de seção na hora; o servidor confirma e a lista é relida (também se der erro, para voltar ao real).
+    const completing = item.status !== 'Completed';
+    setItems(
+      items.map((current) =>
+        current.id === item.id
+          ? {
+              ...current,
+              status: completing ? 'Completed' : 'Pending',
+              completedAtUtc: completing ? new Date().toISOString() : null,
+            }
+          : current,
+      ),
+    );
     const updated = await m.toggleItem.execute(id, item.id);
-    if (updated) refresh();
-    else toast.show(m.toggleItem.error ?? 'Não foi possível alterar.', 'error');
+    if (!updated) toast.show(m.toggleItem.error ?? 'Não foi possível alterar.', 'error');
+    refresh();
   }
 
   async function handleDragEnd(event: DragEndEvent) {
     if (!id || !event.over || event.active.id === event.over.id) return;
-    const from = visible.findIndex((item) => item.id === event.active.id);
-    const to = visible.findIndex((item) => item.id === event.over?.id);
+    // Só as pendentes se arrastam, mas o servidor conta a posição entre todos os itens da lista.
+    const from = ordered.findIndex((item) => item.id === event.active.id);
+    const to = ordered.findIndex((item) => item.id === event.over?.id);
     if (from < 0 || to < 0) return;
-    const reordered = arrayMove(visible, from, to);
+    const reordered = arrayMove(ordered, from, to);
     // Atualização otimista; o servidor devolve a posição definitiva.
     setItems(reordered.map((item, index) => ({ ...item, position: index })));
     const moved = await m.moveItem.execute(id, String(event.active.id), to);
@@ -117,43 +159,44 @@ export function TodosPage() {
     }
   }
 
+  function openDetails(item: TodoItemResponse) {
+    m.updateItem.reset();
+    setDialog({ type: 'item', itemId: item.id });
+  }
+
   return (
     <>
-      <PageHeader
-        title="TODO lists"
-        subtitle="Itens automáticos (das automações) e manuais"
-        actions={
-          <Row $wrap>
-            <Select
-              aria-label="Lista"
-              value={id ?? ''}
-              onChange={(event) => navigate(`/todos/${event.target.value}`)}
-              options={lists.map((list) => ({ value: list.id, label: list.name }))}
+      <PageHeader title="Listas" subtitle="Tarefas das automações e as suas próprias" />
+      <Split>
+        <CollectionRail
+          title="Listas"
+          icon={ListChecks}
+          items={railItems}
+          activeId={id}
+          createLabel="Nova lista"
+          emptyText="Nenhuma lista ainda."
+          onSelect={(listId) => navigate(`/todos/${listId}`)}
+          onCreate={() => setDialog({ type: 'new-list' })}
+        />
+
+        <Panel>
+          {current && (
+            <ListHeader
+              name={current.name}
+              pending={pending.length}
+              done={done.length}
+              onDelete={() => {
+                m.removeList.reset();
+                setDialog({ type: 'delete-list' });
+              }}
             />
-            <Button onClick={() => setDialog({ type: 'new-list' })}>
-              <Plus size={14} /> Nova lista
-            </Button>
-            {id && (
-              <Button
-                variant="danger"
-                aria-label="Excluir lista"
-                onClick={() => {
-                  m.removeList.reset();
-                  setDialog({ type: 'delete-list' });
-                }}
-              >
-                <Trash2 size={14} />
-              </Button>
-            )}
-          </Row>
-        }
-      />
-      <Stack $gap={12}>
-        <form onSubmit={handleAdd}>
-          <Row>
-            <Input
-              aria-label="Novo item"
-              placeholder="Novo item"
+          )}
+
+          <AddForm onSubmit={handleAdd}>
+            <Plus size={18} aria-hidden="true" />
+            <input
+              aria-label="Nova tarefa"
+              placeholder="Adicionar uma tarefa e apertar Enter"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
@@ -165,36 +208,57 @@ export function TodosPage() {
             >
               Adicionar
             </Button>
-          </Row>
-        </form>
-        <FormError message={m.addItem.error ?? error} />
-        <Row>
-          <Toggle label="Mostrar concluídos" checked={showDone} onChange={setShowDone} />
-          <Muted>Mostrar concluídos · {pending} pendentes</Muted>
-        </Row>
-        {loading && items.length === 0 && <Loading />}
-        {!loading && visible.length === 0 && <EmptyState title="Lista vazia" />}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext
-            items={visible.map((item) => item.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <Stack $gap={8}>
-              {visible.map((item) => (
-                <TodoItemRow
-                  key={item.id}
-                  item={item}
-                  onToggle={handleToggle}
-                  onOpen={(it) => {
-                    m.updateItem.reset();
-                    setDialog({ type: 'item', itemId: it.id });
-                  }}
-                />
-              ))}
-            </Stack>
-          </SortableContext>
-        </DndContext>
-      </Stack>
+          </AddForm>
+          <FormError message={m.addItem.error ?? error} />
+
+          {loading && items.length === 0 && <Loading />}
+
+          {!loading && ordered.length === 0 && (
+            <Hint>
+              <strong>Esta lista está vazia</strong>
+              Escreva a primeira tarefa acima. Os resultados das automações também chegam aqui.
+            </Hint>
+          )}
+
+          {ordered.length > 0 && (
+            <Group aria-label="A fazer">
+              <SectionTitle>
+                A fazer <span>{pending.length}</span>
+              </SectionTitle>
+              {pending.length === 0 ? (
+                <Hint>
+                  <strong>Nada pendente</strong>
+                  Tudo o que estava nesta lista foi concluído.
+                </Hint>
+              ) : (
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext
+                    items={pending.map((item) => item.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <Items>
+                      {pending.map((item) => (
+                        <TodoItemRow
+                          key={item.id}
+                          item={item}
+                          onToggle={handleToggle}
+                          onOpen={openDetails}
+                        />
+                      ))}
+                    </Items>
+                  </SortableContext>
+                </DndContext>
+              )}
+            </Group>
+          )}
+
+          <DoneSection items={done} onToggle={handleToggle} onOpen={openDetails} />
+        </Panel>
+      </Split>
 
       {dialog?.type === 'new-list' && (
         <NameDialog

@@ -59,7 +59,8 @@ export const todoService = {
     const { data } = await api.get<PaginatedResult<TodoItemResponse>>(
       `/api/v1/todo-lists/${id}/items`,
       {
-        params: { page: 1, pageSize: 100 },
+        // Sem includeCompleted o servidor devolve só os pendentes; a tela mostra o que já foi feito.
+        params: { includeCompleted: true, page: 1, pageSize: 100 },
       },
     );
     return data.items;

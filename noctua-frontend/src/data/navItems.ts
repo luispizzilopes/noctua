@@ -26,7 +26,7 @@ export const navItems: NavItem[] = [
   { path: '/automations', label: 'Automações', icon: Workflow, section: 'principal' },
   { path: '/runs', label: 'Execuções', icon: Play, section: 'principal' },
   { path: '/boards', label: 'Quadros', icon: SquareKanban, section: 'destinos' },
-  { path: '/todos', label: 'TODO lists', icon: ListChecks, section: 'destinos' },
+  { path: '/todos', label: 'Listas', icon: ListChecks, section: 'destinos' },
   { path: '/notifications', label: 'Notificações', icon: Bell, section: 'sistema' },
   { path: '/model-profiles', label: 'Perfis de modelo', icon: Cpu, section: 'sistema' },
   { path: '/workspaces', label: 'Espaços de trabalho', icon: FolderOpen, section: 'sistema' },
