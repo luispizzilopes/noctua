@@ -12,4 +12,12 @@ export const Brand = styled.div`
     line-height: 1;
     letter-spacing: 0.01em;
   }
+  b.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `;

@@ -47,3 +47,13 @@ export const Who = styled.div`
     white-space: nowrap;
   }
 `;
+
+export const Mini = styled.div`
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+`;

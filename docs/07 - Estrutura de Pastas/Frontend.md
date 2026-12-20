@@ -27,7 +27,8 @@ noctua-frontend/
 │   │   │                        Select, Table, Tabs, TagsInput, Textarea, Toast, Toggle
 │   │   │   └── index.ts       ← barrel export
 │   │   ├── forms/             ← AutomationSummary, RejectModal, TaskDetailModal, WorkspaceFormModal
-│   │   └── layout/            ← AppLayout, Sidebar, Header, NotificationBell, ConnectionBanner
+│   │   └── layout/            ← AppLayout, Sidebar (lista simples de páginas; recolhível no desktop e gaveta
+│   │                            no celular, abaixo de 860 px), Header, NotificationBell, ConnectionBanner
 │   ├── contexts/              ← ThemeContext, InstanceContext, NotificationsContext, RealtimeContext
 │   ├── data/                  ← domains (baseURL /api/v1 e hub /hubs/noctua), navItems, actionTypes,
 │   │                            triggerTypes, automationStatus, runStates, taskStates,
@@ -88,6 +89,7 @@ noctua-frontend/
 | Notificações e painel | `useNotifications`, `useDashboard` |
 | Configuração | `useSettings`, `useModelProfiles`, `useWorkspaces`, `useSecrets`, `useEmail` |
 | Instância | `useSetup`, `useInstanceActions` |
+| Interface | `useMediaQuery` (largura em que o menu vira gaveta) |
 
 ## Rotas
 | Path | Acesso | Página |

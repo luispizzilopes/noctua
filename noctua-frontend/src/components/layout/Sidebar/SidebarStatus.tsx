@@ -6,6 +6,9 @@ import { formatRelative } from '../../../utils/formatters';
 import { ClaudeIcon } from './ClaudeIcon';
 import { GitProfile } from './GitProfile';
 import {
+  CompactBadge,
+  CompactLink,
+  CompactStack,
   Dot,
   FixLink,
   Group,
@@ -42,7 +45,7 @@ function useNow(intervalMs = 60_000) {
 }
 
 // Rodapé da sidebar: Claude Code e fila, ícones do uso do plano (popover ao passar o mouse) e do perfil de git da máquina.
-export function SidebarStatus() {
+export function SidebarStatus({ compact = false }: { compact?: boolean }) {
   const {
     status,
     queue,
@@ -56,8 +59,24 @@ export function SidebarStatus() {
   } = useInstance();
   const now = useNow();
 
-  if (loading && !status) return <Line>Verificando…</Line>;
-  if (!status) return <Line>{error ?? 'Instância indisponível'}</Line>;
+  if (loading && !status)
+    return compact ? (
+      <CompactBadge title="Verificando…" role="img" aria-label="Verificando…">
+        <Dot $tone="dim" />
+      </CompactBadge>
+    ) : (
+      <Line>Verificando…</Line>
+    );
+  if (!status) {
+    const message = error ?? 'Instância indisponível';
+    return compact ? (
+      <CompactBadge title={message} role="img" aria-label={message}>
+        <Dot $tone="err" />
+      </CompactBadge>
+    ) : (
+      <Line>{message}</Line>
+    );
+  }
 
   const claude = status.claudeCode;
   const claudeLabel = !claude.installed
@@ -71,7 +90,7 @@ export function SidebarStatus() {
   const hasGit = Boolean(gitProfile && (gitProfile.name || gitProfile.email));
 
   const anchor = (
-    <UsageAnchor>
+    <UsageAnchor $compact={compact}>
       <UsageTrigger
         type="button"
         aria-label="Uso do plano do Claude"
@@ -80,6 +99,7 @@ export function SidebarStatus() {
         <ClaudeIcon size={18} />
       </UsageTrigger>
       <Popover
+        $compact={compact}
         $arrow={hasGit ? 'left' : 'right'}
         id="usage-popover"
         role="group"
@@ -156,6 +176,32 @@ export function SidebarStatus() {
         )}
       </Group>
     ) : null;
+
+  if (compact) {
+    const queueText = queue ? queueLabel(queue.running, queue.queued, queue.waiting) : null;
+    return (
+      <CompactStack>
+        {!claude.ready ? (
+          <CompactLink
+            to="/settings"
+            title={`${claudeLabel}. Abrir configurações`}
+            aria-label={`${claudeLabel}. Abrir configurações`}
+          >
+            <Dot $tone="err" />
+          </CompactLink>
+        ) : (
+          queue &&
+          queueText && (
+            <CompactBadge title={queueText} role="img" aria-label={queueText}>
+              <OwlEye open={queue.running > 0} />
+            </CompactBadge>
+          )
+        )}
+        {anchor}
+        {hasGit && <GitProfile profile={gitProfile ?? null} compact />}
+      </CompactStack>
+    );
+  }
 
   // Com git: o status em cima e, embaixo, o ícone do Claude ao lado do perfil.
   // Sem git: o status à esquerda e o ícone do Claude à direita.

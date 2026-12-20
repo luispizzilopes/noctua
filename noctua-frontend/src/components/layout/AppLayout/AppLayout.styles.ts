@@ -7,8 +7,9 @@ const enter = keyframes`
 
 export const Shell = styled.div`
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
 
   @media (max-width: 860px) {
     grid-template-columns: 1fr;

@@ -1,4 +1,4 @@
-import styled, { keyframes } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import { Link as RouterLink } from 'react-router-dom';
 
 export const Line = styled.div`
@@ -120,9 +120,43 @@ export const Icons = styled.div`
   min-width: 0;
 `;
 
-export const UsageAnchor = styled.div`
+export const UsageAnchor = styled.div<{ $compact?: boolean }>`
   flex-shrink: 0;
   margin-left: auto;
+  ${({ $compact }) => ($compact ? 'position: relative; margin-left: 0;' : '')}
+`;
+
+// Barra recolhida: o rodapé vira uma coluna de ícones de 40 px.
+export const CompactStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+`;
+
+const miniBox = css`
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+`;
+
+export const CompactBadge = styled.div`
+  ${miniBox}
+`;
+
+export const CompactLink = styled(RouterLink)`
+  ${miniBox}
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--panel2);
+    border-color: var(--line-strong);
+  }
 `;
 
 export const UsageTrigger = styled.button`
@@ -146,11 +180,20 @@ export const UsageTrigger = styled.button`
 `;
 
 // Abre exatamente acima do ícone do Claude (ao passar o mouse ou focar), com a seta apontando para ele.
-export const Popover = styled.div<{ $arrow: 'left' | 'right' }>`
+export const Popover = styled.div<{ $arrow: 'left' | 'right'; $compact?: boolean }>`
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 10px);
+  ${({ $compact }) =>
+    $compact
+      ? css`
+          left: calc(100% + 18px);
+          bottom: 0;
+          width: 264px;
+        `
+      : css`
+          left: 0;
+          right: 0;
+          bottom: calc(100% + 10px);
+        `}
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -170,15 +213,40 @@ export const Popover = styled.div<{ $arrow: 'left' | 'right' }>`
   &::after {
     content: '';
     position: absolute;
-    ${({ $arrow }) => ($arrow === 'left' ? 'left: 14px;' : 'right: 14px;')}
-    bottom: -6px;
+    ${({ $arrow, $compact }) =>
+      $compact
+        ? css`
+            left: -6px;
+            bottom: 15px;
+            border-left: 1px solid var(--line-strong);
+            border-bottom: 1px solid var(--line-strong);
+          `
+        : css`
+            ${$arrow === 'left' ? 'left: 14px;' : 'right: 14px;'}
+            bottom: -6px;
+            border-right: 1px solid var(--line-strong);
+            border-bottom: 1px solid var(--line-strong);
+          `}
     width: 10px;
     height: 10px;
     background: var(--panel);
-    border-right: 1px solid var(--line-strong);
-    border-bottom: 1px solid var(--line-strong);
     transform: rotate(45deg);
   }
+
+  /* Ponte invisível sobre o vão entre o ícone e o painel, para o mouse chegar ao botão de atualizar sem fechá-lo. */
+  ${({ $compact }) =>
+    $compact
+      ? css`
+          &::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 0;
+            bottom: 0;
+            width: 20px;
+          }
+        `
+      : ''}
 
   ${UsageAnchor}:hover &,
   ${UsageAnchor}:focus-within & {

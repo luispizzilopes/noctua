@@ -12,13 +12,25 @@ function titleFor(pathname: string): string {
   return item?.label ?? 'Noctua';
 }
 
-export function Header({ onMenu }: { onMenu: () => void }) {
+interface HeaderProps {
+  menuOpen: boolean;
+  menuId: string;
+  onMenu: () => void;
+}
+
+export function Header({ menuOpen, menuId, onMenu }: HeaderProps) {
   const { pathname } = useLocation();
   const { theme, toggleTheme } = useTheme();
 
   return (
     <Bar>
-      <MenuButton type="button" aria-label="Abrir menu" onClick={onMenu}>
+      <MenuButton
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded={menuOpen}
+        aria-controls={menuId}
+        onClick={onMenu}
+      >
         <Menu size={18} />
       </MenuButton>
       <h1>{titleFor(pathname)}</h1>
