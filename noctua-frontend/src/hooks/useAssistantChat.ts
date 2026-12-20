@@ -105,6 +105,13 @@ export function useAssistantChat(automationId?: string) {
     [],
   );
 
+  const removePath = useCallback((key: string) => {
+    setPaths((current) => {
+      const { [key]: _removed, ...rest } = current;
+      return rest;
+    });
+  }, []);
+
   const reset = useCallback(() => {
     controller.current?.abort();
     setMessages([]);
@@ -123,6 +130,7 @@ export function useAssistantChat(automationId?: string) {
     send,
     cancel,
     validatePath,
+    removePath,
     reset,
     clearError: () => setError(null),
   };

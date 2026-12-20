@@ -1,3 +1,4 @@
+import { User } from 'lucide-react';
 import { Button, OwlMark } from '../../../../components/common';
 import type { ChatMessage } from '../../../../hooks/useAssistantChat';
 import { Avatar, Bubble, Dots, List, Row, Suggestions, Thinking } from './MessageList.styles';
@@ -27,12 +28,8 @@ export function MessageList({
         const suggestions =
           !user && message.id === lastId && !sending ? (message.reply?.suggestions ?? []) : [];
         return (
-          <Row key={message.id} $user={user}>
-            {!user && (
-              <Avatar>
-                <OwlMark size={20} />
-              </Avatar>
-            )}
+          <Row key={message.id}>
+            <Avatar>{user ? <User size={18} aria-label="Você" /> : <OwlMark size={20} />}</Avatar>
             <div>
               <Bubble $user={user}>{message.text}</Bubble>
               {suggestions.length > 0 && (
@@ -56,7 +53,7 @@ export function MessageList({
         );
       })}
       {sending && (
-        <Row $user={false}>
+        <Row>
           <Avatar>
             <OwlMark size={20} />
           </Avatar>

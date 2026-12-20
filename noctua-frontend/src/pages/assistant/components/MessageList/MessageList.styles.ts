@@ -6,11 +6,11 @@ export const List = styled.div`
   gap: 20px;
 `;
 
-export const Row = styled.div<{ $user: boolean }>`
+// Usuário e Claude ficam um embaixo do outro, no mesmo lado: o que muda é o avatar e o fundo da mensagem.
+export const Row = styled.div`
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  justify-content: ${({ $user }) => ($user ? 'flex-end' : 'flex-start')};
 `;
 
 export const Avatar = styled.div`

@@ -6,7 +6,11 @@ import { useInstance } from '../../contexts/InstanceContext';
 import { useAutomation } from '../../hooks/useAutomation';
 import { useAssistantChat } from '../../hooks/useAssistantChat';
 import { useCreateFromAssistant } from '../../hooks/useCreateFromAssistant';
+import { useWorkspaces } from '../../hooks/useWorkspaces';
 import type { PathFacts, PathNeed } from '../../services/assistant/assistantService';
+import type { WorkspaceResponse } from '../../services/workspace/workspaceService';
+import { workspaceKey } from '../../utils/workspaceKey';
+import { AttachedWorkspaces } from './components/AttachedWorkspaces/AttachedWorkspaces';
 import { Composer } from './components/Composer/Composer';
 import { MessageList } from './components/MessageList/MessageList';
 import { PathRequestCard, describeFacts } from './components/PathRequestCard/PathRequestCard';
@@ -46,6 +50,10 @@ export function AssistantPage() {
   const { status } = useInstance();
   const chat = useAssistantChat(automationId);
   const create = useCreateFromAssistant();
+  const { workspaces } = useWorkspaces();
+  // Pastas que a pessoa anexou pelo seletor (as informadas a pedido do Claude ficam nos cartões de caminho).
+  const [attachedKeys, setAttachedKeys] = useState<string[]>([]);
+  const [attachError, setAttachError] = useState<string | null>(null);
   const [focusToken, setFocusToken] = useState(0);
   const [nameConflict, setNameConflict] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
@@ -103,6 +111,21 @@ export function AssistantPage() {
     continueIfComplete(paths, next);
   }
 
+  async function handleAttach(workspace: WorkspaceResponse) {
+    setAttachError(null);
+    const key = workspaceKey(workspace.name, Object.keys(paths));
+    const result = await chat.validatePath(key, workspace.path);
+    if (result.error) setAttachError(result.error);
+    else setAttachedKeys((current) => [...current, key]);
+  }
+
+  function handleDetach(key: string) {
+    chat.removePath(key);
+    setAttachedKeys((current) => current.filter((attached) => attached !== key));
+  }
+
+  const attached = attachedKeys.map((key) => paths[key]).filter(Boolean);
+
   const missing = [
     ...pendingNeeds.filter((need) => !paths[need.key]).map((need) => need.label),
     ...(needsChoice && choice === null ? ['escolher uma das opções'] : []),
@@ -135,6 +158,8 @@ export function AssistantPage() {
     chat.reset();
     create.reset();
     setNameConflict(false);
+    setAttachedKeys([]);
+    setAttachError(null);
   }
 
   return (
@@ -210,6 +235,7 @@ export function AssistantPage() {
               <PathRequestCard
                 key={need.key}
                 need={need}
+                workspaces={workspaces}
                 facts={paths[need.key]}
                 disabled={chat.sending}
                 onValidate={handleValidate}
@@ -246,6 +272,14 @@ export function AssistantPage() {
       </Thread>
 
       <Footer>
+        <AttachedWorkspaces
+          workspaces={workspaces}
+          attached={attached}
+          disabled={!claudeReady || chat.sending || chat.limitReached}
+          error={attachError}
+          onAttach={handleAttach}
+          onRemove={handleDetach}
+        />
         <Composer
           sending={chat.sending}
           disabled={!claudeReady || chat.limitReached}
