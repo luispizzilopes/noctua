@@ -56,9 +56,10 @@ public class NoctuaPathsTests
         var previous = Environment.GetEnvironmentVariable(NoctuaPaths.HomeEnvironmentVariable);
         try
         {
+            // Resolve devolve o caminho completo do sistema (no Windows, "D:\tmp\noctua-x").
             Environment.SetEnvironmentVariable(NoctuaPaths.HomeEnvironmentVariable, "/tmp/noctua-x");
-            Assert.Equal("/tmp/noctua-x", NoctuaPaths.Resolve().Root);
-            Assert.Equal("/tmp/noctua-config", NoctuaPaths.Resolve("/tmp/noctua-config").Root);
+            Assert.Equal(Path.GetFullPath("/tmp/noctua-x"), NoctuaPaths.Resolve().Root);
+            Assert.Equal(Path.GetFullPath("/tmp/noctua-config"), NoctuaPaths.Resolve("/tmp/noctua-config").Root);
 
             Environment.SetEnvironmentVariable(NoctuaPaths.HomeEnvironmentVariable, null);
             var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".noctua");

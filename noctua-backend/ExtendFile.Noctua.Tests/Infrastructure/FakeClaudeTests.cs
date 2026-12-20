@@ -15,7 +15,11 @@ public class FakeClaudeTests : IDisposable
     {
         var info = new ProcessStartInfo(script)
         {
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            // O CLI falso escreve UTF-8; sem isso o Windows decodifica com a página de código do console e corrompe os acentos.
+            StandardInputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
         };
         foreach (var arg in args) info.ArgumentList.Add(arg);
 

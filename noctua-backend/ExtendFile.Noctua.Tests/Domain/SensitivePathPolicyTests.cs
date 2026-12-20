@@ -154,7 +154,8 @@ public class SensitivePathPolicyTests
 
         AssertBlocked(policy, "/opt/noctua-data", "pasta de dados");
         AssertBlocked(policy, "/opt/noctua-data/keys", "pasta de dados");
-        AssertBlocked(policy, "/opt", "contém /opt/noctua-data");
+        // A mensagem traz o caminho normalizado do sistema (no Windows, "D:\opt\noctua-data").
+        AssertBlocked(policy, "/opt", "contém " + Path.GetFullPath("/opt/noctua-data"));
         AssertAllowed(policy, "/opt/outra-coisa");
         AssertAllowed(policy, "/opt/noctua-data-backup");
     }
@@ -246,7 +247,7 @@ public class SensitivePathPolicyTests
     {
         var error = Assert.Single(Policy().Check("/home/luis/.ssh/keys").Errors);
 
-        Assert.Contains("/home/luis/.ssh/keys", error.Description);
+        Assert.Contains(Path.GetFullPath("/home/luis/.ssh/keys"), error.Description);
         Assert.Contains("não pode ser usada como espaço de trabalho", error.Description);
     }
 }
