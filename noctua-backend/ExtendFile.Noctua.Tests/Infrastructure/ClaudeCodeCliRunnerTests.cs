@@ -42,7 +42,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task The_spec_scenario_runs_in_the_step_folder_with_those_parameters_and_no_credentials()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         var runId = Guid.NewGuid();
 
@@ -77,7 +76,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task A_successful_run_ignores_noise_on_stderr()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl", StandardErrorFixture = "argumento-invalido.stderr.txt" });
 
         var events = await ClaudeTestKit.CollectAsync(runner.RunAsync(Invocation()));
@@ -88,7 +86,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task The_instruction_travels_through_stdin_even_when_it_is_huge_and_never_through_arguments()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         var instruction = "Segredo resolvido: SEGREDO-123\n" + new string('x', 3 * 1024 * 1024);
 
@@ -103,7 +100,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task Unrestricted_mode_uses_the_flag_and_marks_the_started_event_with_the_alert()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
 
         var events = await ClaudeTestKit.CollectAsync(runner.RunAsync(Invocation() with { Unrestricted = true }));
@@ -115,7 +111,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task Events_come_in_the_order_the_stream_wrote_them()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions { Fixture = "ferramenta-negada.jsonl" });
 
         var events = await ClaudeTestKit.CollectAsync(runner.RunAsync(Invocation()));
@@ -130,7 +125,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task Two_runs_at_the_same_time_do_not_interfere()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runnerA, fakeA) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         var (runnerB, fakeB) = Setup(new FakeClaudeOptions { Fixture = "leitura-de-arquivos.jsonl" });
 
@@ -164,7 +158,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task A_missing_working_folder_is_refused_without_starting_the_process()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
 
         var events = await ClaudeTestKit.CollectAsync(runner.RunAsync(Invocation() with { WorkingDirectory = _temp.Combine("nao-existe") }));
@@ -178,7 +171,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [InlineData("opus;reboot")]
     public async Task An_invocation_that_could_inject_options_never_reaches_the_cli(string model)
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
 
         var events = await ClaudeTestKit.CollectAsync(runner.RunAsync(Invocation() with { Model = model }));
@@ -192,7 +184,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task When_the_time_limit_passes_the_process_and_its_children_are_killed_and_the_failure_is_a_timeout()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sem-resultado.jsonl", Hang = true, SpawnGrandchild = true });
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
@@ -218,7 +209,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task Cancelling_ends_the_stream_with_a_cancelled_failure_and_kills_the_whole_tree()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sem-resultado.jsonl", Hang = true, SpawnGrandchild = true });
         using var cancellation = new CancellationTokenSource();
         var events = new List<ClaudeEvent>();
@@ -246,7 +236,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task A_consumer_that_stops_reading_kills_the_process_instead_of_leaving_it_running()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sem-resultado.jsonl", Hang = true, SpawnGrandchild = true });
 
         await using (var enumerator = runner.RunAsync(Invocation() with { Timeout = TimeSpan.FromMinutes(5) }).GetAsyncEnumerator())
@@ -263,7 +252,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task A_cancelled_token_before_starting_still_ends_cleanly()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
@@ -276,7 +264,6 @@ public class ClaudeCodeCliRunnerTests : IDisposable
     [Fact]
     public async Task A_process_that_dies_without_a_result_ends_with_one_error_after_everything_it_said()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions { Fixture = "sem-resultado.jsonl", ExitCode = 1 });
 
         var events = await ClaudeTestKit.CollectAsync(runner.RunAsync(Invocation()));

@@ -29,7 +29,7 @@ public class AutomationApiTests : IDisposable
     /// <summary>Fábrica com o CLI falso: o Claude Code "está instalado e pronto", como a ativação exige.</summary>
     private NoctuaWebApplicationFactory NewFactory(Action<IServiceCollection>? configure = null, bool claude = true)
     {
-        FakeClaude? fake = claude && FakeClaude.IsSupported ? FakeClaude.Create(_temp) : null;
+        FakeClaude? fake = claude ? FakeClaude.Create(_temp) : null;
         var factory = new NoctuaWebApplicationFactory
         {
             ConfigureServices = services =>

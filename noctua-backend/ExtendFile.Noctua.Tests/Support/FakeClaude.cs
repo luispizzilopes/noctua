@@ -37,19 +37,18 @@ public sealed record FakeClaudeOptions
 }
 
 /// <summary>
-/// CLI falso: um script que imita o <c>claude</c> reproduzindo fixtures, sem nunca falar com a Anthropic.
-/// Cada instância é um script próprio, com os parâmetros embutidos, para testes paralelos não se atrapalharem.
-/// Registra o que recebeu (argumentos, stdin, pasta, variáveis) para os testes conferirem.
+/// CLI falso: um executável que imita o <c>claude</c> reproduzindo fixtures, sem nunca falar com a Anthropic.
+/// Cada instância é uma pasta própria, com os parâmetros em <c>fake.json</c>, para testes paralelos não se atrapalharem.
+/// Registra o que recebeu (argumentos, stdin, pasta, variáveis) para os testes conferirem. Roda igual no Windows, macOS e Linux.
 /// </summary>
 public sealed class FakeClaude
 {
-    public static bool IsSupported => !OperatingSystem.IsWindows();
-
     public static string FixturePath(string name)
         => Path.Combine(AppContext.BaseDirectory, "Fixtures", "ClaudeCode", name);
 
     private readonly string _directory;
 
+    /// <summary>Caminho do executável falso (<c>claude</c>, ou <c>claude.exe</c> no Windows).</summary>
     public string ScriptPath { get; }
 
     private FakeClaude(string directory, string scriptPath)
@@ -62,83 +61,27 @@ public sealed class FakeClaude
     {
         options ??= new FakeClaudeOptions();
         var directory = temp.Combine("fake-claude-" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(directory);
-        var scriptPath = Path.Combine(directory, "claude");
 
-        string Fixture(string? name) => name is null ? string.Empty : FixturePath(name);
+        static string? Fixture(string? name) => name is null ? null : FixturePath(name);
 
-        var script = new StringBuilder();
-        script.AppendLine("#!/usr/bin/env bash");
-        script.AppendLine("# Gerado por FakeClaude (testes). Imita o `claude` CLI; nunca fala com a Anthropic.");
-        script.AppendLine($"DIR={Quote(directory)}");
-        script.AppendLine($"FIXTURE={Quote(Fixture(options.Fixture))}");
-        script.AppendLine($"FIXTURES=({string.Join(' ', (options.Fixtures ?? []).Select(f => Quote(Fixture(f))))})");
-        script.AppendLine($"STDERR_FIXTURE={Quote(Fixture(options.StandardErrorFixture))}");
-        script.AppendLine($"EXIT_CODE={options.ExitCode}");
-        script.AppendLine($"HANG={(options.Hang ? 1 : 0)}");
-        script.AppendLine($"SPAWN_GRANDCHILD={(options.SpawnGrandchild ? 1 : 0)}");
-        script.AppendLine($"VERSION_TEXT={Quote(options.Version)}");
-        script.AppendLine($"AUTH_FIXTURE={Quote(Fixture(options.AuthStatusFixture))}");
-        script.AppendLine($"HELP_FIXTURE={Quote(Fixture(options.HelpFixture))}");
-        script.Append("""
-case "${1:-}" in
-  --version)
-    printf '%s\n' "$VERSION_TEXT"
-    exit 0 ;;
-  --help)
-    [ -n "$HELP_FIXTURE" ] && cat "$HELP_FIXTURE"
-    exit 0 ;;
-  auth)
-    if [ -z "$AUTH_FIXTURE" ]; then
-      echo "error: unknown command 'auth'" >&2
-      exit 1
-    fi
-    cat "$AUTH_FIXTURE"
-    echo
-    exit 0 ;;
-esac
-
-# ---- execução -p: registra o que recebeu
-n=$(( $(cat "$DIR/calls.count" 2>/dev/null || echo 0) + 1 ))
-echo "$n" > "$DIR/calls.count"
-printf '%s\0' "$@" > "$DIR/args.bin"
-pwd > "$DIR/cwd.txt"
-printf '%s' "${NOCTUA_RUN_ID:-}" > "$DIR/run-id.txt"
-if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo yes > "$DIR/api-key-seen.txt"; else echo no > "$DIR/api-key-seen.txt"; fi
-# Só termina quando o chamador fecha o stdin: se o runner esquecer de fechar, o teste trava aqui.
-cat > "$DIR/stdin.txt"
-printf '%s\0' "$@" > "$DIR/args-$n.bin"
-cp "$DIR/stdin.txt" "$DIR/stdin-$n.txt"
-
-if [ "${#FIXTURES[@]}" -gt 0 ]; then
-  idx=$(( n - 1 ))
-  if [ "$idx" -ge "${#FIXTURES[@]}" ]; then idx=$(( ${#FIXTURES[@]} - 1 )); fi
-  FIXTURE="${FIXTURES[$idx]}"
-fi
-if [ -f "$DIR/hook.sh" ]; then export n; bash "$DIR/hook.sh" >&2 || exit 99; fi
-
-if [ -n "$FIXTURE" ]; then cat "$FIXTURE"; fi
-if [ -n "$STDERR_FIXTURE" ]; then cat "$STDERR_FIXTURE" >&2; fi
-
-if [ "$SPAWN_GRANDCHILD" = "1" ]; then
-  sleep 300 &
-  echo $! > "$DIR/grandchild.pid"
-fi
-if [ "$HANG" = "1" ]; then
-  echo $$ > "$DIR/process.pid"
-  sleep 300
-fi
-exit "$EXIT_CODE"
-""");
+        var executable = FakeCliInstaller.Install(directory, "claude", new
+        {
+            kind = "claude",
+            fixture = Fixture(options.Fixture),
+            fixtures = options.Fixtures?.Select(f => FixturePath(f)).ToArray(),
+            stderrFixture = Fixture(options.StandardErrorFixture),
+            exitCode = options.ExitCode,
+            hang = options.Hang,
+            spawnGrandchild = options.SpawnGrandchild,
+            version = options.Version,
+            authFixture = Fixture(options.AuthStatusFixture),
+            helpFixture = Fixture(options.HelpFixture)
+        });
 
         if (options.Hook is not null)
             File.WriteAllText(Path.Combine(directory, "hook.sh"), options.Hook.Replace("\r\n", "\n"), new UTF8Encoding(false));
 
-        File.WriteAllText(scriptPath, script.ToString().Replace("\r\n", "\n"), new UTF8Encoding(false));
-        if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(scriptPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-
-        return new FakeClaude(directory, scriptPath);
+        return new FakeClaude(directory, executable);
     }
 
     public int CallCount => File.Exists(Path.Combine(_directory, "calls.count"))
@@ -187,6 +130,4 @@ exit "$EXIT_CODE"
             return false;
         }
     }
-
-    private static string Quote(string value) => "'" + value.Replace("'", "'\\''") + "'";
 }

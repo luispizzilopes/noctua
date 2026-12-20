@@ -309,7 +309,6 @@ public class ClaudeErrorClassifierTests : IDisposable
     public async Task Each_failure_fixture_ends_the_real_stream_with_the_expected_classification(
         string fixture, string? stderrFixture, int exitCode, ClaudeFailureKind expected)
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = fixture + ".jsonl", StandardErrorFixture = stderrFixture, ExitCode = exitCode });
         var runner = ClaudeTestKit.Runner(ClaudeTestKit.Settings(fake.ScriptPath));
         var work = _temp.Combine("trabalho");
@@ -327,7 +326,6 @@ public class ClaudeErrorClassifierTests : IDisposable
     [Fact]
     public async Task The_usage_limit_fixture_reports_the_release_time_in_utc()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "limite-de-uso.jsonl", ExitCode = 1 });
         var work = _temp.Combine("trabalho");
         Directory.CreateDirectory(work);
@@ -342,7 +340,6 @@ public class ClaudeErrorClassifierTests : IDisposable
     [Fact]
     public async Task The_local_time_limit_fixture_uses_the_instance_time_zone()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "limite-de-uso-texto.jsonl", ExitCode = 1 });
         var work = _temp.Combine("trabalho");
         Directory.CreateDirectory(work);
@@ -356,7 +353,6 @@ public class ClaudeErrorClassifierTests : IDisposable
     [Fact]
     public async Task The_unknown_model_fixture_keeps_the_original_claude_code_message_as_detail()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions
         {
             Fixture = "modelo-inexistente.jsonl", StandardErrorFixture = "modelo-inexistente.stderr.txt", ExitCode = 1
@@ -374,7 +370,6 @@ public class ClaudeErrorClassifierTests : IDisposable
     [Fact]
     public async Task A_cli_that_rejects_its_arguments_is_classified_from_stderr_alone()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { StandardErrorFixture = "argumento-invalido.stderr.txt", ExitCode = 1 });
         var work = _temp.Combine("trabalho");
         Directory.CreateDirectory(work);

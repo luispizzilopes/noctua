@@ -26,5 +26,13 @@
     <ProjectReference Include="..\ExtendFile.Noctua.BackgroundJobs\ExtendFile.Noctua.BackgroundJobs.csproj" />
     <ProjectReference Include="..\ExtendFile.Noctua.CrossCutting\ExtendFile.Noctua.CrossCutting.csproj" />
     <ProjectReference Include="..\ExtendFile.Noctua.Presentation\ExtendFile.Noctua.Presentation.csproj" />
+    <!-- CLI falso (claude e gh): só precisa estar compilado antes; o executável é copiado abaixo, não referenciado. -->
+    <ProjectReference Include="..\ExtendFile.Noctua.Tests.FakeCli\ExtendFile.Noctua.Tests.FakeCli.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <Target Name="CopyFakeCli" AfterTargets="Build">
+    <ItemGroup>
+      <FakeCliFile Include="..\ExtendFile.Noctua.Tests.FakeCli\bin\$(Configuration)\$(TargetFramework)\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FakeCliFile)" DestinationFolder="$(OutDir)FakeCli" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

@@ -67,7 +67,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task A_question_asks_for_the_path_and_runs_claude_without_tools_in_an_empty_folder()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, fake) = NewInstance("assistente-pergunta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -106,7 +105,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task The_conversation_has_limits_and_must_end_with_a_user_message()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, fake) = NewInstance("assistente-pergunta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -125,7 +123,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task A_valid_proposal_comes_with_the_review_summary_and_the_validated_path_facts()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, fake) = NewInstance("assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var folder = NewFolder();
@@ -152,7 +149,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task A_refused_proposal_is_sent_back_to_claude_to_be_fixed()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, fake) = NewInstance("assistente-proposta-irrestrita.jsonl", "assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var folder = NewFolder();
@@ -175,7 +171,6 @@ public class AutomationAssistantTests : IDisposable
     [InlineData("assistente-malformada.jsonl")]
     public async Task A_proposal_that_keeps_being_refused_ends_in_502_after_the_corrections(string fixture)
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, fake) = NewInstance(fixture);
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -239,7 +234,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task Confirming_creates_a_draft_registers_the_workspace_and_resolves_the_pendency_without_activating()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, _) = NewInstance("assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var (proposal, folder) = await ProposeAsync(client);
@@ -261,7 +255,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task Confirming_reuses_the_workspace_already_registered_for_that_path()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, _) = NewInstance("assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var (proposal, folder) = await ProposeAsync(client);
@@ -276,7 +269,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task An_existing_name_asks_for_a_new_one_and_never_replaces()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, _) = NewInstance("assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var (proposal, folder) = await ProposeAsync(client);
@@ -294,7 +286,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task A_path_that_disappeared_or_is_missing_refuses_the_creation_and_creates_nothing()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, _) = NewInstance("assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var (proposal, folder) = await ProposeAsync(client);
@@ -318,7 +309,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task Creation_refuses_a_proposal_that_was_tampered_with_after_the_review()
     {
-        if (!FakeClaude.IsSupported) return;
         var (factory, _) = NewInstance("assistente-proposta.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
         var (proposal, folder) = await ProposeAsync(client);
@@ -340,7 +330,6 @@ public class AutomationAssistantTests : IDisposable
     [Fact]
     public async Task A_failure_after_creating_things_undoes_everything_this_request_created()
     {
-        if (!FakeClaude.IsSupported) return;
         // A proposta espera um repositório git, mas o caminho é uma pasta comum: a pendência não resolve depois da importação.
         var (factory, _) = NewInstance("assistente-proposta-repositorio.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();

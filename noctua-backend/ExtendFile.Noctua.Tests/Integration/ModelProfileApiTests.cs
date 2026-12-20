@@ -301,7 +301,6 @@ public class ModelProfileApiTests : IDisposable
     [Fact]
     public async Task Suggested_models_come_from_the_installed_cli()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);
         using var factory = NewFactory(services => services.AddSingleton(ClaudeTestKit.Settings(fake.ScriptPath, _ => null)));
         using var client = await factory.CreateAuthenticatedClientAsync();

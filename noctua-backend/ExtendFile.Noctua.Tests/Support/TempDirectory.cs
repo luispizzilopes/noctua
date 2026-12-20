@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Infrastructure.Services.Execution;
 using Microsoft.Data.Sqlite;
 
 namespace ExtendFile.Noctua.Tests.Support;
@@ -18,13 +19,7 @@ public sealed class TempDirectory : IDisposable
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        try
-        {
-            Directory.Delete(Path, recursive: true);
-        }
-        catch (IOException)
-        {
-            // Arquivo ainda preso por algum processo; o SO limpa a pasta temporária.
-        }
+        // Os objetos do .git são somente leitura no Windows; arquivo ainda preso por algum processo fica para o SO limpar.
+        RobustDirectory.TryDelete(Path);
     }
 }

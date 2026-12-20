@@ -64,7 +64,7 @@ CrossCutting (IoC) → Application, Infrastructure, BackgroundJobs
 ## Testes
 
 - SQLite real em arquivo temporário (`TempDirectory`, `TestDbContext`, `NoctuaWebApplicationFactory`). Nunca mockar o banco.
-- **Nunca o `claude` real em teste**: `FakeClaude.Create(temp, options)` gera um script que reproduz fixtures de `Tests/Fixtures/ClaudeCode` e registra argumentos, stdin, pasta e ambiente; a fábrica de integração usa um binário inexistente por padrão. Teste que mata processo confere pids (`sleep 300` restantes = 0) e deve limpar no `finally`.
+- **Nunca o `claude` real em teste**: `FakeClaude.Create(temp, options)` instala um executável .NET (projeto `ExtendFile.Noctua.Tests.FakeCli`, o mesmo no Windows, macOS e Linux; `FakeGh` usa o mesmo) que reproduz fixtures de `Tests/Fixtures/ClaudeCode` e registra argumentos, stdin, pasta e ambiente em arquivos ao lado dele; o comportamento vem de um `fake.json`. A fábrica de integração usa um binário inexistente por padrão. O `Hook` das etapas é um script bash (no Windows, o do Git for Windows). Teste que mata processo confere pids (processos `--noctua-fake-sleep` restantes = 0) e deve limpar no `finally`. Pastas temporárias são removidas com `RobustDirectory` (objetos do `.git` são somente leitura no Windows).
 - Git real em pasta temporária (`GitTestHelper`), nunca mockado; chaves reais do Data Protection em pasta temporária; troca de serviços por teste com `new NoctuaWebApplicationFactory { ConfigureServices = ... }` (ex.: verificadores de uso falsos).
 - `FakeClock` para tempo. Nunca chamar o Claude real (CLI falso com fixtures de stream-json).
 - Endpoints usados só nos testes ficam em `Tests/Support/TestEndpoints.cs`.

@@ -40,7 +40,6 @@ public class FakeClaudeTests : IDisposable
     [MemberData(nameof(StreamFixtures))]
     public async Task Every_stream_fixture_is_reproduced_byte_for_byte(string name)
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = name + ".jsonl" });
 
         var (exit, output, _) = await RunAsync(fake.ScriptPath, "instrução", "-p", "--output-format", "stream-json");
@@ -53,7 +52,6 @@ public class FakeClaudeTests : IDisposable
     [Fact]
     public async Task Stderr_fixture_and_exit_code_are_reproduced()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions
         {
             Fixture = "modelo-inexistente.jsonl",
@@ -70,7 +68,6 @@ public class FakeClaudeTests : IDisposable
     [Fact]
     public async Task The_fake_records_arguments_exactly_stdin_directory_and_environment()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
 
         await RunAsync(fake.ScriptPath, "linha 1\nlinha 2 com 'aspas' e $variavel", "-p", "--append-system-prompt=duas\nlinhas", "com espaço");
@@ -85,7 +82,6 @@ public class FakeClaudeTests : IDisposable
     [Fact]
     public async Task Version_help_and_auth_status_subcommands_answer_without_recording_a_run()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);
 
         Assert.Contains("2.1.287", (await RunAsync(fake.ScriptPath, "", "--version")).Output);
@@ -99,7 +95,6 @@ public class FakeClaudeTests : IDisposable
     [Fact]
     public async Task An_old_cli_without_the_auth_subcommand_fails_like_the_real_one()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { AuthStatusFixture = null });
 
         var (exit, _, error) = await RunAsync(fake.ScriptPath, "", "auth", "status", "--json");
@@ -111,7 +106,6 @@ public class FakeClaudeTests : IDisposable
     [Fact]
     public async Task A_hanging_cli_prints_its_lines_then_keeps_running_with_a_grandchild()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "sem-resultado.jsonl", Hang = true, SpawnGrandchild = true });
         var info = new ProcessStartInfo(fake.ScriptPath)
         {

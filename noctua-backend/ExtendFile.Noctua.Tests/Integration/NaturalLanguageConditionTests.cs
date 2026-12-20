@@ -54,7 +54,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task A_yes_answer_makes_the_condition_true_and_the_claude_gets_the_question_and_the_result()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-sim.jsonl");
 
         var outcome = await AskAsync(kit);
@@ -71,7 +70,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task A_no_answer_makes_the_condition_false()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-nao.jsonl");
 
         var outcome = await AskAsync(kit);
@@ -83,7 +81,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task One_turn_no_tools_and_the_default_profile_model()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-sim.jsonl");
 
         await AskAsync(kit);
@@ -101,7 +98,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task An_ambiguous_answer_is_asked_again_and_a_clear_one_then_wins()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-ambigua.jsonl", "condicao-sim.jsonl");
 
         var outcome = await AskAsync(kit);
@@ -115,7 +111,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task Still_ambiguous_after_two_attempts_is_false_with_the_reason()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-ambigua.jsonl");
 
         var outcome = await AskAsync(kit);
@@ -133,7 +128,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task Evaluation_stops_at_the_first_true_link_so_the_claude_is_not_called_needlessly()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-sim.jsonl");
         var step = StepWith(
             new LinkDocument("a", Condition.Ask("primeira?")),
@@ -151,7 +145,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task False_conditions_are_all_evaluated_in_order_and_otherwise_is_never_asked()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-nao.jsonl");
         var step = StepWith(
             new LinkDocument("a", Condition.Ask("primeira?")),
@@ -170,7 +163,6 @@ public class NaturalLanguageConditionTests : IDisposable
     [Fact]
     public async Task Deterministic_conditions_never_call_the_claude()
     {
-        if (!FakeClaude.IsSupported) return;
         var kit = await StartAsync("condicao-sim.jsonl");
         var step = StepWith(
             new LinkDocument("a", Condition.OnStatus(StatusConditionValue.Failure)),

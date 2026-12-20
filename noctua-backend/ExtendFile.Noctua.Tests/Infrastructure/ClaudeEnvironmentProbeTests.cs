@@ -20,7 +20,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task Installed_and_logged_in_is_ready_with_the_account_access()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);
 
         var status = await Probe(Settings(fake)).GetStatusAsync();
@@ -35,7 +34,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task An_api_key_in_the_environment_means_api_key_access_and_the_key_is_never_exposed()
     {
-        if (!FakeClaude.IsSupported) return;
         const string key = "sk-ant-api03-CHAVE-SECRETA-123";
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { AuthStatusFixture = null });   // nem precisaria do `auth status`
 
@@ -53,7 +51,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [InlineData("   ")]
     public async Task A_blank_api_key_variable_counts_as_no_key(string blank)
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);
 
         var status = await Probe(Settings(fake, blank)).GetStatusAsync();
@@ -64,7 +61,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task Not_logged_in_is_not_ready_and_tells_the_user_how_to_log_in()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { AuthStatusFixture = "auth-status-deslogado.json" });
 
         var status = await Probe(Settings(fake)).GetStatusAsync();
@@ -77,7 +73,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task An_older_cli_without_auth_status_is_assumed_ready_with_an_explanatory_note()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { AuthStatusFixture = null });
 
         var status = await Probe(Settings(fake)).GetStatusAsync();
@@ -89,7 +84,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task Only_the_logged_in_flag_is_read_from_auth_status_nothing_personal_leaks()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);   // a fixture traz e-mail, organização e plano FALSOS
 
         var status = await Probe(Settings(fake)).GetStatusAsync();
@@ -139,7 +133,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task The_status_is_cached_for_a_while_so_a_busy_interface_does_not_spawn_processes_all_the_time()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);
         var clock = new FakeClock();
         var probe = Probe(Settings(fake), clock);
@@ -158,7 +151,6 @@ public class ClaudeEnvironmentProbeTests : IDisposable
     [Fact]
     public async Task Concurrent_callers_share_one_probe()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp);
         var probe = Probe(Settings(fake));
 

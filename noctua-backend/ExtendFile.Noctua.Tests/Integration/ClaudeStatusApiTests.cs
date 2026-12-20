@@ -50,7 +50,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task Status_reports_the_installed_claude_code_with_account_access_and_keeps_the_other_fields()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory(FakeClaude.Create(_temp));
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -89,7 +88,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task Status_shows_api_key_access_without_ever_exposing_the_key()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory(FakeClaude.Create(_temp), ApiKey);
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -109,7 +107,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task Status_never_shows_the_account_email_or_organisation_even_though_the_cli_prints_them()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory(FakeClaude.Create(_temp));   // o `auth status` do falso traz e-mail e organização falsos
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -136,7 +133,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task Status_when_not_logged_in_is_not_ready_and_says_how_to_log_in()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory(FakeClaude.Create(_temp, new FakeClaudeOptions { AuthStatusFixture = "auth-status-deslogado.json" }));
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -150,7 +146,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task The_public_status_stays_minimal_and_does_not_mention_claude_code()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory(FakeClaude.Create(_temp), ApiKey);
         using var anonymous = factory.CreateClient();
 
@@ -165,7 +160,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task Testing_an_accepted_model_returns_accepted_after_a_minimal_call()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         using var factory = NewFactory(fake);
         using var client = await factory.CreateAuthenticatedClientAsync();
@@ -183,7 +177,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task Testing_a_nonexistent_model_returns_not_accepted_with_the_claude_code_message()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions
         {
             Fixture = "modelo-inexistente.jsonl", StandardErrorFixture = "modelo-inexistente.stderr.txt", ExitCode = 1
@@ -202,7 +195,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task A_test_that_cannot_conclude_returns_409_and_a_configuration_problem_returns_400()
     {
-        if (!FakeClaude.IsSupported) return;
         using var limitFactory = NewFactory(FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "limite-de-uso.jsonl", ExitCode = 1 }));
         using var limitClient = await limitFactory.CreateAuthenticatedClientAsync();
         using var loginFactory = NewFactory(FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "nao-autenticado.jsonl", ExitCode = 1 }));
@@ -238,7 +230,6 @@ public class ClaudeStatusApiTests : IDisposable
     [InlineData("a b")]
     public async Task An_invalid_model_name_returns_400_and_never_reaches_the_cli(string model)
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         using var factory = NewFactory(fake);
         using var client = await factory.CreateAuthenticatedClientAsync();
@@ -279,7 +270,6 @@ public class ClaudeStatusApiTests : IDisposable
     [Fact]
     public async Task The_api_key_appears_in_no_response_and_no_log_across_status_and_model_tests()
     {
-        if (!FakeClaude.IsSupported) return;
         var fake = FakeClaude.Create(_temp, new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
         using var factory = NewFactory(fake, ApiKey);
         using var client = await factory.CreateAuthenticatedClientAsync();

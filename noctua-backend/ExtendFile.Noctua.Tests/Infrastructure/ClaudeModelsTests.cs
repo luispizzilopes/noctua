@@ -64,7 +64,6 @@ public class ClaudeModelsTests : IDisposable
     [Fact]
     public async Task Listing_models_reads_the_aliases_from_the_installed_cli_help()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup();
 
         var models = await runner.ListModelsAsync();
@@ -84,7 +83,6 @@ public class ClaudeModelsTests : IDisposable
     [Fact]
     public async Task A_model_the_cli_accepts_is_reported_as_accepted_after_a_minimal_call()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
 
         var result = await runner.TestModelAsync("claude-sonnet-5-5");
@@ -105,7 +103,6 @@ public class ClaudeModelsTests : IDisposable
     [Fact]
     public async Task A_model_the_cli_refuses_is_a_result_not_an_error_and_carries_the_cli_message()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions
         {
             Fixture = "modelo-inexistente.jsonl", StandardErrorFixture = "modelo-inexistente.stderr.txt", ExitCode = 1
@@ -121,7 +118,6 @@ public class ClaudeModelsTests : IDisposable
     [Fact]
     public async Task A_usage_limit_during_the_test_is_inconclusive_so_it_is_an_error_not_a_refusal()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions { Fixture = "limite-de-uso.jsonl", ExitCode = 1 });
 
         var result = await runner.TestModelAsync("sonnet");
@@ -135,7 +131,6 @@ public class ClaudeModelsTests : IDisposable
     [Fact]
     public async Task A_missing_login_during_the_test_is_a_configuration_error()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, _) = Setup(new FakeClaudeOptions { Fixture = "nao-autenticado.jsonl", ExitCode = 1 });
 
         var result = await runner.TestModelAsync("sonnet");
@@ -161,7 +156,6 @@ public class ClaudeModelsTests : IDisposable
     [InlineData("")]
     public async Task A_model_name_that_could_become_an_option_is_refused_without_calling_the_cli(string model)
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "sucesso.jsonl" });
 
         var result = await runner.TestModelAsync(model);
@@ -173,7 +167,6 @@ public class ClaudeModelsTests : IDisposable
     [Fact]
     public async Task The_temporary_test_folder_is_removed_even_when_the_test_fails()
     {
-        if (!FakeClaude.IsSupported) return;
         var (runner, fake) = Setup(new FakeClaudeOptions { Fixture = "rede.jsonl", ExitCode = 1 });
 
         var result = await runner.TestModelAsync("sonnet");

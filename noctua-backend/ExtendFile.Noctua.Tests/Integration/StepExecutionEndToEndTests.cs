@@ -106,7 +106,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Research_plan_and_code_run_linearly_ending_in_a_pull_request_on_a_separate_branch()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(hook: CommitHook);
         var id = await _kit.CreateAutomationAsync("Novas features", steps:
         [
@@ -189,7 +188,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Without_the_push_permission_the_commits_stay_on_the_local_branch_and_no_pr_is_opened()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"]);
         var id = await CreateCodeAutomationAsync(push: false);
 
@@ -207,7 +205,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task A_step_without_commits_does_not_push_or_open_a_pr()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"], hook: null);
         var id = await CreateCodeAutomationAsync();
 
@@ -221,7 +218,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task When_the_pr_cannot_be_opened_the_step_fails_but_the_pushed_work_is_kept()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"], ghFails: true);
         var id = await CreateCodeAutomationAsync();
 
@@ -239,7 +235,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Isolated_copy_policy_works_on_a_separate_copy_and_never_touches_the_users_uncommitted_files()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"], policy: "IsolatedCopy");
         File.AppendAllText(Path.Combine(_repo, "README.md"), "alteração do usuário\n");
         File.WriteAllText(Path.Combine(_repo, "rascunho.txt"), "ainda não salvo\n");
@@ -261,7 +256,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Fail_policy_stops_the_step_with_a_configuration_error_before_calling_the_claude()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"], policy: "Fail");
         File.WriteAllText(Path.Combine(_repo, "rascunho.txt"), "ainda não salvo\n");
         var id = await CreateCodeAutomationAsync();
@@ -280,7 +274,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task A_branch_name_already_taken_gets_a_numeric_suffix()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"]);
         var id = await CreateCodeAutomationAsync(push: false);
 
@@ -299,7 +292,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Context_files_inside_the_workspace_are_attached_and_the_total_is_limited_to_100_kb()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["etapa-codigo.jsonl"]);
         Run("docs");
         File.WriteAllText(Path.Combine(_repo, "docs", "arquitetura.md"), "Camadas: Domain, Application.");
@@ -333,7 +325,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task A_fixture_with_a_denied_tool_lists_the_blocked_actions_and_still_succeeds()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["ferramenta-negada.jsonl"], hook: null);
         var id = await _kit.CreateAutomationAsync(steps: [Step("livre")]);
 
@@ -347,7 +338,6 @@ public class StepExecutionEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task A_network_fixture_leaves_the_run_waiting_for_the_first_backoff()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync(["rede.jsonl"], hook: null);
         var network = await RunNowAsync(await _kit.CreateAutomationAsync(steps: [Step("livre")]));
 

@@ -20,24 +20,8 @@ public sealed class FakeGh
     public static FakeGh Create(TempDirectory temp, bool fail = false)
     {
         var directory = temp.Combine("fake-gh-" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(directory);
-        var scriptPath = Path.Combine(directory, "gh");
-
-        var script = $$"""
-            #!/usr/bin/env bash
-            DIR='{{directory.Replace("'", "'\\''")}}'
-            n=$(( $(cat "$DIR/calls.count" 2>/dev/null || echo 0) + 1 ))
-            echo "$n" > "$DIR/calls.count"
-            printf '%s\0' "$@" > "$DIR/args.bin"
-            pwd > "$DIR/cwd.txt"
-            if [ "{{(fail ? 1 : 0)}}" = "1" ]; then echo "gh: não autenticado" >&2; exit 1; fi
-            echo "{{PullRequestUrl}}"
-            """;
-        File.WriteAllText(scriptPath, script.Replace("\r\n", "\n"), new UTF8Encoding(false));
-        if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(scriptPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-
-        return new FakeGh(directory, scriptPath);
+        var executable = FakeCliInstaller.Install(directory, "gh", new { kind = "gh", fail, output = PullRequestUrl });
+        return new FakeGh(directory, executable);
     }
 
     public int CallCount => File.Exists(Path.Combine(_directory, "calls.count"))

@@ -199,6 +199,13 @@ public class RunApiTests : IAsyncLifetime
             seen = states.Where(s => s.RunId == run).Select(s => s.To).ToList();
         Assert.Equal(new[] { "Scheduled", "Queued", "Running", "Completed" }, seen.Distinct());
 
+        // O status da fila sai depois do evento do run (o handler consulta o banco antes de publicá-lo): espera o último chegar.
+        Assert.True(await ClaudeTestKit.WaitUntilAsync(() =>
+        {
+            lock (queueStatuses)
+                return queueStatuses.Count > 0 && queueStatuses[^1].GetProperty("running").GetInt32() == 0;
+        }));
+
         lock (queueStatuses)
         {
             Assert.Contains(queueStatuses, q => q.GetProperty("running").GetInt32() == 1);

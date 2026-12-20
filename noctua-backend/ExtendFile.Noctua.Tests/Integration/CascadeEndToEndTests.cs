@@ -105,7 +105,6 @@ public class CascadeEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Research_condition_plan_approval_and_one_pull_request_per_feature()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync();
         var id = await CreateAutomationAsync();
         var mainBefore = GitTestHelper.Run(_repo, "rev-parse", "main");
@@ -170,7 +169,6 @@ public class CascadeEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task The_user_can_edit_the_plan_when_approving_and_the_implementation_receives_the_edited_version()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync();
         var id = await CreateAutomationAsync();
         _kit.Clock.Advance(TimeSpan.FromMinutes(1));
@@ -190,7 +188,6 @@ public class CascadeEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Rejecting_the_plan_ends_the_run_without_implementing_anything()
     {
-        if (!FakeClaude.IsSupported) return;
         await StartAsync();
         var id = await CreateAutomationAsync();
         _kit.Clock.Advance(TimeSpan.FromMinutes(1));

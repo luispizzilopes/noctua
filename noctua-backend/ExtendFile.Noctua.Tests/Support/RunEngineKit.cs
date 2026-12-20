@@ -60,9 +60,9 @@ public sealed class RunEngineKit : IDisposable
     private RunEngineKit(bool worker, bool recovery, bool scheduler, TempDirectory? home, PipelineOptions? pipeline = null)
     {
         _pipeline = pipeline;
-        var fake = FakeClaude.IsSupported ? FakeClaude.Create(_temp, pipeline?.Claude) : null;
+        var fake = FakeClaude.Create(_temp, pipeline?.Claude);
         Claude = fake;
-        Gh = pipeline is null || !FakeClaude.IsSupported ? null : FakeGh.Create(_temp, pipeline.GhFails);
+        Gh = pipeline is null ? null : FakeGh.Create(_temp, pipeline.GhFails);
 
         Factory = home is null
             ? Build(worker, recovery, scheduler, fake)

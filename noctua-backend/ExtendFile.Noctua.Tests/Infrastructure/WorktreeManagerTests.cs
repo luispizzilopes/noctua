@@ -122,7 +122,6 @@ public class WorktreeManagerTests : IDisposable
     [Fact]
     public async Task The_pull_request_service_refuses_to_open_a_pr_from_the_base_branch()
     {
-        if (!FakeClaude.IsSupported) return;
         var gh = FakeGh.Create(_temp);
 
         var refused = await new GhCliService(gh.ScriptPath).CreateAsync(_repo, "main", "main", "t", "b");

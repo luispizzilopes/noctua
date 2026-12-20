@@ -181,6 +181,8 @@ ExtendFile.Noctua.Tests/
 ├── Infrastructure/   ← ClaudeCodeCliRunner com CLI falso, git em repositório temporário, persistência
 ├── Integration/      ← API completa (NoctuaWebApplicationFactory) + SQLite real em arquivo temporário
 ├── Fixtures/         ← ClaudeCode (stream-json) e Portability
-├── Support/          ← FakeClaude, TempDirectory, TestEndpoints, helpers
+├── Support/          ← FakeClaude, FakeGh, FakeCliInstaller, TempDirectory, TestEndpoints, helpers
 └── TestFactories.cs
+
+ExtendFile.Noctua.Tests.FakeCli/   ← executável do CLI falso (claude e gh), copiado para a saída dos testes
 ```

@@ -44,7 +44,6 @@ public class ClaudeUsageApiTests : IDisposable
     [Fact]
     public async Task Usage_is_empty_until_the_first_call_to_claude_and_never_spends_usage_to_read()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory("sucesso-com-limites.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
 
@@ -58,7 +57,6 @@ public class ClaudeUsageApiTests : IDisposable
     [Fact]
     public async Task Refreshing_makes_a_minimal_call_and_reports_session_and_weekly_usage()
     {
-        if (!FakeClaude.IsSupported) return;
         using var factory = NewFactory("sucesso-com-limites.jsonl");
         using var client = await factory.CreateAuthenticatedClientAsync();
 
