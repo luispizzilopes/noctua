@@ -1,6 +1,7 @@
 import { Chip, Muted, Row, StatusChip } from '../../../../components/common';
 import { stepRunStates } from '../../../../data/runStates';
-import type { RunResponse, StepRunResponse } from '../../../../types/run';
+import type { RunResponse } from '../../../../types/run';
+import { stepOutputFields } from '../../../../utils/stepOutput';
 import {
   formatCost,
   formatDateTime,
@@ -19,16 +20,6 @@ const TONE_VAR = {
   accent: 'accent',
 } as const;
 
-function fields(step: StepRunResponse): string | null {
-  const json = step.output?.fieldsJson;
-  if (!json || json === '{}') return null;
-  try {
-    return JSON.stringify(JSON.parse(json), null, 2);
-  } catch {
-    return json;
-  }
-}
-
 interface StepTimelineProps {
   run: RunResponse;
   stepNames: Record<string, string>;
@@ -43,7 +34,7 @@ export function StepTimeline({ run, stepNames }: StepTimelineProps) {
       {run.steps.map((step) => {
         const state = stepRunStates[step.state];
         const details = step.details;
-        const output = fields(step);
+        const output = stepOutputFields(step);
         const duration = step.finishedAtUtc
           ? formatDuration(
               new Date(step.finishedAtUtc).getTime() - new Date(step.startedAtUtc).getTime(),

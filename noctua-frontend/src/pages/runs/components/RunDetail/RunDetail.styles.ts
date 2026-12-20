@@ -41,3 +41,8 @@ export const Facts = styled.dl`
     margin: 2px 0 0;
   }
 `;
+
+export const ViewBar = styled.div`
+  display: flex;
+  justify-content: flex-end;
+`;

@@ -17,6 +17,7 @@ import {
 import { isFinalState, runStates, triggerKinds } from '../../../../data/runStates';
 import { useAutomation } from '../../../../hooks/useAutomation';
 import { useRun, useRunActions } from '../../../../hooks/useRuns';
+import { useTimelineView } from '../../../../hooks/useTimelineView';
 import type { RejectMode } from '../../../../types/run';
 import { formatDateTime, formatDuration } from '../../../../utils/formatters';
 import { RejectModal } from '../../../../components/forms/RejectModal/RejectModal';
@@ -24,7 +25,9 @@ import { ApprovalPanel } from '../ApprovalPanel/ApprovalPanel';
 import { LiveLog } from '../LiveLog/LiveLog';
 import { ResultPanel } from '../ResultPanel/ResultPanel';
 import { StepTimeline } from '../StepTimeline/StepTimeline';
-import { Actions, Body, Facts, Header } from './RunDetail.styles';
+import { StepTimelineSimple } from '../StepTimelineSimple/StepTimelineSimple';
+import { TimelineViewSwitch } from '../TimelineViewSwitch/TimelineViewSwitch';
+import { Actions, Body, Facts, Header, ViewBar } from './RunDetail.styles';
 
 const TABS = [
   { id: 'timeline', label: 'Linha do tempo' },
@@ -39,6 +42,7 @@ export function RunDetail({ runId }: { runId: string }) {
   const { automation } = useAutomation(run?.automationId);
   const actions = useRunActions();
   const [tab, setTab] = useState('timeline');
+  const [timelineView, setTimelineView] = useTimelineView();
   const [dialog, setDialog] = useState<'cancel' | 'rerun' | 'reject' | null>(null);
   const [rerunMode, setRerunMode] = useState<'start' | 'failed'>('start');
 
@@ -205,7 +209,18 @@ export function RunDetail({ runId }: { runId: string }) {
         </Card>
 
         <Tabs items={TABS} active={tab} onChange={setTab} />
-        {tab === 'timeline' && <StepTimeline run={run} stepNames={stepNames} />}
+        {tab === 'timeline' && (
+          <>
+            <ViewBar>
+              <TimelineViewSwitch value={timelineView} onChange={setTimelineView} />
+            </ViewBar>
+            {timelineView === 'detailed' ? (
+              <StepTimeline run={run} stepNames={stepNames} />
+            ) : (
+              <StepTimelineSimple run={run} stepNames={stepNames} />
+            )}
+          </>
+        )}
         {tab === 'log' && <LiveLog runId={runId} live={!final} />}
         {tab === 'result' && <ResultPanel run={run} />}
       </Body>
