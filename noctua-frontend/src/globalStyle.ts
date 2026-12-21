@@ -63,7 +63,8 @@ const GlobalStyle = createGlobalStyle`
     --violet: #525252;
     --info-bg: rgba(23, 23, 23, 0.05);
     --violet-bg: rgba(23, 23, 23, 0.05);
-    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    /* Sem brilho no claro: o realce branco do tema escuro aparecia como uma linha branca no topo dos botões. */
+    --highlight: 0 0 0 0 transparent;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   }
 
