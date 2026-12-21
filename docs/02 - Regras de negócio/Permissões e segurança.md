@@ -23,6 +23,8 @@ Como as execuções rodam sem ninguém olhando, cada etapa só pode fazer o que 
 | Enviar código e abrir PR | Bloqueada | Nunca envia para a branch principal |
 
 - **RN-P04.** O modo "sem restrições" existe apenas para usuários avançados, exige confirmação dupla e mostra um selo de alerta na automação e em cada execução.
+- **RN-P11.** A aba "Ferramentas" mostra o que está instalado na máquina (linguagens, gerenciadores de pacotes e ferramentas de um catálogo fixo) e sugere os comandos para liberar em "Executar comandos". Só roda `--version` dos programas do catálogo; nada é instalado nem alterado.
+- **RN-P12.** A aba "Integrações (MCP)" lista o que o Claude Code da máquina tem configurado (`claude mcp list`), com o estado de cada uma e o nome para liberar em "Usar integrações (MCP)". Mostra só nome, host ou programa e estado: argumentos, cabeçalhos e arquivos de configuração do Claude nunca são lidos ou exibidos.
 - **RN-P05.** Ação não permitida é negada, registrada no log e listada no resultado ("ações bloqueadas"), para o usuário decidir se libera.
 
 ## Repositórios de código

@@ -14,6 +14,9 @@ public sealed class ClaudeCodeSettings
     /// <summary>Limite para comandos locais e rápidos (<c>--version</c>, <c>auth status</c>, <c>--help</c>).</summary>
     public TimeSpan QuickCommandTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
+    /// <summary>Limite do <c>claude mcp list</c>, que conecta em cada integração para saber se responde.</summary>
+    public TimeSpan McpListTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
     /// <summary>Limite do teste de modelo, que faz uma chamada de verdade ao Claude Code.</summary>
     public TimeSpan ModelTestTimeout { get; set; } = TimeSpan.FromSeconds(90);
 

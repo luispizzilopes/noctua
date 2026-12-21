@@ -40,17 +40,17 @@ function renderAt(path: string) {
 }
 
 describe('AppLayout', () => {
-  it('mostra todos os itens do menu e o título da seção atual', () => {
+  it('mostra todos os itens do menu e o dia e a hora no cabeçalho', () => {
     renderAt('/runs');
     for (const item of navItems)
       expect(screen.getByRole('link', { name: item.label })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Execuções');
+    expect(document.querySelector('header time')?.textContent).toMatch(/\d{2}:\d{2}/);
   });
 
   it('destaca a seção atual e navega pelo menu', async () => {
     renderAt('/');
     await userEvent.click(screen.getByRole('link', { name: 'Configurações' }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Configurações');
+    expect(screen.getByText('conteúdo')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Configurações' }).className).toMatch(/active/);
   });
 

@@ -5,8 +5,10 @@ using ExtendFile.Noctua.Application.Modules.Instance.Commands.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Commands.SetupInstance;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetClaudeUsage;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetGitProfile;
+using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstalledTools;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceHealth;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetInstanceStatus;
+using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetMcpServers;
 using ExtendFile.Noctua.Application.Modules.Instance.Queries.GetPublicInstanceStatus;
 using ExtendFile.Noctua.Application.Modules.Instance.Requests.TestClaudeModel;
 using ExtendFile.Noctua.Application.Modules.Instance.Responses;
@@ -138,4 +140,25 @@ public class InstanceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GitProfile(CancellationToken cancellationToken)
         => (await _mediator.Send(new GetGitProfileQuery(), cancellationToken)).ToActionResult(this);
+
+    /// <summary>
+    /// Linguagens, gerenciadores de pacotes e ferramentas instalados na máquina (versão de cada uma), com os comandos para liberar
+    /// nas permissões de uma etapa. Roda <c>--version</c> só nos programas do catálogo.
+    /// </summary>
+    [HttpGet("tools")]
+    [ProducesResponseType(typeof(InstalledToolsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> InstalledTools(CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetInstalledToolsQuery(), cancellationToken)).ToActionResult(this);
+
+    /// <summary>
+    /// As integrações (MCP) do Claude Code da máquina e o estado de cada uma. O Claude Code testa a conexão de cada servidor,
+    /// então pode levar alguns segundos. Conflito se o Claude Code não está instalado.
+    /// </summary>
+    [HttpGet("mcp")]
+    [ProducesResponseType(typeof(McpServersResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> McpServers(CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetMcpServersQuery(), cancellationToken)).ToActionResult(this);
 }

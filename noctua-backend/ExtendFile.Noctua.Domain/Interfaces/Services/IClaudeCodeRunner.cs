@@ -26,4 +26,10 @@ public interface IClaudeCodeRunner
     /// (<c>Accepted = false</c>); só erro que impede concluir (limite, rede, CLI ausente) vira erro.
     /// </summary>
     Task<ErrorOr<ClaudeModelTestResult>> TestModelAsync(string model, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As integrações (MCP) configuradas no Claude Code, com o estado de cada uma (<c>claude mcp list</c>, que testa a conexão
+    /// e por isso pode levar alguns segundos). Erro só quando o CLI não está instalado ou não respondeu.
+    /// </summary>
+    Task<ErrorOr<IReadOnlyList<McpServerInfo>>> ListMcpServersAsync(CancellationToken cancellationToken = default);
 }

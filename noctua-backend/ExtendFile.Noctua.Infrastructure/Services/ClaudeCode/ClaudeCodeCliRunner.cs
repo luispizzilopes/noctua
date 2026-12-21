@@ -73,6 +73,9 @@ public sealed class ClaudeCodeCliRunner : IClaudeCodeRunner
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
         => _probe.ListModelAliasesAsync(cancellationToken);
 
+    public Task<ErrorOr<IReadOnlyList<McpServerInfo>>> ListMcpServersAsync(CancellationToken cancellationToken = default)
+        => _probe.ListMcpServersAsync(cancellationToken);
+
     public async Task<ErrorOr<ClaudeModelTestResult>> TestModelAsync(string model, CancellationToken cancellationToken = default)
     {
         if (!ClaudeCommandBuilder.IsValidModel(model))

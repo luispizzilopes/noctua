@@ -60,7 +60,55 @@ export interface GitProfile {
   email: string | null;
 }
 
+export interface InstalledTool {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  // O Noctua precisa dela para rodar.
+  required: boolean;
+  installed: boolean;
+  version: string | null;
+  // O que colocar em "Comandos liberados" de uma etapa (já com o programa que existe nesta máquina).
+  suggestedCommands: string[];
+}
+
+export interface InstalledToolsResponse {
+  tools: InstalledTool[];
+  checkedAtUtc: string;
+}
+
+export type McpServerState = 'connected' | 'needsAuthentication' | 'failed';
+
+export interface McpServer {
+  name: string;
+  // O nome para colocar em "Integrações (MCP) liberadas" de uma etapa.
+  permissionName: string;
+  kind: 'remote' | 'local';
+  // Host (remoto) ou nome do programa (local); nunca argumentos.
+  origin: string;
+  // Conector da conta Claude (claude.ai), não configurado nesta máquina.
+  connector: boolean;
+  state: McpServerState;
+}
+
+export interface McpServersResponse {
+  servers: McpServer[];
+  checkedAtUtc: string;
+}
+
 export const instanceService = {
+  // O Claude Code testa a conexão de cada integração: pode levar alguns segundos.
+  async getMcpServers(): Promise<McpServersResponse> {
+    const { data } = await api.get<McpServersResponse>('/api/v1/instance/mcp', { timeout: 90_000 });
+    return data;
+  },
+
+  async getInstalledTools(): Promise<InstalledToolsResponse> {
+    const { data } = await api.get<InstalledToolsResponse>('/api/v1/instance/tools');
+    return data;
+  },
+
   async getClaudeUsage(): Promise<ClaudeUsage> {
     const { data } = await api.get<ClaudeUsage>('/api/v1/instance/claude/usage');
     return data;

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ErrorOr;
 using System.Text.RegularExpressions;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Modules.Claude.Enums;
@@ -72,6 +73,21 @@ public sealed partial class ClaudeEnvironmentProbe
         {
             _lock.Release();
         }
+    }
+
+    /// <summary>As integrações (MCP) do Claude Code; só leitura. Erro se o CLI não existe ou não respondeu a tempo.</summary>
+    public async Task<ErrorOr<IReadOnlyList<McpServerInfo>>> ListMcpServersAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await ClaudeProcess.RunToCompletionAsync(
+            _settings.BinaryPath, ["mcp", "list"], _settings.McpListTimeout, cancellationToken);
+
+        if (!result.Started)
+            return Error.Conflict("Claude.Mcp.NotInstalled", InstallHint);
+        if (result.TimedOut || result.ExitCode != 0)
+            return Error.Conflict("Claude.Mcp.Unavailable", "O Claude Code não respondeu à lista de integrações. Tente de novo em instantes.");
+
+        IReadOnlyList<McpServerInfo> servers = ClaudeMcpListParser.Parse(result.StandardOutput);
+        return ErrorOrFactory.From(servers);
     }
 
     private async Task<ClaudeEnvironmentStatus> ProbeAsync(CancellationToken cancellationToken)

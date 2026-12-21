@@ -94,6 +94,7 @@ public static class InfrastructureDependencyInjection
     {
         services.AddSingleton<IPathResolver, PathResolver>();
         services.AddSingleton<IFolderPicker, FolderPickerService>();
+        services.AddSingleton<IToolProbe, ToolProbe>();
         services.AddSingleton<IGitService>(_ => new GitCliService(configuration["Git:BinaryPath"] ?? "git"));
         services.AddSingleton<IWorktreeManager>(provider => new WorktreeManager(configuration["Git:BinaryPath"] ?? "git", provider.GetService<ILoggerManager>()));
         services.AddSingleton<IPullRequestService>(_ => new GhCliService(configuration["Gh:BinaryPath"] ?? "gh"));

@@ -73,6 +73,9 @@ public sealed class ScriptedClaudeRunner : IClaudeCodeRunner
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>([]);
 
+    public Task<ErrorOr<IReadOnlyList<McpServerInfo>>> ListMcpServersAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(ErrorOrFactory.From((IReadOnlyList<McpServerInfo>)Array.Empty<McpServerInfo>()));
+
     public Task<ErrorOr<ClaudeModelTestResult>> TestModelAsync(string model, CancellationToken cancellationToken = default)
         => Task.FromResult<ErrorOr<ClaudeModelTestResult>>(new ClaudeModelTestResult(true, model, "ok"));
 }

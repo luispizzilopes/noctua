@@ -16,6 +16,8 @@ import { SettingsPage } from '../pages/settings/SettingsPage';
 import { EmailPage } from '../pages/email/EmailPage';
 import { SecretsPage } from '../pages/secrets/SecretsPage';
 import { WorkspacesPage } from '../pages/workspaces/WorkspacesPage';
+import { ToolsPage } from '../pages/tools/ToolsPage';
+import { McpPage } from '../pages/mcp/McpPage';
 import { PrivateRoutes } from './PrivateRoutes';
 
 export const router = createBrowserRouter([
@@ -40,6 +42,8 @@ export const router = createBrowserRouter([
           { path: '/notifications', element: <NotificationsPage /> },
           { path: '/model-profiles', element: <ModelProfilesPage /> },
           { path: '/workspaces', element: <WorkspacesPage /> },
+          { path: '/tools', element: <ToolsPage /> },
+          { path: '/mcp', element: <McpPage /> },
           { path: '/email', element: <EmailPage /> },
           { path: '/secrets', element: <SecretsPage /> },
           { path: '/settings', element: <SettingsPage /> },

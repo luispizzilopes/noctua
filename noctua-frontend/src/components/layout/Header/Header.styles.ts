@@ -9,13 +9,6 @@ export const Bar = styled.header`
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 
-  h1 {
-    margin: 0;
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 500;
-  }
-
   @media (max-width: 860px) {
     padding: 0 16px;
   }
@@ -51,5 +44,32 @@ export const MenuButton = styled(IconButton)`
 
   @media (max-width: 860px) {
     display: grid;
+  }
+`;
+
+export const Clock = styled.time`
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: var(--text);
+    font-weight: 500;
+    text-transform: capitalize;
+  }
+
+  @media (max-width: 520px) {
+    span:nth-of-type(1) {
+      display: none;
+    }
+    span:nth-of-type(2) {
+      display: none;
+    }
   }
 `;
