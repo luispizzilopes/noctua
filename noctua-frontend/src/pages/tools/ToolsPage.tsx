@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Check, CircleAlert, Copy, RefreshCw, Search as SearchIcon, ShieldCheck } from 'lucide-react';
+import {
+  Check,
+  CircleAlert,
+  Copy,
+  RefreshCw,
+  Search as SearchIcon,
+  ShieldCheck,
+} from 'lucide-react';
 import {
   Button,
   Chip,
@@ -105,7 +112,12 @@ export function ToolsPage() {
               <span>
                 {installedCount} de {tools.length} ferramentas encontradas
               </span>
-              <ProgressBar value={installedCount} max={tools.length} label="Ferramentas encontradas" thin />
+              <ProgressBar
+                value={installedCount}
+                max={tools.length}
+                label="Ferramentas encontradas"
+                thin
+              />
             </Counter>
           </Summary>
 
@@ -130,7 +142,10 @@ export function ToolsPage() {
           </Toolbar>
 
           {visible.length === 0 && (
-            <EmptyState title="Nenhuma ferramenta encontrada" description="Mude o filtro ou a busca." />
+            <EmptyState
+              title="Nenhuma ferramenta encontrada"
+              description="Mude o filtro ou a busca."
+            />
           )}
 
           {CATEGORY_ORDER.map((category) => {
@@ -174,7 +189,11 @@ function ToolItem({ tool, copied, onCopy }: ToolItemProps) {
           <h4>{tool.name}</h4>
           <p>{tool.description}</p>
         </Titles>
-        {tool.installed ? <Chip tone="ok">{tool.version}</Chip> : <Chip tone={tool.required ? 'err' : 'muted'}>ausente</Chip>}
+        {tool.installed ? (
+          <Chip tone="ok">{tool.version}</Chip>
+        ) : (
+          <Chip tone={tool.required ? 'err' : 'muted'}>ausente</Chip>
+        )}
       </CardHead>
       {tool.installed ? (
         <Commands>

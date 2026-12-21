@@ -7,7 +7,7 @@ import type {
 } from '../../../../services/notification/notificationService';
 import { formatDateTime } from '../../../../utils/formatters';
 import { notificationLink } from '../../../../utils/notificationLink';
-import { Item } from './NotificationItem.styles';
+import { Item, UnreadDot } from './NotificationItem.styles';
 
 const ACTION_LABEL: Record<NotificationAction, string> = {
   Approve: 'Aprovar',
@@ -38,8 +38,12 @@ export function NotificationItem({ notification, busy, onAction, onRead }: Notif
     : null;
 
   return (
-    <Item $unread={!notification.read}>
+    <Item
+      $unread={!notification.read}
+      $rail={priority.tone === 'err' ? 'err' : priority.tone === 'warn' ? 'warn' : 'none'}
+    >
       <Row $wrap $gap={8}>
+        {!notification.read && <UnreadDot aria-label="Não lida" role="img" />}
         <strong>
           {notification.title}
           {notification.count > 1 ? ` (${notification.count}×)` : ''}

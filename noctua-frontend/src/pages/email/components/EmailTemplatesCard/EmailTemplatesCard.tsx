@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   Button,
-  Card,
+  CardGrid,
   Chip,
   ConfirmDialog,
   EmptyState,
   FormError,
-  ListItem,
+  ItemCard,
   Loading,
-  Muted,
-  Spacer,
+  SectionHeader,
   Stack,
   useToast,
 } from '../../../../components/common';
@@ -53,72 +52,78 @@ export function EmailTemplatesCard() {
     }
   }
 
-  return (
-    <Card
-      title="Modelos de e-mail"
-      actions={
-        <Button
-          size="sm"
-          onClick={() => {
-            create.reset();
-            preview.reset();
-            setEditing('new');
-          }}
-        >
-          <Plus size={14} /> Adicionar
-        </Button>
-      }
+  const addButton = (
+    <Button
+      variant="primary"
+      onClick={() => {
+        create.reset();
+        preview.reset();
+        setEditing('new');
+      }}
     >
-      <Stack $gap={8}>
-        <Muted>
-          Texto simples ou HTML reutilizável pelas automações. Quem não quiser um modelo pode
-          escrever uma mensagem simples direto na automação.
-        </Muted>
-        {loading && <Loading />}
-        <FormError message={error} />
-        {!loading && templates.length === 0 && (
-          <EmptyState
-            title="Nenhum modelo"
-            description="Crie um modelo com o assunto e o corpo que as automações vão enviar."
-          />
-        )}
-        <div>
-          {templates.map((template) => (
-            <ListItem key={template.id}>
-              <Stack $gap={2}>
-                <strong>{template.name}</strong>
-                <Muted>{template.description ?? template.subject}</Muted>
-              </Stack>
-              <Spacer />
+      <Plus size={14} /> Novo modelo
+    </Button>
+  );
+
+  return (
+    <Stack>
+      <SectionHeader
+        title="Modelos de mensagem"
+        description="Texto simples ou HTML reutilizável pelas automações. Quem não quiser um modelo pode escrever uma mensagem simples direto na automação."
+        actions={templates.length > 0 ? addButton : undefined}
+      />
+      {loading && <Loading />}
+      <FormError message={error} />
+      {!loading && templates.length === 0 && (
+        <EmptyState
+          framed
+          title="Nenhum modelo de mensagem"
+          description="Crie um modelo com o assunto e o corpo que as automações vão enviar."
+          action={addButton}
+        />
+      )}
+      <CardGrid>
+        {templates.map((template) => (
+          <ItemCard
+            key={template.id}
+            icon={FileText}
+            title={template.name}
+            subtitle={template.subject}
+            description={template.description ?? undefined}
+            badges={
               <Chip tone={template.format === 'Html' ? 'info' : 'muted'}>
                 {emailFormatOptions.find((o) => o.value === template.format)?.label}
               </Chip>
-              <Button
-                size="sm"
-                aria-label={`Editar ${template.name}`}
-                onClick={() => {
-                  update.reset();
-                  preview.reset();
-                  setEditing(template);
-                }}
-              >
-                <Pencil size={14} />
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                aria-label={`Excluir ${template.name}`}
-                onClick={() => {
-                  remove.reset();
-                  setDeleting(template);
-                }}
-              >
-                <Trash2 size={14} />
-              </Button>
-            </ListItem>
-          ))}
-        </div>
-      </Stack>
+            }
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  aria-label={`Editar ${template.name}`}
+                  onClick={() => {
+                    update.reset();
+                    preview.reset();
+                    setEditing(template);
+                  }}
+                >
+                  <Pencil size={14} /> Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  aria-label={`Excluir ${template.name}`}
+                  onClick={() => {
+                    remove.reset();
+                    setDeleting(template);
+                  }}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </>
+            }
+          />
+        ))}
+      </CardGrid>
       {editing && (
         <EmailTemplateFormModal
           template={editing === 'new' ? null : editing}
@@ -145,6 +150,6 @@ export function EmailTemplatesCard() {
           ser excluídos.
         </ConfirmDialog>
       )}
-    </Card>
+    </Stack>
   );
 }

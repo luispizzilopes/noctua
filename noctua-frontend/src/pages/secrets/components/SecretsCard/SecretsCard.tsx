@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import {
   Button,
-  Card,
-  Chip,
+  Callout,
+  CardGrid,
   ConfirmDialog,
   EmptyState,
   FormError,
-  ListItem,
+  ItemCard,
   Loading,
-  Muted,
-  Spacer,
+  Row,
+  SearchField,
+  SectionHeader,
   Stack,
+  StatusDot,
   useToast,
 } from '../../../../components/common';
 import { useSecretMutations, useSecrets } from '../../../../hooks/useSecrets';
@@ -24,6 +26,7 @@ export function SecretsCard() {
   const toast = useToast();
   const [editing, setEditing] = useState<SecretResponse | 'new' | null>(null);
   const [deleting, setDeleting] = useState<SecretResponse | null>(null);
+  const [query, setQuery] = useState('');
 
   const saveMutation = editing === 'new' ? create : update;
 
@@ -52,58 +55,91 @@ export function SecretsCard() {
     }
   }
 
+  const term = query.trim().toLowerCase();
+  const visible = secrets.filter(
+    (secret) => !term || `${secret.name} ${secret.description ?? ''}`.toLowerCase().includes(term),
+  );
+
+  const addButton = (
+    <Button variant="primary" onClick={() => setEditing('new')}>
+      <Plus size={14} /> Novo segredo
+    </Button>
+  );
+
   return (
-    <Card
-      title="Cofre de segredos"
-      actions={
-        <Button size="sm" onClick={() => setEditing('new')}>
-          <Plus size={14} /> Adicionar
-        </Button>
-      }
-    >
-      <Stack $gap={8}>
-        <Muted>
-          Os valores são cifrados, mascarados nos logs e nunca exibidos depois de salvos.
-        </Muted>
-        {loading && <Loading />}
-        <FormError message={error} />
-        {!loading && secrets.length === 0 && (
-          <EmptyState
-            title="Nenhum segredo"
-            description="Guarde tokens e chaves usados pelas automações."
+    <Stack>
+      <Callout icon={ShieldCheck} title="Guardado só nesta máquina">
+        Os valores são cifrados, mascarados nos logs e nunca exibidos depois de salvos. As
+        automações os usam pelo nome.
+      </Callout>
+      {secrets.length > 0 && (
+        <SectionHeader
+          title={`${secrets.length} ${secrets.length === 1 ? 'segredo' : 'segredos'}`}
+          actions={
+            <Row>
+              {secrets.length > 5 && (
+                <SearchField value={query} onChange={setQuery} placeholder="Buscar segredo" />
+              )}
+              {addButton}
+            </Row>
+          }
+        />
+      )}
+      {loading && <Loading />}
+      <FormError message={error} />
+      {!loading && secrets.length === 0 && (
+        <EmptyState
+          framed
+          title="O cofre está vazio"
+          description="Guarde tokens e chaves usados pelas automações. Elas os usam pelo nome e o valor nunca aparece nos logs."
+          action={addButton}
+        />
+      )}
+      {secrets.length > 0 && visible.length === 0 && (
+        <EmptyState title="Nenhum segredo encontrado" description="Mude a busca." />
+      )}
+      <CardGrid>
+        {visible.map((secret) => (
+          <ItemCard
+            key={secret.name}
+            icon={KeyRound}
+            mono
+            title={secret.name}
+            subtitle="••••••••••••"
+            description={secret.description ?? undefined}
+            alert={!secret.readable}
+            badges={
+              secret.readable ? (
+                <StatusDot tone="ok">Cifrado</StatusDot>
+              ) : (
+                <StatusDot tone="err">Ilegível: salve o valor de novo</StatusDot>
+              )
+            }
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  aria-label={`Editar ${secret.name}`}
+                  onClick={() => setEditing(secret)}
+                >
+                  <Pencil size={14} /> Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  aria-label={`Excluir ${secret.name}`}
+                  onClick={() => {
+                    remove.reset();
+                    setDeleting(secret);
+                  }}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </>
+            }
           />
-        )}
-        <div>
-          {secrets.map((secret) => (
-            <ListItem key={secret.name}>
-              <Stack $gap={2}>
-                <strong className="mono">{secret.name}</strong>
-                {secret.description && <Muted>{secret.description}</Muted>}
-              </Stack>
-              <Spacer />
-              {!secret.readable && <Chip tone="err">Ilegível</Chip>}
-              <Button
-                size="sm"
-                aria-label={`Editar ${secret.name}`}
-                onClick={() => setEditing(secret)}
-              >
-                <Pencil size={14} />
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                aria-label={`Excluir ${secret.name}`}
-                onClick={() => {
-                  remove.reset();
-                  setDeleting(secret);
-                }}
-              >
-                <Trash2 size={14} />
-              </Button>
-            </ListItem>
-          ))}
-        </div>
-      </Stack>
+        ))}
+      </CardGrid>
       {editing && (
         <SecretFormModal
           secret={editing === 'new' ? null : editing}
@@ -127,6 +163,6 @@ export function SecretsCard() {
           pendência.
         </ConfirmDialog>
       )}
-    </Card>
+    </Stack>
   );
 }

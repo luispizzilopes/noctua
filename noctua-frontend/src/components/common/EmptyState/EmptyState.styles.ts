@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-export const Box = styled.div`
+export const Box = styled.div<{ $framed?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -8,8 +8,11 @@ export const Box = styled.div`
   padding: 48px 16px;
   text-align: center;
   color: var(--muted);
+  ${({ $framed }) =>
+    $framed &&
+    'border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 56px 16px;'}
 
-  svg {
+  > svg {
     color: var(--dim);
     margin-bottom: 8px;
   }

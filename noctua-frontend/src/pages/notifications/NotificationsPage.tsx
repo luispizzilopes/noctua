@@ -8,6 +8,7 @@ import {
   Muted,
   PageHeader,
   Select,
+  Tabs,
   useToast,
 } from '../../components/common';
 import { RejectModal } from '../../components/forms/RejectModal/RejectModal';
@@ -25,7 +26,36 @@ import type {
 } from '../../services/notification/notificationService';
 import type { RejectMode } from '../../types/run';
 import { NotificationItem } from './components/NotificationItem/NotificationItem';
-import { Filters, Pager } from './NotificationsPage.styles';
+import { DayLabel, Filters, Pager, Toolbar } from './NotificationsPage.styles';
+
+const READ_TABS = [
+  { id: 'all', label: 'Todas' },
+  { id: 'false', label: 'Não lidas' },
+  { id: 'true', label: 'Lidas' },
+];
+
+const dayFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
+
+function dayLabel(iso: string): string {
+  const date = new Date(iso);
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(date)) / 86_400_000);
+  if (diff === 0) return 'Hoje';
+  if (diff === 1) return 'Ontem';
+  return dayFormat.format(date);
+}
+
+// Mantém a ordem da lista e abre um grupo novo a cada troca de dia.
+function groupByDay(items: NotificationResponse[]) {
+  const groups: { label: string; items: NotificationResponse[] }[] = [];
+  for (const item of items) {
+    const label = dayLabel(item.lastAtUtc);
+    const last = groups[groups.length - 1];
+    if (last?.label === label) last.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
+  return groups;
+}
 
 const TYPES = (Object.keys(notificationTypes) as NotificationType[]).filter(
   (t) => t !== 'QuietSummary' && t !== 'DailySummary',
@@ -106,6 +136,16 @@ export function NotificationsPage() {
           </Button>
         }
       />
+      <Toolbar>
+        <Tabs
+          items={READ_TABS.map((tab) => ({
+            ...tab,
+            label: tab.id === 'false' && unread > 0 ? `${tab.label} (${unread})` : tab.label,
+          }))}
+          active={read === '' ? 'all' : read}
+          onChange={(id) => change(setRead)(id === 'all' ? '' : (id as 'true' | 'false'))}
+        />
+      </Toolbar>
       <Filters>
         <Select
           aria-label="Tipo"
@@ -137,34 +177,33 @@ export function NotificationsPage() {
             ...automations.map((a) => ({ value: a.id, label: a.name })),
           ]}
         />
-        <Select
-          aria-label="Leitura"
-          value={read}
-          onChange={(e) => change(setRead)(e.target.value as '' | 'true' | 'false')}
-          options={[
-            { value: '', label: 'Lidas e não lidas' },
-            { value: 'false', label: 'Não lidas' },
-            { value: 'true', label: 'Lidas' },
-          ]}
-        />
       </Filters>
       <Card>
         {list.loading && list.notifications.length === 0 && <Loading />}
         <FormError message={list.error} />
         {!list.loading && !list.error && list.notifications.length === 0 && (
           <EmptyState
-            title="Nenhuma notificação"
-            description="Quando algo exigir a sua atenção, aparece aqui."
+            title={read === 'false' ? 'Tudo em dia' : 'Nenhuma notificação'}
+            description={
+              read === 'false'
+                ? 'Você não tem notificações por ler.'
+                : 'Quando algo exigir a sua atenção, aparece aqui.'
+            }
           />
         )}
-        {list.notifications.map((notification) => (
-          <NotificationItem
-            key={notification.id}
-            notification={notification}
-            busy={busyId === notification.id}
-            onAction={handleAction}
-            onRead={handleRead}
-          />
+        {groupByDay(list.notifications).map((group) => (
+          <section key={group.label}>
+            <DayLabel>{group.label}</DayLabel>
+            {group.items.map((notification) => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+                busy={busyId === notification.id}
+                onAction={handleAction}
+                onRead={handleRead}
+              />
+            ))}
+          </section>
         ))}
         {list.totalPages > 1 && (
           <Pager>

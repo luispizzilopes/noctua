@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Folder, GitBranch, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   Button,
-  Card,
+  CardGrid,
   Chip,
   ConfirmDialog,
   EmptyState,
   FormError,
-  ListItem,
+  ItemCard,
   Loading,
-  Muted,
-  Spacer,
+  Row,
+  SearchField,
+  SectionHeader,
   Stack,
+  StatusDot,
   useToast,
 } from '../../../../components/common';
 import { useWorkspaceMutations, useWorkspaces } from '../../../../hooks/useWorkspaces';
@@ -27,6 +29,7 @@ export function WorkspacesCard() {
   const toast = useToast();
   const [editing, setEditing] = useState<WorkspaceResponse | 'new' | null>(null);
   const [deleting, setDeleting] = useState<WorkspaceResponse | null>(null);
+  const [query, setQuery] = useState('');
 
   const saveMutation = editing === 'new' ? create : update;
 
@@ -52,52 +55,92 @@ export function WorkspacesCard() {
     }
   }
 
+  const term = query.trim().toLowerCase();
+  const visible = workspaces.filter(
+    (workspace) => !term || `${workspace.name} ${workspace.path}`.toLowerCase().includes(term),
+  );
+  const unavailable = workspaces.filter((workspace) => !workspace.available).length;
+
+  const addButton = (
+    <Button variant="primary" onClick={() => setEditing('new')}>
+      <Plus size={14} /> Adicionar espaço
+    </Button>
+  );
+
   return (
-    <Card
-      title="Espaços de trabalho"
-      actions={
-        <Button size="sm" onClick={() => setEditing('new')}>
-          <Plus size={14} /> Adicionar
-        </Button>
-      }
-    >
+    <Stack>
+      {workspaces.length > 0 && (
+        <SectionHeader
+          title={`${workspaces.length} ${workspaces.length === 1 ? 'espaço cadastrado' : 'espaços cadastrados'}`}
+          description={
+            unavailable > 0
+              ? `${unavailable} ${unavailable === 1 ? 'pasta não foi encontrada' : 'pastas não foram encontradas'} no computador. Confira o caminho ou remova.`
+              : 'Todas as pastas estão disponíveis. Uma etapa só lê e escreve dentro do espaço atribuído a ela.'
+          }
+          actions={
+            <Row>
+              {workspaces.length > 5 && (
+                <SearchField value={query} onChange={setQuery} placeholder="Buscar espaço" />
+              )}
+              {addButton}
+            </Row>
+          }
+        />
+      )}
       {loading && <Loading />}
       <FormError message={error} />
       {!loading && workspaces.length === 0 && (
         <EmptyState
-          title="Nenhum espaço de trabalho"
-          description="Cadastre as pastas e repositórios em que as automações podem trabalhar."
+          framed
+          title="Nenhum espaço de trabalho ainda"
+          description="Cadastre uma pasta ou um repositório do seu computador para as automações lerem e escreverem nele."
+          action={addButton}
         />
       )}
-      {workspaces.map((workspace) => (
-        <ListItem key={workspace.id}>
-          <Stack $gap={2}>
-            <strong>{workspace.name}</strong>
-            <Muted>{workspace.path}</Muted>
-          </Stack>
-          <Spacer />
-          <Chip tone="muted">{workspace.kind === 'Repository' ? 'Repositório' : 'Pasta'}</Chip>
-          {!workspace.available && <Chip tone="err">Indisponível</Chip>}
-          <Button
-            size="sm"
-            aria-label={`Editar ${workspace.name}`}
-            onClick={() => setEditing(workspace)}
-          >
-            <Pencil size={14} />
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            aria-label={`Excluir ${workspace.name}`}
-            onClick={() => {
-              remove.reset();
-              setDeleting(workspace);
-            }}
-          >
-            <Trash2 size={14} />
-          </Button>
-        </ListItem>
-      ))}
+      {workspaces.length > 0 && visible.length === 0 && (
+        <EmptyState title="Nenhum espaço encontrado" description="Mude a busca." />
+      )}
+      <CardGrid>
+        {visible.map((workspace) => (
+          <ItemCard
+            key={workspace.id}
+            icon={workspace.kind === 'Repository' ? GitBranch : Folder}
+            title={workspace.name}
+            subtitle={workspace.path}
+            alert={!workspace.available}
+            badges={
+              <>
+                <StatusDot tone={workspace.available ? 'ok' : 'err'}>
+                  {workspace.available ? 'Disponível' : 'Indisponível'}
+                </StatusDot>
+                <Chip>{workspace.kind === 'Repository' ? 'Repositório' : 'Pasta'}</Chip>
+              </>
+            }
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  aria-label={`Editar ${workspace.name}`}
+                  onClick={() => setEditing(workspace)}
+                >
+                  <Pencil size={14} /> Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  aria-label={`Excluir ${workspace.name}`}
+                  onClick={() => {
+                    remove.reset();
+                    setDeleting(workspace);
+                  }}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </>
+            }
+          />
+        ))}
+      </CardGrid>
       {editing && (
         <WorkspaceFormModal
           workspace={editing === 'new' ? null : editing}
@@ -120,6 +163,6 @@ export function WorkspacesCard() {
           Excluir <strong>{deleting.name}</strong>? Os arquivos da pasta não são apagados.
         </ConfirmDialog>
       )}
-    </Card>
+    </Stack>
   );
 }

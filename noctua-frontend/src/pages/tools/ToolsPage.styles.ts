@@ -6,7 +6,8 @@ export const Summary = styled.div<{ $ok: boolean }>`
   align-items: center;
   gap: 16px 24px;
   padding: 16px 20px;
-  border: 1px solid ${({ $ok }) => ($ok ? 'color-mix(in srgb, var(--ok) 35%, transparent)' : 'color-mix(in srgb, var(--err) 40%, transparent)')};
+  border: 1px solid
+    ${({ $ok }) => ($ok ? 'color-mix(in srgb, var(--ok) 35%, transparent)' : 'color-mix(in srgb, var(--err) 40%, transparent)')};
   border-radius: var(--radius);
   background: ${({ $ok }) => ($ok ? 'var(--ok-bg)' : 'var(--err-bg)')};
 `;
@@ -128,10 +129,13 @@ export const ToolCard = styled.article<{ $missing: boolean; $alert: boolean }>`
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid ${({ $alert }) => ($alert ? 'color-mix(in srgb, var(--err) 45%, transparent)' : 'var(--line)')};
+  border: 1px solid
+    ${({ $alert }) => ($alert ? 'color-mix(in srgb, var(--err) 45%, transparent)' : 'var(--line)')};
   border-radius: var(--radius);
   background: var(--panel);
-  transition: border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+  transition:
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
 
   ${({ $missing }) =>
     !$missing &&
@@ -176,7 +180,8 @@ export const IconTile = styled.div<{ $color: string | null; $muted?: boolean }>`
   border-radius: 12px;
   color: ${({ $color }) => $color ?? 'var(--text)'};
   background: ${({ $color }) => ($color ? `color-mix(in srgb, ${$color} 14%, transparent)` : 'var(--panel2)')};
-  border: 1px solid ${({ $color }) => ($color ? `color-mix(in srgb, ${$color} 28%, transparent)` : 'var(--line)')};
+  border: 1px solid
+    ${({ $color }) => ($color ? `color-mix(in srgb, ${$color} 28%, transparent)` : 'var(--line)')};
   ${({ $muted }) =>
     $muted &&
     css`
@@ -197,14 +202,17 @@ export const CommandButton = styled.button<{ $copied: boolean }>`
   gap: 6px;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid ${({ $copied }) => ($copied ? 'color-mix(in srgb, var(--ok) 50%, transparent)' : 'var(--line)')};
+  border: 1px solid
+    ${({ $copied }) => ($copied ? 'color-mix(in srgb, var(--ok) 50%, transparent)' : 'var(--line)')};
   border-radius: var(--radius-sm);
   background: ${({ $copied }) => ($copied ? 'var(--ok-bg)' : 'transparent')};
   color: ${({ $copied }) => ($copied ? 'var(--ok)' : 'var(--text)')};
   font-family: var(--font-mono);
   font-size: 12px;
   cursor: pointer;
-  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+  transition:
+    border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease);
 
   svg {
     opacity: 0.55;

@@ -1,20 +1,18 @@
 import { useState } from 'react';
-import { Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { Cpu, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import {
   Button,
-  Card,
-  Chip,
+  CardGrid,
   ConfirmDialog,
   EmptyState,
   FormError,
-  ListItem,
+  ItemCard,
   Loading,
-  Muted,
   PageHeader,
+  SectionHeader,
   Select,
-  Spacer,
   Stack,
-  Table,
+  StatusDot,
   useToast,
 } from '../../components/common';
 import {
@@ -32,7 +30,7 @@ import {
   EFFORT_LABELS,
   ModelProfileFormModal,
 } from './components/ModelProfileFormModal/ModelProfileFormModal';
-import { Content } from './ModelProfilesPage.styles';
+import { Content, UsageBar, UsageList, UsageRow } from './ModelProfilesPage.styles';
 
 const PERIODS = [
   { value: '7', label: 'Últimos 7 dias' },
@@ -49,6 +47,10 @@ export function ModelProfilesPage() {
   const [editing, setEditing] = useState<ModelProfileResponse | 'new' | null>(null);
   const [deleting, setDeleting] = useState<ModelProfileResponse | null>(null);
 
+  const maxTokens = Math.max(
+    0,
+    ...(usage?.byModel ?? []).map((row) => row.inputTokens + row.outputTokens),
+  );
   const saveMutation = editing === 'new' ? create : update;
 
   async function handleSave(payload: ModelProfilePayload) {
@@ -94,105 +96,128 @@ export function ModelProfilesPage() {
           </Button>
         }
       />
-      <Stack>
-        <Card>
+      <Stack $gap={40}>
+        <Stack>
           {loading && <Loading />}
           <FormError message={error} />
           {!loading && profiles.length === 0 && (
             <EmptyState
-              title="Nenhum perfil"
-              description="Crie um perfil para escolher o modelo das etapas."
-            />
-          )}
-          {profiles.map((profile) => (
-            <ListItem key={profile.id}>
-              <Stack $gap={2}>
-                <strong>{profile.name}</strong>
-                <Muted>
-                  {profile.model}
-                  {profile.fallbackModel ? ` → reserva ${profile.fallbackModel}` : ''}
-                  {profile.effort
-                    ? ` · esforço ${EFFORT_LABELS[profile.effort].toLowerCase()}`
-                    : ''}
-                  {` · até ${profile.maxTurns} turnos`}
-                </Muted>
-              </Stack>
-              <Spacer />
-              {profile.isDefault ? (
-                <Chip tone="accent">Padrão</Chip>
-              ) : (
-                <Button
-                  size="sm"
-                  onClick={() => handleSetDefault(profile)}
-                  disabled={setDefault.loading}
-                >
-                  <Star size={14} /> Tornar padrão
+              framed
+              title="Nenhum perfil de modelo"
+              description="Um perfil reúne modelo, esforço e reserva para reutilizar nas etapas das automações."
+              action={
+                <Button variant="primary" onClick={() => setEditing('new')}>
+                  <Plus size={14} /> Criar perfil
                 </Button>
-              )}
-              <Button
-                size="sm"
-                aria-label={`Editar ${profile.name}`}
-                onClick={() => setEditing(profile)}
-              >
-                <Pencil size={14} />
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                aria-label={`Excluir ${profile.name}`}
-                onClick={() => {
-                  remove.reset();
-                  setDeleting(profile);
-                }}
-              >
-                <Trash2 size={14} />
-              </Button>
-            </ListItem>
-          ))}
-        </Card>
-
-        <Card
-          title="Consumo por modelo"
-          actions={
-            <Select
-              aria-label="Período"
-              value={days}
-              onChange={(e) => setDays(e.target.value)}
-              options={PERIODS}
+              }
             />
-          }
-        >
-          {!usage || usage.byModel.length === 0 ? (
-            <EmptyState title="Sem consumo no período" />
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <th>Modelo</th>
-                  <th>Etapas</th>
-                  <th>Tempo</th>
-                  <th>Tokens (entrada / saída)</th>
-                  <th>Custo</th>
-                  <th>Trocas para reserva</th>
-                </tr>
-              </thead>
-              <tbody>
-                {usage.byModel.map((row) => (
-                  <tr key={row.model}>
-                    <td className="mono">{row.model}</td>
-                    <td>{row.steps}</td>
-                    <td>{formatDuration(row.durationMs)}</td>
-                    <td>
-                      {formatTokens(row.inputTokens)} / {formatTokens(row.outputTokens)}
-                    </td>
-                    <td>{formatCost(row.costUsd)}</td>
-                    <td>{row.switchedInSteps}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
           )}
-        </Card>
+          <CardGrid>
+            {profiles.map((profile) => (
+              <ItemCard
+                key={profile.id}
+                icon={profile.isDefault ? Star : Cpu}
+                mono
+                highlight={profile.isDefault}
+                title={profile.name}
+                subtitle={profile.model}
+                badges={
+                  profile.isDefault ? <StatusDot tone="accent">Perfil padrão</StatusDot> : undefined
+                }
+                facts={[
+                  {
+                    label: 'Esforço',
+                    value: profile.effort ? EFFORT_LABELS[profile.effort] : 'Do modelo',
+                  },
+                  { label: 'Turnos', value: `até ${profile.maxTurns}` },
+                  { label: 'Reserva', value: profile.fallbackModel ?? 'Sem reserva' },
+                ]}
+                actions={
+                  <>
+                    {!profile.isDefault && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleSetDefault(profile)}
+                        disabled={setDefault.loading}
+                      >
+                        <Star size={14} /> Tornar padrão
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      aria-label={`Editar ${profile.name}`}
+                      onClick={() => setEditing(profile)}
+                    >
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      aria-label={`Excluir ${profile.name}`}
+                      onClick={() => {
+                        remove.reset();
+                        setDeleting(profile);
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </CardGrid>
+        </Stack>
+
+        <Stack>
+          <SectionHeader
+            title="Consumo por modelo"
+            description="Quanto cada modelo foi usado nas etapas, para decidir onde vale um modelo mais barato."
+            actions={
+              <Select
+                aria-label="Período"
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+                options={PERIODS}
+              />
+            }
+          />
+          {!usage || usage.byModel.length === 0 ? (
+            <EmptyState
+              title="Sem consumo no período"
+              description="Assim que uma automação rodar, o uso de cada modelo aparece aqui."
+            />
+          ) : (
+            <UsageList>
+              {usage.byModel.map((row) => {
+                const tokens = row.inputTokens + row.outputTokens;
+                const percent =
+                  maxTokens > 0 ? Math.max(2, Math.round((tokens / maxTokens) * 100)) : 0;
+                return (
+                  <UsageRow key={row.model}>
+                    <span className="model">{row.model}</span>
+                    <UsageBar aria-hidden>
+                      <span style={{ width: `${percent}%` }} />
+                    </UsageBar>
+                    <span className="figures">
+                      <strong>{formatCost(row.costUsd)}</strong>
+                      <span>
+                        {formatTokens(row.inputTokens)} entrada · {formatTokens(row.outputTokens)}{' '}
+                        saída
+                      </span>
+                      <span>
+                        {row.steps} {row.steps === 1 ? 'etapa' : 'etapas'} ·{' '}
+                        {formatDuration(row.durationMs)}
+                        {row.switchedInSteps > 0
+                          ? ` · ${row.switchedInSteps} ${row.switchedInSteps === 1 ? 'troca' : 'trocas'} para a reserva`
+                          : ''}
+                      </span>
+                    </span>
+                  </UsageRow>
+                );
+              })}
+            </UsageList>
+          )}
+        </Stack>
       </Stack>
 
       {editing && (

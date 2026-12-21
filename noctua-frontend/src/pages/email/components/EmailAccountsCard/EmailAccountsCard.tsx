@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { Pencil, Plus, Send, Trash2 } from 'lucide-react';
+import { Mail, Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import {
   Button,
-  Card,
-  Chip,
+  CardGrid,
   ConfirmDialog,
   EmptyState,
   FormError,
-  ListItem,
+  ItemCard,
   Loading,
-  Muted,
-  Spacer,
+  SectionHeader,
   Stack,
+  StatusDot,
   useToast,
 } from '../../../../components/common';
 import { emailSecurityOptions } from '../../../../data/emailLabels';
@@ -63,86 +62,98 @@ export function EmailAccountsCard() {
     if (done !== null) setTestSent(true);
   }
 
-  return (
-    <Card
-      title="Contas de e-mail"
-      actions={
-        <Button
-          size="sm"
-          onClick={() => {
-            create.reset();
-            setEditing('new');
-          }}
-        >
-          <Plus size={14} /> Adicionar
-        </Button>
-      }
+  const addButton = (
+    <Button
+      variant="primary"
+      onClick={() => {
+        create.reset();
+        setEditing('new');
+      }}
     >
-      <Stack $gap={8}>
-        <Muted>
-          Servidor SMTP que as automações usam para enviar e-mail. A senha é cifrada, mascarada nos
-          logs e nunca exibida depois de salva.
-        </Muted>
-        {loading && <Loading />}
-        <FormError message={error} />
-        {!loading && accounts.length === 0 && (
-          <EmptyState
-            title="Nenhuma conta de e-mail"
-            description="Cadastre uma conta SMTP para que as automações possam enviar e-mails."
+      <Plus size={14} /> Nova conta
+    </Button>
+  );
+
+  return (
+    <Stack>
+      <SectionHeader
+        title="Contas de envio"
+        description="Servidor SMTP que as automações usam para enviar e-mail. A senha é cifrada, mascarada nos logs e nunca exibida depois de salva."
+        actions={accounts.length > 0 ? addButton : undefined}
+      />
+      {loading && <Loading />}
+      <FormError message={error} />
+      {!loading && accounts.length === 0 && (
+        <EmptyState
+          framed
+          title="Nenhuma conta de envio"
+          description="Cadastre uma conta SMTP para que as automações possam enviar e-mails."
+          action={addButton}
+        />
+      )}
+      <CardGrid>
+        {accounts.map((account) => (
+          <ItemCard
+            key={account.id}
+            icon={Mail}
+            title={account.name}
+            subtitle={account.fromAddress}
+            alert={!account.readable}
+            badges={
+              account.readable ? (
+                <StatusDot tone="ok">Pronta para enviar</StatusDot>
+              ) : (
+                <StatusDot tone="err">Senha ilegível: salve de novo</StatusDot>
+              )
+            }
+            facts={[
+              { label: 'Servidor', value: `${account.host}:${account.port}` },
+              {
+                label: 'Segurança',
+                value: emailSecurityOptions
+                  .find((o) => o.value === account.security)
+                  ?.label.split(' (')[0],
+              },
+            ]}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  aria-label={`Testar ${account.name}`}
+                  onClick={() => {
+                    test.reset();
+                    setTestSent(false);
+                    setTesting(account);
+                  }}
+                >
+                  <Send size={14} /> Enviar teste
+                </Button>
+                <Button
+                  size="sm"
+                  aria-label={`Editar ${account.name}`}
+                  onClick={() => {
+                    update.reset();
+                    setEditing(account);
+                  }}
+                >
+                  <Pencil size={14} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  aria-label={`Excluir ${account.name}`}
+                  onClick={() => {
+                    remove.reset();
+                    setDeleting(account);
+                  }}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </>
+            }
           />
-        )}
-        <div>
-          {accounts.map((account) => (
-            <ListItem key={account.id}>
-              <Stack $gap={2}>
-                <strong>{account.name}</strong>
-                <Muted>
-                  {account.fromAddress} · {account.host}:{account.port} ·{' '}
-                  {
-                    emailSecurityOptions
-                      .find((o) => o.value === account.security)
-                      ?.label.split(' (')[0]
-                  }
-                </Muted>
-              </Stack>
-              <Spacer />
-              {!account.readable && <Chip tone="err">Senha ilegível</Chip>}
-              <Button
-                size="sm"
-                aria-label={`Testar ${account.name}`}
-                onClick={() => {
-                  test.reset();
-                  setTestSent(false);
-                  setTesting(account);
-                }}
-              >
-                <Send size={14} />
-              </Button>
-              <Button
-                size="sm"
-                aria-label={`Editar ${account.name}`}
-                onClick={() => {
-                  update.reset();
-                  setEditing(account);
-                }}
-              >
-                <Pencil size={14} />
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                aria-label={`Excluir ${account.name}`}
-                onClick={() => {
-                  remove.reset();
-                  setDeleting(account);
-                }}
-              >
-                <Trash2 size={14} />
-              </Button>
-            </ListItem>
-          ))}
-        </div>
-      </Stack>
+        ))}
+      </CardGrid>
       {editing && (
         <EmailAccountFormModal
           account={editing === 'new' ? null : editing}
@@ -176,6 +187,6 @@ export function EmailAccountsCard() {
           excluídas.
         </ConfirmDialog>
       )}
-    </Card>
+    </Stack>
   );
 }

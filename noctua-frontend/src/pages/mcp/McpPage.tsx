@@ -133,7 +133,12 @@ export function McpPage() {
               <span>
                 {connectedCount} de {servers.length} conectadas
               </span>
-              <ProgressBar value={connectedCount} max={servers.length} label="Integrações conectadas" thin />
+              <ProgressBar
+                value={connectedCount}
+                max={servers.length}
+                label="Integrações conectadas"
+                thin
+              />
             </Counter>
           </Summary>
 
@@ -158,7 +163,10 @@ export function McpPage() {
           </Toolbar>
 
           {visible.length === 0 && (
-            <EmptyState title="Nenhuma integração encontrada" description="Mude o filtro ou a busca." />
+            <EmptyState
+              title="Nenhuma integração encontrada"
+              description="Mude o filtro ou a busca."
+            />
           )}
 
           {GROUPS.map(({ connector, title }) => {
@@ -169,7 +177,8 @@ export function McpPage() {
                 <SectionTitle>
                   {title}
                   <small>
-                    {items.filter((server) => server.state === 'connected').length} de {items.length} conectadas
+                    {items.filter((server) => server.state === 'connected').length} de{' '}
+                    {items.length} conectadas
                   </small>
                 </SectionTitle>
                 <Grid>
@@ -198,7 +207,11 @@ function McpItem({ server, copied, onCopy }: McpItemProps) {
   return (
     <ToolCard $missing={!connected} $alert={server.state === 'failed'}>
       <CardHead>
-        <BrandTile brand={getMcpBrand(server.name, server.connector)} fallback={Plug} muted={!connected} />
+        <BrandTile
+          brand={getMcpBrand(server.name, server.connector)}
+          fallback={Plug}
+          muted={!connected}
+        />
         <Titles>
           <h4>{server.name}</h4>
           <p>
