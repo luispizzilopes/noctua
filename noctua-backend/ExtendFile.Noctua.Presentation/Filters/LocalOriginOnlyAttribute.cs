@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Presentation.Filters;
 /// <summary>
 /// Recusa (403) requisições vindas de páginas de outros sites. Sem <c>Origin</c> (curl, scripts,
 /// o próprio navegador em navegação direta) a requisição passa; com <c>Origin</c>, o host precisa
-/// ser <c>127.0.0.1</c>, <c>localhost</c> ou <c>noctua.localhost</c> (qualquer porta, para o Vite em desenvolvimento).
+/// ser <c>127.0.0.1</c>, <c>localhost</c> ou <c>noctua.internal</c> (qualquer porta, para o Vite em desenvolvimento).
 /// Usado na configuração inicial, a única rota que não exige token.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]

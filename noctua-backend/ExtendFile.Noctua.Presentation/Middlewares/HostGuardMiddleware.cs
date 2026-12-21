@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Presentation.Middlewares;
 /// <summary>
 /// Proteção contra DNS rebinding (RN-P09): um site malicioso pode apontar o próprio domínio para
 /// 127.0.0.1, mas o navegador continua enviando o domínio dele em <c>Host</c>. Só
-/// <c>127.0.0.1:porta</c>, <c>localhost:porta</c> e o nome local fixo <c>noctua.localhost:porta</c> passam.
+/// <c>127.0.0.1:porta</c>, <c>localhost:porta</c> e o nome local fixo <c>noctua.internal:porta</c> passam.
 /// </summary>
 public class HostGuardMiddleware
 {

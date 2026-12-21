@@ -5,7 +5,7 @@ no navegador. Rode da raiz do projeto baixado:   .\install.cmd
 
 .DESCRIPTION
 O Noctua escuta só em 127.0.0.1:15000 e usa o `claude` instalado e autenticado por você. Não exige administrador, a não ser que
-você aceite gravar o apelido noctua.localhost no arquivo hosts (o Windows pede a confirmação do UAC).
+você aceite gravar o apelido noctua.internal no arquivo hosts (o Windows pede a confirmação do UAC).
 
 .PARAMETER Prefix
 Onde o aplicativo fica (padrão: %LOCALAPPDATA%\Noctua).
@@ -17,7 +17,7 @@ Pasta de dados (padrão: $env:NOCTUA_HOME ou ~\.noctua; bancos, segredos e logs)
 Responde "sim" a tudo (instala o .NET se faltar, grava o apelido no hosts).
 
 .PARAMETER NoHosts
-Não grava noctua.localhost no hosts (Chrome, Edge e Firefox resolvem *.localhost sozinhos).
+Não grava noctua.internal no hosts (sem ele, use http://127.0.0.1:porta).
 
 .PARAMETER NoOpen
 Não abre o navegador no fim.
@@ -143,12 +143,12 @@ function Enable-LocalName {
     if (Test-HostsEntry) { Write-Output '  O arquivo hosts já tem o apelido.'; return }
     if ($DryRun) { Write-Output "[dry-run] gravar '127.0.0.1 $NoctuaName $HostsTag' no arquivo hosts (pede confirmação do administrador)"; return }
     if (-not (Confirm-Step "Gravar '$NoctuaName' no arquivo hosts (o Windows pede confirmação de administrador; só aponta para esta máquina)?")) {
-        Write-Output "  Pulado. Chrome, Edge e Firefox resolvem $NoctuaName sozinhos."
+        Write-Output "  Pulado. Use http://127.0.0.1:$NoctuaPort."
         return
     }
     try { Add-HostsEntry } catch { Warn "Não consegui gravar no arquivo hosts: $($_.Exception.Message)" }
     if (Test-HostsEntry) { Write-Output '  Apelido gravado.' }
-    else { Warn "O apelido não foi gravado. Chrome, Edge e Firefox resolvem $NoctuaName sozinhos; para outros programas, adicione a linha '127.0.0.1 $NoctuaName' ao arquivo hosts." }
+    else { Warn "O apelido não foi gravado. Adicione a linha '127.0.0.1 $NoctuaName' ao arquivo hosts para usar o nome; até lá, use http://127.0.0.1:$NoctuaPort." }
 }
 
 # ---------- 6. conferir que subiu, resumir e abrir
@@ -169,7 +169,7 @@ function Wait-ForStart {
 function Write-Summary {
     Write-Output ''
     Say 'Pronto'
-    Write-Output "  Acesse:       $NoctuaUrl   (também http://127.0.0.1:$NoctuaPort)"
+    Write-Output "  Acesse:       $(Get-AccessUrl)   (também http://127.0.0.1:$NoctuaPort)"
     Write-Output "  Dados:        $DataHome"
     Write-Output "  Registros:    $DataHome\logs"
     Write-Output '  Desinstalar:  .\uninstall.cmd'
@@ -184,7 +184,7 @@ function Main {
     Say "Noctua · Windows ($Rid)"
     Write-Output "  aplicativo: $App"
     Write-Output "  dados:      $DataHome"
-    Write-Output "  endereço:   $NoctuaUrl"
+    Write-Output "  endereço:   $(Get-AccessUrl)"
 
     Assert-Requirements
     Invoke-Build
@@ -194,7 +194,7 @@ function Main {
     Wait-ForStart
     Write-Summary
 
-    if (-not $NoOpen -and -not $NoStart -and -not $DryRun) { Start-Process $NoctuaUrl }
+    if (-not $NoOpen -and -not $NoStart -and -not $DryRun) { Start-Process (Get-AccessUrl) }
 }
 
 Main

@@ -6,7 +6,7 @@
 #   --yes          responde "sim" a tudo (instala o .NET se faltar, grava o apelido no /etc/hosts)
 #   --prefix DIR   onde o aplicativo fica (padrão: macOS ~/Library/Application Support/Noctua · Linux ~/.local/share/noctua)
 #   --home DIR     pasta de dados (padrão: $NOCTUA_HOME ou ~/.noctua; bancos, segredos e logs)
-#   --no-hosts     não grava noctua.localhost no /etc/hosts (os navegadores resolvem *.localhost sozinhos)
+#   --no-hosts     não grava noctua.internal no /etc/hosts (sem ele, use http://127.0.0.1:porta)
 #   --no-open      não abre o navegador no fim
 #   --no-start     instala, mas não liga agora (começa no próximo login)
 #   --linger       Linux: inicia no boot, mesmo sem login
@@ -131,9 +131,9 @@ setup_hosts() {
     echo "[dry-run] gravar '127.0.0.1 $NOCTUA_NAME $HOSTS_TAG' no $HOSTS_FILE (sudo)"
   elif confirm "Gravar '$NOCTUA_NAME' no $HOSTS_FILE (pede a senha de administrador; só aponta para esta máquina)?" s; then
     if hosts_add_entry; then echo "  Apelido gravado."
-    else warn "Não consegui gravar no $HOSTS_FILE. Chrome, Edge e Firefox resolvem $NOCTUA_NAME sozinhos; para curl e Safari, adicione a linha '127.0.0.1 $NOCTUA_NAME'."; fi
+    else warn "Não consegui gravar no $HOSTS_FILE. Adicione a linha '127.0.0.1 $NOCTUA_NAME' à mão para usar o nome; até lá, use http://127.0.0.1:$NOCTUA_PORT."; fi
   else
-    echo "  Pulado. Chrome, Edge e Firefox resolvem $NOCTUA_NAME sozinhos."
+    echo "  Pulado. Use http://127.0.0.1:$NOCTUA_PORT."
   fi
 }
 
@@ -154,7 +154,7 @@ wait_for_start() {
 print_summary() {
   echo
   say "Pronto"
-  echo "  Acesse:       $NOCTUA_URL   (também http://127.0.0.1:$NOCTUA_PORT)"
+  echo "  Acesse:       $(access_url)   (também http://127.0.0.1:$NOCTUA_PORT)"
   echo "  Dados:        $data_home"
   echo "  Registros:    $data_home/logs"
   echo "  Desinstalar:  ./uninstall.sh"
@@ -162,8 +162,8 @@ print_summary() {
 
 open_in_browser() {
   (( open_browser && start && ! dry )) || return 0
-  if [[ "$os" == "macos" ]]; then open "$NOCTUA_URL" || true
-  elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null 2>&1; then xdg-open "$NOCTUA_URL" >/dev/null 2>&1 || true
+  if [[ "$os" == "macos" ]]; then open "$(access_url)" || true
+  elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null 2>&1; then xdg-open "$(access_url)" >/dev/null 2>&1 || true
   fi
 }
 
@@ -176,7 +176,7 @@ main() {
   say "Noctua · $os ($rid)"
   echo "  aplicativo: $app"
   echo "  dados:      $data_home"
-  echo "  endereço:   $NOCTUA_URL"
+  echo "  endereço:   $(access_url)"
 
   check_requirements
   build_app

@@ -233,11 +233,11 @@ public class InstanceAccessTests
     [InlineData("localhost:8080")]
     [InlineData("127.0.0.1.evil.example:15000")]
     [InlineData("evil.example:15000")]
-    [InlineData("noctua.localhost")]                    // sem a porta
-    [InlineData("noctua.localhost:8080")]
-    [InlineData("outro.localhost:15000")]               // só o nome fixo, não qualquer *.localhost
-    [InlineData("noctua.localhost.evil.example:15000")]
-    [InlineData("evil-noctua.localhost:15000")]
+    [InlineData("noctua.internal")]                    // sem a porta
+    [InlineData("noctua.internal:8080")]
+    [InlineData("outro.internal:15000")]               // só o nome fixo, não qualquer *.internal
+    [InlineData("noctua.internal.evil.example:15000")]
+    [InlineData("evil-noctua.internal:15000")]
     public async Task Hosts_other_than_loopback_on_the_configured_port_are_refused_everywhere(string host)
     {
         using var factory = new NoctuaWebApplicationFactory();
@@ -254,8 +254,8 @@ public class InstanceAccessTests
     [InlineData("127.0.0.1:15000")]
     [InlineData("localhost:15000")]
     [InlineData("LOCALHOST:15000")]
-    [InlineData("noctua.localhost:15000")]
-    [InlineData("NOCTUA.LOCALHOST:15000")]
+    [InlineData("noctua.internal:15000")]
+    [InlineData("NOCTUA.INTERNAL:15000")]
     public async Task Loopback_hosts_on_the_configured_port_are_accepted(string host)
     {
         using var factory = new NoctuaWebApplicationFactory();
@@ -293,8 +293,8 @@ public class InstanceAccessTests
     [InlineData("https://evil.example")]
     [InlineData("http://127.0.0.1.evil.example")]
     [InlineData("http://localhost.evil.example:15000")]
-    [InlineData("http://outro.localhost:15000")]
-    [InlineData("http://noctua.localhost.evil.example:15000")]
+    [InlineData("http://outro.internal:15000")]
+    [InlineData("http://noctua.internal.evil.example:15000")]
     [InlineData("null")]
     [InlineData("file://")]
     public async Task Setup_from_an_external_origin_is_refused_with_403_and_creates_nothing(string origin)
@@ -314,7 +314,7 @@ public class InstanceAccessTests
     [InlineData("http://127.0.0.1:15000")]
     [InlineData("http://localhost:15000")]
     [InlineData("http://localhost:5173")]   // Vite em desenvolvimento
-    [InlineData("http://noctua.localhost:15000")]
+    [InlineData("http://noctua.internal:15000")]
     public async Task Setup_from_a_local_origin_is_accepted(string origin)
     {
         using var factory = new NoctuaWebApplicationFactory();

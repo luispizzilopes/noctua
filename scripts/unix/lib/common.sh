@@ -2,7 +2,7 @@
 #
 # Quem carrega define antes, se quiser, estas opções (0 ou 1): yes (responder "sim" a tudo) e dry (só mostrar o que faria).
 
-NOCTUA_NAME="noctua.localhost"     # nome local fixo da instância (RN-O10)
+NOCTUA_NAME="noctua.internal"     # nome local fixo da instância (RN-O10)
 NOCTUA_PORT=15000
 NOCTUA_URL="http://$NOCTUA_NAME:$NOCTUA_PORT"
 HOSTS_FILE="/etc/hosts"
@@ -74,6 +74,11 @@ stop_service() {
 
 hosts_has_entry() {
   grep -Eq "^[[:space:]]*127\.0\.0\.1[[:space:]]+([^#]*[[:space:]])?${NOCTUA_NAME//./\\.}([[:space:]]|\$)" "$HOSTS_FILE" 2>/dev/null
+}
+
+# Endereço para mostrar e abrir: o nome só existe se o hosts o aponta para cá.
+access_url() {
+  if hosts_has_entry; then echo "$NOCTUA_URL"; else echo "http://127.0.0.1:$NOCTUA_PORT"; fi
 }
 
 hosts_has_own_entry() {

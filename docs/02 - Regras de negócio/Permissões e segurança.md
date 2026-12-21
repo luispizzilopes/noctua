@@ -33,5 +33,5 @@ Como as execuções rodam sem ninguém olhando, cada etapa só pode fazer o que 
 - **RN-P08.** Merge automático não é permitido na versão inicial.
 
 ## Acesso à instância
-- **RN-P09.** Interface e API só aceitam conexões da própria máquina e exigem um token de acesso local, gerado na instalação. O `Host` aceito é só `127.0.0.1`, `localhost` e o nome local fixo `noctua.localhost` (RN-O10), sempre na porta da instância.
+- **RN-P09.** Interface e API só aceitam conexões da própria máquina e exigem um token de acesso local, gerado na instalação. O `Host` aceito é só `127.0.0.1`, `localhost` e o nome local fixo `noctua.internal` (RN-O10), sempre na porta da instância.
 - **RN-P10.** Segredos usados pelas automações ficam em um cofre local, são referenciados por nome nas instruções e nunca aparecem em logs ou tarefas.

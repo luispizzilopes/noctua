@@ -2,13 +2,13 @@
 #
 # Quem carrega define antes, se quiser, estas opções: $Yes (responder "sim" a tudo) e $DryRun (só mostrar o que faria).
 
-$NoctuaName = 'noctua.localhost'    # nome local fixo da instância (RN-O10)
+$NoctuaName = 'noctua.internal'    # nome local fixo da instância (RN-O10)
 $NoctuaPort = 15000
 $NoctuaUrl = "http://${NoctuaName}:$NoctuaPort"
 $HostsFile = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $HostsTag = '# noctua'              # marca a linha como nossa: é só ela que o desinstalador remove
-$HostsOwnPattern = '^\s*127\.0\.0\.1\s+noctua\.localhost\s+# noctua\s*$'
-$HostsAnyPattern = '^\s*127\.0\.0\.1\s+([^#]*\s)?noctua\.localhost(\s|$)'
+$HostsOwnPattern = '^\s*127\.0\.0\.1\s+noctua\.internal\s+# noctua\s*$'
+$HostsAnyPattern = '^\s*127\.0\.0\.1\s+([^#]*\s)?noctua\.internal(\s|$)'
 
 # lib -> windows -> scripts -> raiz do projeto
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -53,6 +53,8 @@ function Stop-NoctuaProcess([string]$AppPath) {
 # ---------- apelido no arquivo hosts (o Windows pede a confirmação do administrador)
 
 function Test-HostsEntry { (Test-Path $HostsFile) -and [bool](Select-String -Path $HostsFile -Pattern $HostsAnyPattern -Quiet) }
+# Endereço para mostrar e abrir: o nome só existe se o hosts o aponta para cá.
+function Get-AccessUrl { if (Test-HostsEntry) { $NoctuaUrl } else { "http://127.0.0.1:$NoctuaPort" } }
 function Test-OwnHostsEntry { (Test-Path $HostsFile) -and [bool](Select-String -Path $HostsFile -Pattern $HostsOwnPattern -Quiet) }
 
 function Invoke-Elevated([string]$Command) {

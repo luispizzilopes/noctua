@@ -23,7 +23,7 @@ Exemplo real: todo dia às 00:00 pesquisar novidades de apps financeiros, planej
 - **Seguro por padrão.** Uma automação nova começa com o mínimo de permissões.
 - **Open source** (MIT), para macOS, Linux e Windows.
 
-A instância escuta somente em `127.0.0.1:15000` e também responde em `http://noctua.localhost:15000`.
+A instância escuta somente em `127.0.0.1:15000` e também responde em `http://noctua.internal:15000` quando o nome está no arquivo hosts (o instalador oferece gravá-lo).
 
 ## Sumário
 
@@ -111,11 +111,11 @@ O instalador executa, nesta ordem:
 | 2 | Compilação | Compila a interface e publica o servidor com a interface dentro (`dist/noctua`). Na primeira vez leva alguns minutos. |
 | 3 | Cópia | Para a instância em execução, se houver, e troca a pasta do aplicativo de uma vez, para nunca ficar meio instalado. |
 | 4 | Início com o sistema | Registra o Noctua para subir no login e o liga agora. |
-| 5 | Nome local | Pergunta se pode gravar `127.0.0.1 noctua.localhost` no arquivo hosts (pede senha de administrador). |
+| 5 | Nome local | Pergunta se pode gravar `127.0.0.1 noctua.internal` no arquivo hosts (pede senha de administrador). |
 | 6 | Conferência | Espera até 60 s a instância responder e imprime o resumo. |
-| 7 | Navegador | Abre `http://noctua.localhost:15000`. |
+| 7 | Navegador | Abre `http://noctua.internal:15000` (ou `http://127.0.0.1:15000`, se o nome não foi gravado). |
 
-Nada roda como administrador, exceto a gravação opcional no arquivo hosts, que só acontece com a sua confirmação. Recusar essa etapa não impede o uso: Chrome, Edge e Firefox resolvem `*.localhost` sozinhos. Curl e Safari precisam da entrada no hosts; sem ela, use `http://127.0.0.1:15000`.
+Nada roda como administrador, exceto a gravação opcional no arquivo hosts, que só acontece com a sua confirmação. Recusar essa etapa não impede o uso, mas `noctua.internal` não é resolvido por nenhum navegador sem a entrada no hosts; sem ela, use `http://127.0.0.1:15000`.
 
 ### Passo 5. Onde cada coisa fica
 
@@ -137,7 +137,7 @@ Em todos os sistemas os dados ficam em `noctua.db` (banco SQLite), `logs/`, `key
 | `--yes` | `-Yes` | Responde "sim" a todas as perguntas. |
 | `--prefix DIR` | `-Prefix` | Pasta onde o aplicativo é instalado. |
 | `--home DIR` | `-DataHome` | Pasta de dados (padrão: `NOCTUA_HOME` ou `~/.noctua`). |
-| `--no-hosts` | `-NoHosts` | Não grava `noctua.localhost` no arquivo hosts. |
+| `--no-hosts` | `-NoHosts` | Não grava `noctua.internal` no arquivo hosts. |
 | `--no-open` | `-NoOpen` | Não abre o navegador no final. |
 | `--no-start` | `-NoStart` | Instala, mas só liga no próximo login. |
 | `--skip-build` | `-SkipBuild` | Reaproveita o `dist/noctua` já gerado. |
@@ -145,7 +145,7 @@ Em todos os sistemas os dados ficam em `noctua.db` (banco SQLite), `logs/`, `key
 
 ## 3. Primeiro acesso
 
-1. Abra `http://noctua.localhost:15000` (ou `http://127.0.0.1:15000`).
+1. Abra `http://noctua.internal:15000` (ou `http://127.0.0.1:15000`).
 2. Não há cadastro nem senha. A interface pede um token de acesso local à própria instância e entra sozinha. O token fica no `localStorage` do navegador, por origem: ao abrir por outro endereço, a interface pede um token novo.
 3. Se aparecer "Instância indisponível", o servidor não respondeu. Veja a [solução de problemas](#7-solução-de-problemas).
 4. Em **Configurações**, confira o acesso ao Claude Code. Sem o `claude` instalado e autenticado, nenhuma automação executa.
@@ -224,7 +224,7 @@ Isso remove o aplicativo e o registro de início com o sistema. Os dados em `~/.
 | macOS e Linux | Windows | Efeito |
 | --- | --- | --- |
 | `--purge` | `-Purge` | Apaga também os dados, com confirmação. |
-| `--keep-hosts` | `-KeepHosts` | Mantém `noctua.localhost` no arquivo hosts. |
+| `--keep-hosts` | `-KeepHosts` | Mantém `noctua.internal` no arquivo hosts. |
 | `--dry-run` | `-DryRun` | Só mostra o que seria feito. |
 | `--yes` | `-Yes` | Responde "sim" a todas as perguntas. |
 
@@ -239,7 +239,7 @@ Apagar os dados é irreversível. Copiar `~/.noctua` para outro computador ou us
 | "O Noctua não respondeu em 60 s" | O servidor não subiu | Leia `~/.noctua/logs/service.err.log` (macOS), `journalctl --user -u noctua` (Linux) ou a pasta `logs` dos dados (Windows). Verifique se a porta 15000 está livre. |
 | Automação não executa | `claude` ausente ou sem login | Instale o Claude Code, rode `claude` uma vez para entrar e confira em **Configurações**. |
 | Passos com comandos bloqueados no Windows | Git for Windows ausente | Instale o Git for Windows e rode o instalador de novo. |
-| `noctua.localhost` não abre no curl ou no Safari | Sem entrada no arquivo hosts | Use `http://127.0.0.1:15000` ou adicione `127.0.0.1 noctua.localhost` ao hosts. |
+| `noctua.internal` não abre | Sem entrada no arquivo hosts | Use `http://127.0.0.1:15000` ou adicione `127.0.0.1 noctua.internal` ao hosts. |
 | Interface volta para a tela de acesso | Token recusado ou apagado | Recarregue: a interface obtém outro sozinha. Para invalidar todos os tokens: `dotnet run --project noctua-backend/ExtendFile.Noctua.Presentation -- --reset-token`. |
 | Caminhos longos falham no Windows | `LongPathsEnabled` desligado | Ligue a política de caminhos longos do Windows. |
 
