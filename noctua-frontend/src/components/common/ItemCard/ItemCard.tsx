@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Actions, Badges, Box, Facts, Head, IconTile, Titles } from './ItemCard.styles';
+import { Actions, Badges, Box, Facts, Head, IconTile, OpenButton, Titles } from './ItemCard.styles';
 
 interface ItemCardProps {
   icon: LucideIcon;
@@ -17,6 +17,10 @@ interface ItemCardProps {
   // Item com problema: borda de erro.
   alert?: boolean;
   mono?: boolean;
+  // Cartão clicável: o nome vira o botão que abre o item (acessível pelo teclado) e o cartão inteiro responde ao clique.
+  onOpen?: () => void;
+  // Conteúdo extra abaixo dos campos (ex.: uma barra de progresso).
+  children?: ReactNode;
 }
 
 export function ItemCard({
@@ -30,15 +34,31 @@ export function ItemCard({
   highlight = false,
   alert = false,
   mono = false,
+  onOpen,
+  children,
 }: ItemCardProps) {
   return (
-    <Box $highlight={highlight} $alert={alert}>
+    <Box $highlight={highlight} $alert={alert} $clickable={Boolean(onOpen)} onClick={onOpen}>
       <Head>
         <IconTile $highlight={highlight} aria-hidden>
           <Icon size={18} />
         </IconTile>
         <Titles $mono={mono}>
-          <h4>{title}</h4>
+          <h4>
+            {onOpen ? (
+              <OpenButton
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpen();
+                }}
+              >
+                {title}
+              </OpenButton>
+            ) : (
+              title
+            )}
+          </h4>
           {subtitle && <p title={subtitle}>{subtitle}</p>}
         </Titles>
       </Head>
@@ -54,7 +74,8 @@ export function ItemCard({
           ))}
         </Facts>
       )}
-      {actions && <Actions>{actions}</Actions>}
+      {children}
+      {actions && <Actions onClick={(event) => event.stopPropagation()}>{actions}</Actions>}
     </Box>
   );
 }

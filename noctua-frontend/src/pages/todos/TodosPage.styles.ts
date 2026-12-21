@@ -5,6 +5,8 @@ export const Panel = styled.div`
   flex-direction: column;
   gap: 24px;
   min-width: 0;
+  /* Linha de tarefa muito comprida cansa a leitura: com a coluna lateral fora, limita a largura. */
+  max-width: 880px;
 `;
 
 export const AddForm = styled.form`

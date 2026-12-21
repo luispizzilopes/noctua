@@ -24,11 +24,13 @@ export { Stack, Row, FormGrid, Muted, Spacer, ListItem, Code } from './Layout/La
 export { TagsInput } from './TagsInput/TagsInput';
 export { OwlMark, OwlEye } from './OwlMark/OwlMark';
 export { ProgressBar } from './ProgressBar/ProgressBar';
-export { CollectionRail, Split } from './CollectionRail/CollectionRail';
-export type { RailItem } from './CollectionRail/CollectionRail';
+export { CollectionTabs } from './CollectionTabs/CollectionTabs';
+export type { TabbedItem } from './CollectionTabs/CollectionTabs';
 export { ItemCard } from './ItemCard/ItemCard';
 export { CardGrid } from './ItemCard/ItemCard.styles';
 export { StatusDot } from './StatusDot/StatusDot';
 export { Callout } from './Callout/Callout';
 export { SectionHeader } from './SectionHeader/SectionHeader';
 export { SearchField } from './SearchField/SearchField';
+export { OverviewCard, CreateTile } from './OverviewCard/OverviewCard';
+export { Grid as OverviewGrid } from './OverviewCard/OverviewCard.styles';

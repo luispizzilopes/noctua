@@ -1,4 +1,5 @@
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import type { TaskArtifact, TaskRecurrence, TaskRunState } from '../../types/task';
 import api from '../api/api';
 
@@ -39,11 +40,14 @@ export interface TodoItemPayload {
 }
 
 export const todoService = {
-  async getAll(page = 1, pageSize = 100): Promise<PaginatedResult<TodoListResponse>> {
-    const { data } = await api.get<PaginatedResult<TodoListResponse>>('/api/v1/todo-lists', {
-      params: { page, pageSize },
+  // Todas as listas, de todas as páginas.
+  getAll(): Promise<PaginatedResult<TodoListResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<TodoListResponse>>('/api/v1/todo-lists', {
+        params: { page, pageSize },
+      });
+      return data;
     });
-    return data;
   },
 
   async create(name: string): Promise<TodoListResponse> {
@@ -56,14 +60,18 @@ export const todoService = {
   },
 
   async getItems(id: string): Promise<TodoItemResponse[]> {
-    const { data } = await api.get<PaginatedResult<TodoItemResponse>>(
-      `/api/v1/todo-lists/${id}/items`,
-      {
-        // Sem includeCompleted o servidor devolve só os pendentes; a tela mostra o que já foi feito.
-        params: { includeCompleted: true, page: 1, pageSize: 100 },
-      },
-    );
-    return data.items;
+    // Todos os itens, de todas as páginas: uma lista com mais de 100 itens não pode perder nenhum.
+    const all = await fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<TodoItemResponse>>(
+        `/api/v1/todo-lists/${id}/items`,
+        {
+          // Sem includeCompleted o servidor devolve só os pendentes; a tela mostra o que já foi feito.
+          params: { includeCompleted: true, page, pageSize },
+        },
+      );
+      return data;
+    });
+    return all.items;
   },
 
   async addItem(id: string, payload: TodoItemPayload): Promise<TodoItemResponse> {

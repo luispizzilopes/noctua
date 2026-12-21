@@ -1,4 +1,5 @@
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import api from '../api/api';
 
 export interface SecretResponse {
@@ -22,11 +23,14 @@ export interface UpdateSecretPayload {
 }
 
 export const secretService = {
-  async getAll(page = 1, pageSize = 100): Promise<PaginatedResult<SecretResponse>> {
-    const { data } = await api.get<PaginatedResult<SecretResponse>>('/api/v1/secrets', {
-      params: { page, pageSize },
+  // Todos os segredos, de todas as páginas.
+  getAll(): Promise<PaginatedResult<SecretResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<SecretResponse>>('/api/v1/secrets', {
+        params: { page, pageSize },
+      });
+      return data;
     });
-    return data;
   },
 
   async create(payload: CreateSecretPayload): Promise<SecretResponse> {

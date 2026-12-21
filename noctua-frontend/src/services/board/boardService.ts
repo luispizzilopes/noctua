@@ -1,4 +1,5 @@
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import type { TaskArtifact, TaskRecurrence, TaskRunState } from '../../types/task';
 import api from '../api/api';
 
@@ -45,11 +46,14 @@ export interface CardPayload {
 }
 
 export const boardService = {
-  async getAll(page = 1, pageSize = 100): Promise<PaginatedResult<BoardResponse>> {
-    const { data } = await api.get<PaginatedResult<BoardResponse>>('/api/v1/boards', {
-      params: { page, pageSize },
+  // Todos os quadros, de todas as páginas.
+  getAll(): Promise<PaginatedResult<BoardResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<BoardResponse>>('/api/v1/boards', {
+        params: { page, pageSize },
+      });
+      return data;
     });
-    return data;
   },
 
   async getById(id: string): Promise<BoardResponse> {
@@ -98,10 +102,14 @@ export const boardService = {
   },
 
   async getCards(id: string, includeArchived = false): Promise<CardResponse[]> {
-    const { data } = await api.get<PaginatedResult<CardResponse>>(`/api/v1/boards/${id}/cards`, {
-      params: { includeArchived, page: 1, pageSize: 100 },
+    // Todos os cartões, de todas as páginas: um quadro com mais de 100 cartões não pode perder nenhum.
+    const all = await fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<CardResponse>>(`/api/v1/boards/${id}/cards`, {
+        params: { includeArchived, page, pageSize },
+      });
+      return data;
     });
-    return data.items;
+    return all.items;
   },
 
   async createCard(id: string, columnId: string, payload: CardPayload): Promise<CardResponse> {

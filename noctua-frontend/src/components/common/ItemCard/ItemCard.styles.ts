@@ -6,7 +6,7 @@ export const CardGrid = styled.div`
   gap: 12px;
 `;
 
-export const Box = styled.article<{ $highlight: boolean; $alert: boolean }>`
+export const Box = styled.article<{ $highlight: boolean; $alert: boolean; $clickable?: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -15,6 +15,7 @@ export const Box = styled.article<{ $highlight: boolean; $alert: boolean }>`
   border-radius: var(--radius);
   background: var(--panel);
   transition: border-color var(--fast) var(--ease);
+  ${({ $clickable }) => $clickable && 'cursor: pointer;'}
 
   ${({ $highlight }) =>
     $highlight &&
@@ -137,5 +138,26 @@ export const Actions = styled.div`
     ${Box}:focus-within & {
       opacity: 1;
     }
+  }
+`;
+
+// O nome como botão sem aparência de botão: dá foco e Enter ao cartão clicável.
+export const OpenButton = styled.button`
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 `;

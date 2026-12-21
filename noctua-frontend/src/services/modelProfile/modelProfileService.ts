@@ -1,4 +1,5 @@
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import api from '../api/api';
 
 export type ClaudeEffort = 'Low' | 'Medium' | 'High' | 'XHigh' | 'Max';
@@ -26,14 +27,15 @@ export interface ModelProfilePayload {
 }
 
 export const modelProfileService = {
-  async getAll(page = 1, pageSize = 100): Promise<PaginatedResult<ModelProfileResponse>> {
-    const { data } = await api.get<PaginatedResult<ModelProfileResponse>>(
-      '/api/v1/model-profiles',
-      {
-        params: { page, pageSize },
-      },
-    );
-    return data;
+  // Todos os perfis, de todas as páginas.
+  getAll(): Promise<PaginatedResult<ModelProfileResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<ModelProfileResponse>>(
+        '/api/v1/model-profiles',
+        { params: { page, pageSize } },
+      );
+      return data;
+    });
   },
 
   async getSuggestedModels(): Promise<string[]> {

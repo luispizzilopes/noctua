@@ -8,11 +8,24 @@ const state = vi.hoisted(() => ({ loading: true }));
 
 vi.mock('../../hooks/useBoards', () => ({
   useBoards: () => ({
-    boards: state.loading ? [] : [{ id: 'b1', name: 'Quadro' }],
+    boards: state.loading
+      ? []
+      : [
+          {
+            id: 'b1',
+            name: 'Quadro',
+            columns: [{ id: 'c1', name: 'Para revisar', position: 0 }],
+            updatedAtUtc: '2026-12-21T10:00:00Z',
+          },
+        ],
     loading: state.loading,
     reload: vi.fn(),
     refresh: vi.fn(),
   }),
+}));
+
+vi.mock('../../hooks/useBoardSummaries', () => ({
+  useBoardSummaries: () => ({ b1: { total: 3, byColumn: { c1: 3 } } }),
 }));
 
 vi.mock('../../hooks/useBoard', () => {
@@ -60,10 +73,10 @@ vi.mock('../../hooks/useBoard', () => {
   };
 });
 
-function tree() {
+function tree(path = '/boards/b1') {
   return (
     <ToastProvider>
-      <MemoryRouter initialEntries={['/boards/b1']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/boards/:id?" element={<BoardsPage />} />
         </Routes>
@@ -82,5 +95,15 @@ describe('BoardsPage', () => {
     rerender(tree());
 
     expect(screen.getByLabelText('Coluna Para revisar')).toBeTruthy();
+  });
+
+  it('sem quadro na rota mostra todos os quadros, com os cartões contados, em vez de abrir o primeiro', () => {
+    state.loading = false;
+    render(tree('/boards'));
+
+    expect(screen.getByRole('button', { name: 'Quadro' })).toBeTruthy();
+    expect(screen.getByText('1 coluna · 3 cartões')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Novo quadro/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Coluna Para revisar')).toBeNull();
   });
 });

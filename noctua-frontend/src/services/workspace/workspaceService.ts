@@ -1,4 +1,5 @@
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import api from '../api/api';
 
 export type WorkspaceKind = 'Folder' | 'Repository';
@@ -38,11 +39,14 @@ export interface WorkspacePathInfo {
 }
 
 export const workspaceService = {
-  async getAll(page = 1, pageSize = 100): Promise<PaginatedResult<WorkspaceResponse>> {
-    const { data } = await api.get<PaginatedResult<WorkspaceResponse>>('/api/v1/workspaces', {
-      params: { page, pageSize },
+  // Todos os espaços de trabalho, de todas as páginas.
+  getAll(): Promise<PaginatedResult<WorkspaceResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<WorkspaceResponse>>('/api/v1/workspaces', {
+        params: { page, pageSize },
+      });
+      return data;
     });
-    return data;
   },
 
   // Abre o Finder/Explorer na máquina do Noctua; `path` vem nulo se a pessoa cancelar.

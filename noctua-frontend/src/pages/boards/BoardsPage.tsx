@@ -1,29 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Pencil, Plus, SquareKanban, Trash2 } from 'lucide-react';
 import {
   Button,
-  CollectionRail,
+  CollectionTabs,
   ConfirmDialog,
   EmptyState,
   FormError,
   Loading,
   PageHeader,
+  Stack,
   Row,
   Select,
-  Split,
   useToast,
-  type RailItem,
+  type TabbedItem,
 } from '../../components/common';
 import { TaskDetailModal } from '../../components/forms/TaskDetailModal/TaskDetailModal';
 import { useBoard, useBoardMutations } from '../../hooks/useBoard';
 import { useKanbanDrag } from '../../hooks/useKanbanDrag';
+import { useBoardSummaries } from '../../hooks/useBoardSummaries';
 import { useBoards } from '../../hooks/useBoards';
 import type { CardResponse, ColumnResponse } from '../../services/board/boardService';
 import { cardsOfColumn } from '../../utils/kanban';
 import { CardView } from './components/TaskCard/TaskCard';
 import { BoardColumn } from './components/BoardColumn/BoardColumn';
+import { BoardsOverview } from './components/BoardsOverview/BoardsOverview';
 import { NameDialog } from './components/NameDialog/NameDialog';
 import { BoardHead, Detail, Scroller } from './BoardsPage.styles';
 
@@ -44,6 +46,7 @@ export function BoardsPage() {
   const toast = useToast();
   const { boards, loading: loadingBoards, reload: reloadBoards } = useBoards();
   const view = useBoard(id);
+  const summaries = useBoardSummaries(boards);
   const m = useBoardMutations();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [destination, setDestination] = useState('');
@@ -68,11 +71,6 @@ export function BoardsPage() {
       }
     },
   });
-
-  // Sem quadro na rota: abre o primeiro.
-  useEffect(() => {
-    if (!id && boards.length > 0) navigate(`/boards/${boards[0].id}`, { replace: true });
-  }, [id, boards, navigate]);
 
   if (loadingBoards) return <Loading />;
   if (boards.length === 0 && dialog?.type !== 'new-board') {
@@ -126,9 +124,8 @@ export function BoardsPage() {
     if (done !== null) {
       toast.show('Quadro excluído.', 'success');
       setDialog(null);
-      const rest = boards.filter((b) => b.id !== board.id);
       reloadBoards();
-      navigate(rest[0] ? `/boards/${rest[0].id}` : '/boards', { replace: true });
+      navigate('/boards', { replace: true });
     }
   }
 
@@ -143,11 +140,50 @@ export function BoardsPage() {
   }
 
   const countColumns = (total: number) => `${total} ${total === 1 ? 'coluna' : 'colunas'}`;
-  const railItems: RailItem[] = boards.map((b) => ({
+  const tabItems: TabbedItem[] = boards.map((b) => ({
     id: b.id,
     name: b.name,
     meta: b.columns ? countColumns(b.columns.length) : undefined,
   }));
+
+  if (!id) {
+    return (
+      <>
+        <PageHeader
+          title="Quadros"
+          subtitle="Destino das tarefas das automações. Escolha um quadro para abrir"
+          actions={
+            <Button variant="primary" onClick={() => setDialog({ type: 'new-board' })}>
+              <Plus size={14} /> Novo quadro
+            </Button>
+          }
+        />
+        <BoardsOverview
+          boards={boards}
+          summaries={summaries}
+          onOpen={(item) => navigate(`/boards/${item.id}`)}
+          onCreate={() => setDialog({ type: 'new-board' })}
+        />
+        {dialog?.type === 'new-board' && (
+          <NameDialog
+            title="Novo quadro"
+            label="Nome"
+            loading={m.create.loading}
+            error={m.create.error}
+            onClose={() => setDialog(null)}
+            onSave={async (name) => {
+              const created = await m.create.execute(name);
+              if (created) {
+                setDialog(null);
+                reloadBoards();
+                navigate(`/boards/${created.id}`);
+              }
+            }}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -155,16 +191,18 @@ export function BoardsPage() {
         title="Quadros"
         subtitle="Destino das tarefas das automações. Arraste os cartões entre as colunas"
       />
-      <Split>
-        <CollectionRail
+      <Stack $gap={20}>
+        <CollectionTabs
           title="Quadros"
           icon={SquareKanban}
-          items={railItems}
+          items={tabItems}
           activeId={id}
           createLabel="Novo quadro"
           emptyText="Nenhum quadro ainda."
           onSelect={(boardId) => navigate(`/boards/${boardId}`)}
           onCreate={() => setDialog({ type: 'new-board' })}
+          showAllLabel="Todos os quadros"
+          onShowAll={() => navigate('/boards')}
         />
         <Detail>
           {board && (
@@ -238,7 +276,7 @@ export function BoardsPage() {
             </DndContext>
           )}
         </Detail>
-      </Split>
+      </Stack>
 
       {dialog?.type === 'new-board' && (
         <NameDialog

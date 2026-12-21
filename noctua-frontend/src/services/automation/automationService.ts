@@ -6,6 +6,7 @@ import type {
   WorkspaceKind,
 } from '../../types/automation';
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import api from '../api/api';
 
 export interface ProblemResponse {
@@ -99,18 +100,15 @@ export interface AutomationFilter {
 }
 
 export const automationService = {
-  async getAll(
-    filter: AutomationFilter = {},
-    page = 1,
-    pageSize = 100,
-  ): Promise<PaginatedResult<AutomationSummaryResponse>> {
-    const { data } = await api.get<PaginatedResult<AutomationSummaryResponse>>(
-      '/api/v1/automations',
-      {
-        params: { ...filter, page, pageSize },
-      },
-    );
-    return data;
+  // Todas as automações do filtro, de todas as páginas (a lista conta e filtra por estado no cliente).
+  getAll(filter: AutomationFilter = {}): Promise<PaginatedResult<AutomationSummaryResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<AutomationSummaryResponse>>(
+        '/api/v1/automations',
+        { params: { ...filter, page, pageSize } },
+      );
+      return data;
+    });
   },
 
   async getTemplates(): Promise<AutomationTemplateResponse[]> {

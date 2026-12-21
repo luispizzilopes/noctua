@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   DndContext,
@@ -12,15 +12,15 @@ import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-ki
 import { ListChecks, Plus } from 'lucide-react';
 import {
   Button,
-  CollectionRail,
+  CollectionTabs,
   ConfirmDialog,
   EmptyState,
   FormError,
   Loading,
   PageHeader,
-  Split,
+  Stack,
   useToast,
-  type RailItem,
+  type TabbedItem,
 } from '../../components/common';
 import { TaskDetailModal } from '../../components/forms/TaskDetailModal/TaskDetailModal';
 import { useTodoLists } from '../../hooks/useTodoLists';
@@ -28,6 +28,7 @@ import { useTodoItems, useTodoMutations } from '../../hooks/useTodoList';
 import { useTodoSummaries } from '../../hooks/useTodoSummaries';
 import type { TodoItemResponse } from '../../services/todo/todoService';
 import { NameDialog } from '../boards/components/NameDialog/NameDialog';
+import { ListsOverview } from './components/ListsOverview/ListsOverview';
 import { DoneSection } from './components/DoneSection/DoneSection';
 import { ListHeader } from './components/ListHeader/ListHeader';
 import { TodoItemRow } from './components/TodoItemRow/TodoItemRow';
@@ -52,10 +53,6 @@ export function TodosPage() {
   const [title, setTitle] = useState('');
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  useEffect(() => {
-    if (!id && lists.length > 0) navigate(`/todos/${lists[0].id}`, { replace: true });
-  }, [id, lists, navigate]);
-
   const ordered = useMemo(() => [...items].sort((a, b) => a.position - b.position), [items]);
   const pending = useMemo(() => ordered.filter((item) => item.status !== 'Completed'), [ordered]);
   // As concluídas mais recentes primeiro: é o que a pessoa quer conferir ao voltar à lista.
@@ -67,7 +64,7 @@ export function TodosPage() {
     [ordered],
   );
 
-  const railItems = useMemo<RailItem[]>(
+  const tabItems = useMemo<TabbedItem[]>(
     () =>
       lists.map((list) => {
         // A lista aberta usa os itens carregados (sempre em dia); as outras, o resumo.
@@ -164,19 +161,60 @@ export function TodosPage() {
     setDialog({ type: 'item', itemId: item.id });
   }
 
+  if (!id) {
+    return (
+      <>
+        <PageHeader
+          title="Listas"
+          subtitle="Tarefas das automações e as suas próprias. Escolha uma lista para abrir"
+          actions={
+            <Button variant="primary" onClick={() => setDialog({ type: 'new-list' })}>
+              <Plus size={14} /> Nova lista
+            </Button>
+          }
+        />
+        <ListsOverview
+          lists={lists}
+          summaries={summaries}
+          onOpen={(list) => navigate(`/todos/${list.id}`)}
+          onCreate={() => setDialog({ type: 'new-list' })}
+        />
+        {dialog?.type === 'new-list' && (
+          <NameDialog
+            title="Nova lista"
+            label="Nome"
+            loading={m.createList.loading}
+            error={m.createList.error}
+            onClose={() => setDialog(null)}
+            onSave={async (name) => {
+              const created = await m.createList.execute(name);
+              if (created) {
+                setDialog(null);
+                reloadLists();
+                navigate(`/todos/${created.id}`);
+              }
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader title="Listas" subtitle="Tarefas das automações e as suas próprias" />
-      <Split>
-        <CollectionRail
+      <Stack $gap={20}>
+        <CollectionTabs
           title="Listas"
           icon={ListChecks}
-          items={railItems}
+          items={tabItems}
           activeId={id}
           createLabel="Nova lista"
           emptyText="Nenhuma lista ainda."
           onSelect={(listId) => navigate(`/todos/${listId}`)}
           onCreate={() => setDialog({ type: 'new-list' })}
+          showAllLabel="Todas as listas"
+          onShowAll={() => navigate('/todos')}
         />
 
         <Panel>
@@ -258,7 +296,7 @@ export function TodosPage() {
 
           <DoneSection items={done} onToggle={handleToggle} onOpen={openDetails} />
         </Panel>
-      </Split>
+      </Stack>
 
       {dialog?.type === 'new-list' && (
         <NameDialog
@@ -287,9 +325,8 @@ export function TodosPage() {
           onConfirm={async () => {
             if ((await m.removeList.execute(id)) !== null) {
               setDialog(null);
-              const rest = lists.filter((list) => list.id !== id);
               reloadLists();
-              navigate(rest[0] ? `/todos/${rest[0].id}` : '/todos', { replace: true });
+              navigate('/todos', { replace: true });
             }
           }}
           onCancel={() => setDialog(null)}

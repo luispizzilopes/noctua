@@ -1,4 +1,5 @@
 import type { PaginatedResult } from '../../types/pagination';
+import { fetchAllPages } from '../../utils/pagination';
 import api from '../api/api';
 
 export type EmailSecurity = 'None' | 'StartTls' | 'SslOnConnect';
@@ -75,14 +76,15 @@ export interface AutomationEmailResponse extends AutomationEmailPayload {
 }
 
 export const emailService = {
-  async getAccounts(page = 1, pageSize = 100): Promise<PaginatedResult<EmailAccountResponse>> {
-    const { data } = await api.get<PaginatedResult<EmailAccountResponse>>(
-      '/api/v1/email-accounts',
-      {
-        params: { page, pageSize },
-      },
-    );
-    return data;
+  // Todas as contas, de todas as páginas.
+  getAccounts(): Promise<PaginatedResult<EmailAccountResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<EmailAccountResponse>>(
+        '/api/v1/email-accounts',
+        { params: { page, pageSize } },
+      );
+      return data;
+    });
   },
 
   async createAccount(payload: EmailAccountPayload): Promise<EmailAccountResponse> {
@@ -103,14 +105,15 @@ export const emailService = {
     await api.post(`/api/v1/email-accounts/${id}/test`, { to });
   },
 
-  async getTemplates(page = 1, pageSize = 100): Promise<PaginatedResult<EmailTemplateResponse>> {
-    const { data } = await api.get<PaginatedResult<EmailTemplateResponse>>(
-      '/api/v1/email-templates',
-      {
-        params: { page, pageSize },
-      },
-    );
-    return data;
+  // Todos os modelos de mensagem, de todas as páginas.
+  getTemplates(): Promise<PaginatedResult<EmailTemplateResponse>> {
+    return fetchAllPages(async (page, pageSize) => {
+      const { data } = await api.get<PaginatedResult<EmailTemplateResponse>>(
+        '/api/v1/email-templates',
+        { params: { page, pageSize } },
+      );
+      return data;
+    });
   },
 
   async createTemplate(payload: EmailTemplatePayload): Promise<EmailTemplateResponse> {
