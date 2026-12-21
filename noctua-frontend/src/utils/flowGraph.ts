@@ -233,8 +233,8 @@ export interface Box extends Position {
   height: number;
 }
 
-/** Espaço mínimo, em pixels, entre um card e o vizinho. */
-export const CARD_GAP = 160;
+/** Espaço mínimo, em pixels, entre um card e o vizinho. Zero: podem ficar encostados, só não um sobre o outro. */
+export const CARD_GAP = 0;
 
 const overlaps = (a: Box, b: Box, gap: number) =>
   a.x < b.x + b.width + gap &&

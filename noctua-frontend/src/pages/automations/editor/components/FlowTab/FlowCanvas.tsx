@@ -59,7 +59,7 @@ function Inner({
 
   const handleNodeDragStop = useCallback(
     (_: unknown, node: StepFlowNode) => {
-      // Um card não pode ficar em cima de outro nem colado nele: ao soltar, vai para o vão livre mais próximo.
+      // Um card não pode ficar em cima de outro: ao soltar, vai para o vão livre mais próximo. Encostado é permitido.
       const size = (item: StepFlowNode) => ({
         width: item.measured?.width ?? DEFAULT_CARD.width,
         height: item.measured?.height ?? DEFAULT_CARD.height,
