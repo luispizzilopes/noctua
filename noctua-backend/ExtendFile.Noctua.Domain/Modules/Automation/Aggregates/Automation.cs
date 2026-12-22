@@ -33,6 +33,9 @@ public partial class Automation : AggregateRoot<Guid>
     public DestinationKind? DestinationKind { get; private set; }
     public Guid? DestinationId { get; private set; }
 
+    /// <summary>Pasta de organização (RN-A17); nulo = raiz. Não faz parte da definição versionada.</summary>
+    public Guid? FolderId { get; private set; }
+
     public TaskCreationMode TaskCreationMode { get; private set; } = Defaults.DefaultTaskCreationMode;
     public MissedRunPolicy MissedRunPolicy { get; private set; } = Defaults.DefaultMissedRunPolicy;
     public OverlapPolicy OverlapPolicy { get; private set; } = Defaults.DefaultOverlapPolicy;

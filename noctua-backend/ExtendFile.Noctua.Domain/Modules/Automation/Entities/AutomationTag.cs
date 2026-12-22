@@ -1,16 +1,25 @@
+using ExtendFile.Noctua.Domain.Modules.Organization.Aggregates;
+
 namespace ExtendFile.Noctua.Domain.Modules.Automation.Entities;
 
-/// <summary>Etiqueta livre para organização e filtro (RN-A04).</summary>
+/// <summary>Ligação da automação com uma etiqueta cadastrada (RN-A04, RN-A19).</summary>
 public class AutomationTag
 {
     public Guid Id { get; private set; }
-    public string Value { get; private set; } = string.Empty;
+    public Guid TagId { get; private set; }
+
+    /// <summary>A etiqueta; a infraestrutura carrega junto com a automação.</summary>
+    public Tag Tag { get; private set; } = null!;
+
+    /// <summary>Nome exibido da etiqueta.</summary>
+    public string Value => Tag.Name;
 
     private AutomationTag() { }
 
-    internal AutomationTag(string value)
+    internal AutomationTag(Tag tag)
     {
         Id = Guid.NewGuid();
-        Value = value;
+        TagId = tag.Id;
+        Tag = tag;
     }
 }

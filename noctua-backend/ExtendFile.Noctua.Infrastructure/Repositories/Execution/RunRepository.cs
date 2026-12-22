@@ -2,6 +2,7 @@ using ExtendFile.Noctua.BuildingBlocks.Pagination;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+using ExtendFile.Noctua.Domain.Modules.Organization.ValueObjects;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,7 @@ public class RunRepository : IRunRepository
     public async Task AddAsync(Run run, CancellationToken cancellationToken = default)
         => await Runs.AddAsync(run, cancellationToken);
 
-    public Task<PaginedResult<Run>> ListAsync(RunFilter filter, PaginationParams pagination, CancellationToken cancellationToken = default)
+    public async Task<PaginedResult<Run>> ListAsync(RunFilter filter, PaginationParams pagination, CancellationToken cancellationToken = default)
     {
         var query = Runs.AsNoTracking();
 
@@ -44,13 +45,21 @@ public class RunRepository : IRunRepository
 
         if (!string.IsNullOrWhiteSpace(filter.Tag))
         {
-            var tag = filter.Tag.Trim();
+            var tag = TagName.Normalize(filter.Tag);
             var automationIds = _context.Set<AutomationAggregate>().AsNoTracking()
-                .Where(a => a.Tags.Any(t => t.Value == tag)).Select(a => a.Id);
+                .Where(a => a.Tags.Any(t => t.Tag.NormalizedName == tag)).Select(a => a.Id);
             query = query.Where(x => automationIds.Contains(x.AutomationId));
         }
 
-        return query.OrderByDescending(x => x.StartedAtUtc ?? x.CreatedAtUtc).ThenByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)
+        if (filter.FolderId is { } folderId)
+        {
+            var folderIds = await _context.ResolveFolderIdsAsync(folderId, filter.IncludeSubfolders, cancellationToken);
+            var inFolder = _context.Set<AutomationAggregate>().AsNoTracking()
+                .Where(a => a.FolderId != null && folderIds.Contains(a.FolderId.Value)).Select(a => a.Id);
+            query = query.Where(x => inFolder.Contains(x.AutomationId));
+        }
+
+        return await query.OrderByDescending(x => x.StartedAtUtc ?? x.CreatedAtUtc).ThenByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)
             .ToPaginedResultAsync(pagination, cancellationToken);
     }
 

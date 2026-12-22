@@ -34,7 +34,8 @@ public record AutomationResponse(
     DateTime UpdatedAtUtc,
     AutomationDocument Definition,
     IReadOnlyList<ProblemResponse> ActivationProblems,
-    IReadOnlyList<PendencyResponse> Pendencies)
+    IReadOnlyList<PendencyResponse> Pendencies,
+    Guid? FolderId = null)
 {
     public static AutomationResponse From(AutomationAggregate automation, IEnumerable<Error> activationProblems) => new(
         automation.Id,
@@ -46,7 +47,8 @@ public record AutomationResponse(
         automation.UpdatedAtUtc,
         automation.ToDocument(),
         activationProblems.Select(ProblemResponse.From).ToList(),
-        automation.Pendencies.OrderBy(p => p.Kind).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(PendencyResponse.From).ToList());
+        automation.Pendencies.OrderBy(p => p.Kind).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(PendencyResponse.From).ToList(),
+        automation.FolderId);
 }
 
 public record AutomationSummaryResponse(
@@ -61,7 +63,8 @@ public record AutomationSummaryResponse(
     DestinationRef? Destination,
     bool HasUnrestrictedStep,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc)
+    DateTime UpdatedAtUtc,
+    Guid? FolderId = null)
 {
     public static AutomationSummaryResponse From(AutomationAggregate automation) => new(
         automation.Id,
@@ -75,7 +78,8 @@ public record AutomationSummaryResponse(
         automation.Destination,
         automation.HasUnrestrictedStep,
         automation.CreatedAtUtc,
-        automation.UpdatedAtUtc);
+        automation.UpdatedAtUtc,
+        automation.FolderId);
 }
 
 public record AutomationVersionResponse(int Number, DateTime CreatedAtUtc, bool IsCurrent)

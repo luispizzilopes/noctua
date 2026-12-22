@@ -4,10 +4,10 @@ import { useFetch } from './useFetch';
 import { useMutation } from './useMutation';
 
 export function useAutomations(filter: AutomationFilter) {
-  const { status, tag, search } = filter;
+  const { status, tag, search, folderId, includeSubfolders, unfiled } = filter;
   const { data, loading, error, reload } = useFetch(
-    () => automationService.getAll({ status, tag, search }),
-    [status, tag, search],
+    () => automationService.getAll({ status, tag, search, folderId, includeSubfolders, unfiled }),
+    [status, tag, search, folderId, includeSubfolders, unfiled],
   );
   return { automations: data?.items ?? [], total: data?.totalCount ?? 0, loading, error, reload };
 }

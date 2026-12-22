@@ -12,11 +12,11 @@ tags: [adr]
 Automações, perfis de modelo e estruturas de quadros precisam ser compartilhados e levados para outra máquina (RN-A12). Cada instância é local e as automações pedem permissões amplas; por isso o arquivo não pode carregar segredos, histórico nem dados da máquina (RN-A13) e a importação precisa ser transparente (RN-A14). Este ADR fecha o item "Definir formato do arquivo de exportação" do [[Registro de decisões]].
 
 ## Decisão
-Arquivo JSON UTF-8 com extensão `.noctua.json`, até **5 MB**, nomes em camelCase e enums como texto. A `formatVersion` da instância é **1** (RN-A16).
+Arquivo JSON UTF-8 com extensão `.noctua.json`, até **5 MB**, nomes em camelCase e enums como texto. A `formatVersion` da instância é **2** (RN-A16); a versão 2 acrescentou `definition.folder` (caminho relativo da pasta, até 3 níveis, RN-A17) e a versão 1 continua sendo lida sem conversão.
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "noctuaVersion": "0.1.0",
   "author": "Nome configurado na instância",
   "exportedAt": "2026-12-16T15:00:00Z",
@@ -24,7 +24,7 @@ Arquivo JSON UTF-8 com extensão `.noctua.json`, até **5 MB**, nomes em camelCa
     {
       "name": "Novas features do Kerdos",
       "definition": {
-        "description": "...", "tags": ["kerdos"], "variables": [{ "name": "app", "defaultValue": "Kerdos" }],
+        "description": "...", "tags": ["kerdos"], "folder": "Projetos/Kerdos", "variables": [{ "name": "app", "defaultValue": "Kerdos" }],
         "modelProfile": "Profundo",
         "destination": { "kind": "Board", "name": "Kerdos" },
         "settings": { "entryColumns": [{ "state": "Failed", "column": "Problemas" }] },

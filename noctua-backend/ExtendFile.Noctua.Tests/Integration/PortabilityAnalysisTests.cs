@@ -130,10 +130,10 @@ public class PortabilityAnalysisTests : IDisposable
         using var factory = _kit.NewInstance();
         using var client = await factory.CreateAuthenticatedClientAsync();
 
-        var errors = await ErrorsAsync(await AnalyzeAsync(client, Fixture("pacote-versao-2.noctua.json")));
+        var errors = await ErrorsAsync(await AnalyzeAsync(client, Fixture("pacote-versao-3.noctua.json")));
 
         var message = errors["formatVersion"];
-        Assert.Contains("versão 2", message);
+        Assert.Contains("versão 3", message);
         Assert.Contains("Atualize o Noctua", message);
         Assert.Equal((0, 3, 0), await CountsAsync(client));
     }

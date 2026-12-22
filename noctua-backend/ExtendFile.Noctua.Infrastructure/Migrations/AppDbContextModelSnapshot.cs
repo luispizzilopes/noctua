@@ -61,6 +61,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<bool>("EverActivated")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("FolderId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ItemSourceField")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -131,6 +134,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FolderId");
 
                     b.HasIndex("Name")
                         .IsUnique()
@@ -789,6 +794,84 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.ToTable("Notifications", (string)null);
                 });
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Organization.Aggregates.Folder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Depth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(183)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("Path")
+                        .IsUnique();
+
+                    b.ToTable("Folders", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Organization.Aggregates.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Tags", (string)null);
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Secret.Aggregates.Secret", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1096,6 +1179,11 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
 
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation", b =>
                 {
+                    b.HasOne("ExtendFile.Noctua.Domain.Modules.Organization.Aggregates.Folder", null)
+                        .WithMany()
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.AutomationPendency", "Pendencies", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -1140,23 +1228,28 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.Property<Guid>("AutomationId")
                                 .HasColumnType("TEXT");
 
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("TEXT")
-                                .UseCollation("NOCASE");
+                            b1.Property<Guid>("TagId")
+                                .HasColumnType("TEXT");
 
                             b1.HasKey("Id");
 
-                            b1.HasIndex("Value");
+                            b1.HasIndex("TagId");
 
-                            b1.HasIndex("AutomationId", "Value")
+                            b1.HasIndex("AutomationId", "TagId")
                                 .IsUnique();
 
                             b1.ToTable("AutomationTags", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("AutomationId");
+
+                            b1.HasOne("ExtendFile.Noctua.Domain.Modules.Organization.Aggregates.Tag", "Tag")
+                                .WithMany()
+                                .HasForeignKey("TagId")
+                                .OnDelete(DeleteBehavior.Cascade)
+                                .IsRequired();
+
+                            b1.Navigation("Tag");
                         });
 
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Automation.Entities.EntryColumn", "EntryColumns", b1 =>

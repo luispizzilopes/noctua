@@ -18,6 +18,7 @@ function automation(patch: Partial<AutomationSummaryResponse>): AutomationSummar
     hasUnrestrictedStep: false,
     createdAtUtc: '2026-12-01T10:00:00Z',
     updatedAtUtc: '2026-12-01T10:00:00Z',
+    folderId: null,
     ...patch,
   };
 }

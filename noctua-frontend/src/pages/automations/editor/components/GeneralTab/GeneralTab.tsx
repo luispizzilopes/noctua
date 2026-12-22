@@ -7,10 +7,11 @@ import {
   Muted,
   Select,
   Stack,
-  TagsInput,
+  TagPicker,
   Textarea,
 } from '../../../../../components/common';
 import { useModelProfiles } from '../../../../../hooks/useModelProfiles';
+import { useTags } from '../../../../../hooks/useOrganization';
 import type { AutomationDocument, VariableDocument } from '../../../../../types/automation';
 import { withSettings } from '../../../../../utils/automationDraft';
 import { VariableRow } from './GeneralTab.styles';
@@ -24,6 +25,7 @@ const numberOrNull = (value: string) => (value === '' ? null : Number(value));
 
 export function GeneralTab({ draft, onChange }: GeneralTabProps) {
   const { profiles } = useModelProfiles();
+  const { tags: knownTags } = useTags();
   const variables = draft.variables ?? [];
   const settings = draft.settings ?? {};
 
@@ -50,11 +52,12 @@ export function GeneralTab({ draft, onChange }: GeneralTabProps) {
             value={draft.description ?? ''}
             onChange={(event) => onChange({ description: event.target.value || null })}
           />
-          <TagsInput
+          <TagPicker
             label="Etiquetas"
             tags={draft.tags ?? []}
+            suggestions={knownTags}
             onChange={(tags) => onChange({ tags })}
-            hint="Para organizar e filtrar (RN-A04)."
+            hint="Sem diferenciar maiúsculas: uma grafia equivalente reaproveita a etiqueta que já existe (RN-A19)."
           />
           <Select
             label="Perfil de modelo padrão"

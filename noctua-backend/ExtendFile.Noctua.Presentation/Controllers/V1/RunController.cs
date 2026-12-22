@@ -55,15 +55,16 @@ public class RunController : ControllerBase
     public async Task<IActionResult> RunTest(Guid automationId, [FromBody] RunAutomationRequest? request, CancellationToken cancellationToken)
         => (await _mediator.Send(new RunTestCommand(automationId, request ?? new RunAutomationRequest()), cancellationToken)).ToActionResult(this);
 
-    /// <summary>Histórico de execuções com filtros por automação, estado, período (horário real) e etiqueta da automação</summary>
+    /// <summary>Histórico de execuções com filtros por automação, estado, período (horário real) e etiqueta e pasta da automação (com subpastas, a menos que <c>includeSubfolders=false</c>)</summary>
     [HttpGet("runs")]
     [ProducesResponseType(typeof(PaginedResult<RunSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> List(
         [FromQuery] Guid? automationId, [FromQuery] RunState? state, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
-        [FromQuery] string? tag, [FromQuery] PaginationParams pagination, CancellationToken cancellationToken)
+        [FromQuery] string? tag, [FromQuery] Guid? folderId, [FromQuery] bool? includeSubfolders,
+        [FromQuery] PaginationParams pagination, CancellationToken cancellationToken)
         => (await _mediator.Send(
-            new ListRunsQuery(new RunFilter(automationId, state, ToUtc(from), ToUtc(to), tag), pagination), cancellationToken)).ToActionResult(this);
+            new ListRunsQuery(new RunFilter(automationId, state, ToUtc(from), ToUtc(to), tag, folderId, includeSubfolders ?? true), pagination), cancellationToken)).ToActionResult(this);
 
     /// <summary>Detalha uma execução: estado, versão usada, gatilho e o retorno de cada etapa</summary>
     [HttpGet("runs/{id:guid}")]

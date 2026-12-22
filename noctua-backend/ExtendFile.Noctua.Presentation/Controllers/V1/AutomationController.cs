@@ -20,6 +20,9 @@ using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomationTem
 using ExtendFile.Noctua.Application.Modules.Automation.Queries.ListAutomationVersions;
 using ExtendFile.Noctua.Application.Modules.Automation.Requests;
 using ExtendFile.Noctua.Application.Modules.Notification.Commands;
+using ExtendFile.Noctua.Application.Modules.Organization.Commands;
+using ExtendFile.Noctua.Application.Modules.Organization.Requests;
+using ExtendFile.Noctua.Application.Modules.Organization.Responses;
 using ExtendFile.Noctua.Application.Modules.Notification.Queries;
 using ExtendFile.Noctua.Application.Modules.Notification.Responses;
 using ExtendFile.Noctua.Application.Modules.Automation.Responses;
@@ -48,14 +51,19 @@ public class AutomationController : ControllerBase
 
     // ---------- consulta
 
-    /// <summary>Lista as automações com filtros por estado, etiqueta e texto no nome (as excluídas não aparecem)</summary>
+    /// <summary>
+    /// Lista as automações com filtros por estado, etiqueta, pasta (com subpastas, a menos que <c>includeSubfolders=false</c>),
+    /// sem pasta (<c>unfiled=true</c>) e texto no nome (as excluídas não aparecem)
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PaginedResult<AutomationSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> List(
         [FromQuery] AutomationStatus? status, [FromQuery] string? tag, [FromQuery] string? search,
+        [FromQuery] Guid? folderId, [FromQuery] bool? includeSubfolders, [FromQuery] bool unfiled,
         [FromQuery] PaginationParams pagination, CancellationToken cancellationToken)
-        => (await _mediator.Send(new ListAutomationsQuery(new AutomationFilter(status, tag, search), pagination), cancellationToken)).ToActionResult(this);
+        => (await _mediator.Send(
+            new ListAutomationsQuery(new AutomationFilter(status, tag, search, folderId, includeSubfolders ?? true, unfiled), pagination), cancellationToken)).ToActionResult(this);
 
     /// <summary>Modelos prontos: "Pesquisa diária", "Pesquisa → Plano → PR" e "Atualizar planilha"</summary>
     [HttpGet("templates")]
@@ -107,6 +115,21 @@ public class AutomationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> MuteNotifications(Guid id, [FromBody] MuteNotificationsRequest request, CancellationToken cancellationToken)
         => (await _mediator.Send(new MuteAutomationNotificationsCommand(id, request), cancellationToken)).ToActionResult(this);
+
+    // ---------- organização em lote (RN-A21)
+
+    /// <summary>
+    /// Ativa, pausa, move de pasta ou etiqueta várias automações de uma vez: por seleção, pasta (com subpastas) ou etiqueta.
+    /// Devolve o resultado de cada uma; a falha de uma (ex.: espaço de trabalho inexistente ao ativar) não impede as demais.
+    /// Pausar não interrompe execuções em andamento. Nunca exclui.
+    /// </summary>
+    [HttpPost("bulk")]
+    [ProducesResponseType(typeof(BulkAutomationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Bulk([FromBody] BulkAutomationRequest request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new BulkAutomationCommand(request), cancellationToken)).ToActionResult(this);
 
     // ---------- cadastro
 

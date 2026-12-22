@@ -9,10 +9,15 @@ export const RUNS_PAGE_SIZE = 20;
 
 // Histórico com filtros e paginação; muda ao vivo quando uma execução troca de estado (RunStateChanged).
 export function useRuns(filter: RunFilter, page: number) {
-  const { automationId, state, from, to, tag } = filter;
+  const { automationId, state, from, to, tag, folderId, includeSubfolders } = filter;
   const { data, loading, error, reload, refresh } = useFetch(
-    () => runService.getAll({ automationId, state, from, to, tag }, page, RUNS_PAGE_SIZE),
-    [automationId, state, from, to, tag, page],
+    () =>
+      runService.getAll(
+        { automationId, state, from, to, tag, folderId, includeSubfolders },
+        page,
+        RUNS_PAGE_SIZE,
+      ),
+    [automationId, state, from, to, tag, folderId, includeSubfolders, page],
   );
 
   useRealtimeEvent('RunStateChanged', refresh);

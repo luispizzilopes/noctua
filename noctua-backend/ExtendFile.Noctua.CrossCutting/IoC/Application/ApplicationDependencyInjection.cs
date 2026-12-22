@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Application.Modules.Email.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Delivery;
 using ExtendFile.Noctua.Application.Modules.Notification.Services;
+using ExtendFile.Noctua.Application.Modules.Organization.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Tasks;
 using ExtendFile.Noctua.Application.Modules.Execution.Pipeline;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services.Conditions;
@@ -42,6 +43,8 @@ public static class ApplicationDependencyInjection
         services.AddValidatorsFromAssembly(applicationAssembly);
         services.AddUseCasesDependencyInjection();
         services.AddScoped<WorkspacePathInspector>();
+        services.AddScoped<TagResolver>();
+        services.AddScoped<AutomationVersioning>();
         services.AddScoped<AutomationContextFactory>();
         services.AddScoped<RunDefinitionLoader>();
         services.AddStepExecutionPipeline();

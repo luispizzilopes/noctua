@@ -10,3 +10,19 @@ export const Filters = styled.div`
     min-width: 200px;
   }
 `;
+
+// Árvore de pastas ao lado da lista; em telas estreitas a árvore vai para cima.
+export const Split = styled.div`
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+export const Main = styled.div`
+  min-width: 0;
+`;

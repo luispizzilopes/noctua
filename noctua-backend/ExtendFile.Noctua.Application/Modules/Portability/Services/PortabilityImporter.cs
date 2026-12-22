@@ -13,6 +13,7 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Email.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Email.Enums;
+using ExtendFile.Noctua.Domain.Modules.Organization.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Secret.Services;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Enums;
 using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregates.Automation;
@@ -43,11 +44,15 @@ public sealed record PlannedAutomation(
     IReadOnlyList<PendencySpec> Pendencies,
     IReadOnlyList<string> Warnings,
     AutomationEmail? Email = null,
-    bool EmailIsNew = false)
+    bool EmailIsNew = false,
+    Folder? Folder = null)
 {
     public bool Conflict => Existing is not null;
     public bool IsReplace => Action == ImportAction.Replace;
 }
+
+/// <summary>Uma pasta usada pelo arquivo: a que já existe (reaproveitada pelo caminho) ou a que será criada (RN-A14).</summary>
+public sealed record PlannedFolder(string Path, Folder Target, bool IsNew);
 
 public sealed record ImportPlan(
     PortabilityFile File,
@@ -55,7 +60,8 @@ public sealed record ImportPlan(
     IReadOnlyList<PlannedProfile> Profiles,
     IReadOnlyList<PlannedBoard> Boards,
     IReadOnlyList<PlannedAutomation> Automations,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<PlannedFolder> Folders);
 
 /// <summary>
 /// Planeja a importação: lê e valida o arquivo com as mesmas regras do cadastro, resolve os nomes (perfis, quadros,
@@ -107,12 +113,13 @@ public partial class PortabilityImporter
         var boards = await PlanBoardsAsync(boardsInFile, Decision, now, errors, cancellationToken);
 
         var names = new LocalNames(_unitOfWork, profiles, boards, cancellationToken);
-        var automations = await PlanAutomationsAsync(automationsInFile, Decision, apply, names, profiles, boards, now, errors, warnings, cancellationToken);
+        var folders = new FolderPlanner(_unitOfWork, now);
+        var automations = await PlanAutomationsAsync(automationsInFile, Decision, apply, names, profiles, boards, folders, now, errors, warnings, cancellationToken);
 
         if (errors.Count > 0)
             return errors;
 
-        return new ImportPlan(file, PortabilityReader.HashOf(content), profiles, boards, automations, warnings);
+        return new ImportPlan(file, PortabilityReader.HashOf(content), profiles, boards, automations, warnings, folders.Planned);
     }
 
     // ---------- perfis de modelo
@@ -244,7 +251,7 @@ public partial class PortabilityImporter
 
     private async Task<List<PlannedAutomation>> PlanAutomationsAsync(
         IReadOnlyList<PortableAutomation> source, Func<ImportItemKind, string, ImportDecision?> decision, bool apply,
-        LocalNames names, List<PlannedProfile> profiles, List<PlannedBoard> boards, DateTime now,
+        LocalNames names, List<PlannedProfile> profiles, List<PlannedBoard> boards, FolderPlanner folders, DateTime now,
         List<Error> errors, List<string> warnings, CancellationToken cancellationToken)
     {
         // 1. Nome final e identidade de cada automação; só assim os gatilhos encadeados entre elas se resolvem.
@@ -368,12 +375,98 @@ public partial class PortabilityImporter
 
             target!.SetPendencies(build.Pendencies, now);
             var email = await PlanAutomationEmailAsync(definition.Email, slot.Id, slot.Action == ImportAction.Replace, path, now, itemWarnings, errors, cancellationToken);
+            var folder = await PlanFolderAsync(definition.Folder, slot.Existing, slot.Action, path, folders, itemWarnings, errors, cancellationToken);
             planned.Add(new PlannedAutomation(slot.Index, slot.Source, slot.FinalName, slot.Id, slot.Existing, slot.Action, target, build.Pendencies, itemWarnings,
-                email.Rule, email.IsNew));
+                email.Rule, email.IsNew, folder));
             warnings.AddRange(itemWarnings.Select(w => $"{slot.FinalName}: {w}"));
         }
 
         return planned;
+    }
+
+    /// <summary>
+    /// A pasta da automação importada (RN-A14, RN-A17): reaproveita a que existe pelo caminho e só planeja criar as que
+    /// faltam. Automação que já existe nunca é movida pela importação: substituir ou analisar um conflito não toca na pasta.
+    /// </summary>
+    private async Task<Folder?> PlanFolderAsync(
+        string? path, AutomationAggregate? existing, ImportAction? action, string automationPath, FolderPlanner folders,
+        List<string> warnings, List<Error> errors, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+
+        if (existing is not null && action != ImportAction.Copy)
+        {
+            if (action == ImportAction.Replace)
+            {
+                var current = existing.FolderId is { } folderId ? (await _unitOfWork.FolderRepository.GetByIdAsync(folderId, cancellationToken))?.Path : null;
+                if (!string.Equals(current, path.Trim(), StringComparison.OrdinalIgnoreCase))
+                    warnings.Add($"A pasta \"{path.Trim()}\" do arquivo não foi aplicada: a automação já existe e a importação não a move de pasta.");
+            }
+
+            return null;
+        }
+
+        var resolved = await folders.ResolveAsync(path, cancellationToken);
+        if (resolved.IsError)
+        {
+            errors.Add(Error.Validation($"{automationPath}.definition.folder", resolved.FirstError.Description));
+            return null;
+        }
+
+        return resolved.Value;
+    }
+
+    /// <summary>Resolve caminhos de pasta do arquivo, juntando as que existem e as que serão criadas; nada é gravado.</summary>
+    private sealed class FolderPlanner
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly DateTime _now;
+        private readonly Dictionary<string, PlannedFolder> _byPath = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<PlannedFolder> _planned = [];
+
+        public FolderPlanner(IUnitOfWork unitOfWork, DateTime now)
+        {
+            _unitOfWork = unitOfWork;
+            _now = now;
+        }
+
+        public IReadOnlyList<PlannedFolder> Planned => _planned;
+
+        public async Task<ErrorOr<Folder>> ResolveAsync(string path, CancellationToken cancellationToken)
+        {
+            var parts = Folder.ParsePath(path);
+            if (parts is null)
+                return Error.Validation("folder", $"O caminho de pasta \"{path}\" é inválido: use até {Folder.MaxDepth} níveis separados por /, sem nomes vazios.");
+
+            Folder? parent = null;
+            var current = string.Empty;
+            foreach (var part in parts)
+            {
+                current = current.Length == 0 ? part : current + Folder.Separator + part;
+                if (!_byPath.TryGetValue(current, out var entry))
+                {
+                    var existing = await _unitOfWork.FolderRepository.GetByPathAsync(current, cancellationToken);
+                    if (existing is not null)
+                        entry = new PlannedFolder(existing.Path, existing, false);
+                    else
+                    {
+                        // O caminho não existe, então nenhuma pasta irmã tem esse nome.
+                        var created = Folder.Create(part, parent, [], _now);
+                        if (created.IsError)
+                            return created.Errors;
+                        entry = new PlannedFolder(created.Value.Path, created.Value, true);
+                    }
+
+                    _byPath[current] = entry;
+                    _planned.Add(entry);
+                }
+
+                parent = entry.Target;
+            }
+
+            return parent!;
+        }
     }
 
     /// <summary>"name" fica na automação; o resto da definição mora em <c>definition</c> no arquivo.</summary>

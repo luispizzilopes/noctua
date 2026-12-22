@@ -16,11 +16,13 @@ import {
   Row,
   StatusChip,
   Table,
+  TagChip,
 } from '../../../../components/common';
 import { automationStatuses } from '../../../../data/automationStatus';
 import type { AutomationSummaryResponse } from '../../../../services/automation/automationService';
 import { formatDateTime } from '../../../../utils/formatters';
-import { Name, Tags } from './AutomationsTable.styles';
+import { AUTOMATIONS_MIME } from '../FolderTree/FolderTree';
+import { Checkbox, Name, Tags } from './AutomationsTable.styles';
 
 export type AutomationAction =
   'activate' | 'pause' | 'resume' | 'unarchive' | 'duplicate' | 'export' | 'archive' | 'delete';
@@ -31,6 +33,13 @@ interface AutomationsTableProps {
   busyId: string | null;
   onOpen: (automation: AutomationSummaryResponse) => void;
   onAction: (action: AutomationAction, automation: AutomationSummaryResponse) => void;
+  // Seleção para ações em lote e arrastar para uma pasta (RN-A21). Sem `onToggle` a tabela não mostra caixas.
+  selectedIds?: ReadonlySet<string>;
+  onToggle?: (id: string) => void;
+  onToggleAll?: (checked: boolean) => void;
+  tagColor?: (name: string) => string | null;
+  // Caminho da pasta de cada automação, quando a lista mostra mais de uma pasta.
+  folderPath?: (automation: AutomationSummaryResponse) => string | null;
 }
 
 // Ação principal conforme o estado (RN-A05, RN-A07, RN-E07).
@@ -55,11 +64,28 @@ export function AutomationsTable({
   busyId,
   onOpen,
   onAction,
+  selectedIds,
+  onToggle,
+  onToggleAll,
+  tagColor,
+  folderPath,
 }: AutomationsTableProps) {
+  const selectable = Boolean(onToggle);
+  const allSelected = automations.length > 0 && automations.every((a) => selectedIds?.has(a.id));
   return (
     <Table>
       <thead>
         <tr>
+          {selectable && (
+            <th style={{ width: 32 }}>
+              <Checkbox
+                type="checkbox"
+                aria-label="Selecionar todas"
+                checked={allSelected}
+                onChange={(event) => onToggleAll?.(event.target.checked)}
+              />
+            </th>
+          )}
           <th>Automação</th>
           <th>Estado</th>
           <th>Fluxo</th>
@@ -79,14 +105,35 @@ export function AutomationsTable({
             onAction(action, automation);
           };
           return (
-            <ClickableRow key={automation.id} onClick={() => onOpen(automation)}>
+            <ClickableRow
+              key={automation.id}
+              onClick={() => onOpen(automation)}
+              draggable={selectable}
+              onDragStart={(event) => {
+                // Arrastar uma automação marcada leva toda a seleção; uma não marcada vai sozinha.
+                const ids = selectedIds?.has(automation.id) ? [...selectedIds] : [automation.id];
+                event.dataTransfer.setData(AUTOMATIONS_MIME, JSON.stringify(ids));
+                event.dataTransfer.effectAllowed = 'move';
+              }}
+            >
+              {selectable && (
+                <td onClick={(event) => event.stopPropagation()}>
+                  <Checkbox
+                    type="checkbox"
+                    aria-label={`Selecionar ${automation.name}`}
+                    checked={selectedIds?.has(automation.id) ?? false}
+                    onChange={() => onToggle?.(automation.id)}
+                  />
+                </td>
+              )}
               <td>
                 <Name>{automation.name}</Name>
                 {automation.description && <Muted>{automation.description}</Muted>}
+                {folderPath?.(automation) && <Muted>Pasta: {folderPath(automation)}</Muted>}
                 {automation.tags.length > 0 && (
                   <Tags>
                     {automation.tags.map((tag) => (
-                      <Chip key={tag}>{tag}</Chip>
+                      <TagChip key={tag} name={tag} color={tagColor?.(tag) ?? null} />
                     ))}
                   </Tags>
                 )}

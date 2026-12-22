@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Notification;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Organization;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Settings;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Todo;
@@ -30,6 +31,8 @@ public interface IUnitOfWork
     IEmailAccountRepository EmailAccountRepository { get; }
     IEmailTemplateRepository EmailTemplateRepository { get; }
     IAutomationEmailRepository AutomationEmailRepository { get; }
+    IFolderRepository FolderRepository { get; }
+    ITagRepository TagRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

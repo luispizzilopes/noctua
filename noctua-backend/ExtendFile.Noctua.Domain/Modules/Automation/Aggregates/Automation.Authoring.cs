@@ -6,6 +6,8 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
+using ExtendFile.Noctua.Domain.Modules.Organization.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Organization.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Secret.Services;
 
 namespace ExtendFile.Noctua.Domain.Modules.Automation.Aggregates;
@@ -45,7 +47,7 @@ public partial class Automation
         if (description is { Length: > Defaults.DescriptionMaxLength })
             errors.Add(AutomationErrors.Invalid("description", $"A descrição deve ter no máximo {Defaults.DescriptionMaxLength} caracteres."));
 
-        var tags = ValidateTags(document.Tags, errors);
+        var tags = ValidateTags(document.Tags, rules, errors);
         var variables = ValidateVariables(document.Variables, errors);
 
         var destination = document.Destination;
@@ -88,19 +90,34 @@ public partial class Automation
 
     // ---------- campos simples
 
-    private static List<string> ValidateTags(IReadOnlyList<string>? tags, List<Error> errors)
+    /// <summary>Normaliza pelo <see cref="TagName"/> (sem diferenciar caixa, a primeira grafia vence) e liga cada nome à etiqueta cadastrada ou, na falta, à que a própria automação já tem.</summary>
+    private List<Tag> ValidateTags(IReadOnlyList<string>? tags, AuthoringRules rules, List<Error> errors)
     {
-        var clean = (tags ?? [])
-            .Select(t => t?.Trim() ?? string.Empty)
-            .Where(t => t.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase)
+        var names = new List<TagName>();
+        foreach (var raw in tags ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                continue;
+
+            var name = TagName.Create(raw);
+            if (name.IsError)
+            {
+                errors.Add(AutomationErrors.Invalid("tags", $"Use no máximo {Defaults.MaxTags} etiquetas, cada uma com até {TagName.MaxLength} caracteres."));
+                return [];
+            }
+
+            if (names.All(n => n.Normalized != name.Value.Normalized))
+                names.Add(name.Value);
+        }
+
+        if (names.Count > Defaults.MaxTags)
+            errors.Add(AutomationErrors.Invalid("tags", $"Use no máximo {Defaults.MaxTags} etiquetas, cada uma com até {TagName.MaxLength} caracteres."));
+
+        return names
+            .Select(n => rules.Tags is not null && rules.Tags.TryGetValue(n.Normalized, out var known) ? known
+                : _tags.Select(t => t.Tag).FirstOrDefault(t => t.NormalizedName == n.Normalized) ?? Tag.Create(n, rules.NowUtc))
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-
-        if (clean.Count > Defaults.MaxTags || clean.Any(t => t.Length > Defaults.TagMaxLength))
-            errors.Add(AutomationErrors.Invalid("tags", $"Use no máximo {Defaults.MaxTags} etiquetas, cada uma com até {Defaults.TagMaxLength} caracteres."));
-
-        return clean;
     }
 
     private static List<Variable> ValidateVariables(IReadOnlyList<VariableDocument>? documents, List<Error> errors)
@@ -530,10 +547,10 @@ public partial class Automation
 
     // ---------- aplicação do estado validado
 
-    private void ReplaceTags(IReadOnlyList<string> tags)
+    private void ReplaceTags(IReadOnlyList<Tag> tags)
     {
-        _tags.RemoveAll(t => !tags.Contains(t.Value, StringComparer.OrdinalIgnoreCase));
-        foreach (var tag in tags.Where(tag => !_tags.Any(t => string.Equals(t.Value, tag, StringComparison.OrdinalIgnoreCase))))
+        _tags.RemoveAll(t => tags.All(n => n.Id != t.TagId));
+        foreach (var tag in tags.Where(tag => _tags.All(t => t.TagId != tag.Id)))
             _tags.Add(new AutomationTag(tag));
     }
 

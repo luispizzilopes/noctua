@@ -33,6 +33,7 @@ export interface AutomationResponse {
   definition: AutomationDocument;
   activationProblems: ProblemResponse[];
   pendencies: PendencyResponse[];
+  folderId: string | null;
 }
 
 export interface AutomationSummaryResponse {
@@ -48,6 +49,7 @@ export interface AutomationSummaryResponse {
   hasUnrestrictedStep: boolean;
   createdAtUtc: string;
   updatedAtUtc: string;
+  folderId: string | null;
 }
 
 export interface AutomationTemplateResponse {
@@ -97,6 +99,10 @@ export interface AutomationFilter {
   status?: AutomationStatus;
   tag?: string;
   search?: string;
+  // Pasta (com subpastas, a menos que `includeSubfolders` seja falso) ou só as sem pasta (RN-A22).
+  folderId?: string;
+  includeSubfolders?: boolean;
+  unfiled?: boolean;
 }
 
 export const automationService = {

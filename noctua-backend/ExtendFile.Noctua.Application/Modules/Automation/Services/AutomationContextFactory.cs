@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Application.Modules.Organization.Services;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Automation.Contexts;
@@ -20,11 +21,13 @@ public class AutomationContextFactory
     private readonly IClaudeCodeRunner _claudeRunner;
     private readonly IModelTestHistory _modelTestHistory;
     private readonly IPlatformInfo _platform;
+    private readonly TagResolver _tagResolver;
 
     public AutomationContextFactory(
         IUnitOfWork unitOfWork, IClock clock, IPathResolver pathResolver, IClaudeCodeRunner claudeRunner, IModelTestHistory modelTestHistory,
-        IPlatformInfo platform)
+        IPlatformInfo platform, TagResolver tagResolver)
     {
+        _tagResolver = tagResolver;
         _platform = platform;
         _unitOfWork = unitOfWork;
         _clock = clock;
@@ -56,7 +59,8 @@ public class AutomationContextFactory
         }
 
         var chain = await _unitOfWork.AutomationRepository.GetChainGraphAsync(cancellationToken);
-        return new AuthoringRules(_clock.UtcNow, settings.Limits.MinIntervalMinutes, workspaces, destinations, chain);
+        var tags = await _tagResolver.ResolveAsync(document.Tags, cancellationToken);
+        return new AuthoringRules(_clock.UtcNow, settings.Limits.MinIntervalMinutes, workspaces, destinations, chain, tags);
     }
 
     public async Task<ActivationContext> BuildActivationAsync(AutomationAggregate automation, CancellationToken cancellationToken = default)

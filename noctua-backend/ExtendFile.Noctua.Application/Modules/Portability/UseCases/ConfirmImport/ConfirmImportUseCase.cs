@@ -39,6 +39,9 @@ public class ConfirmImportUseCase : IUseCase
         foreach (var board in plan.Boards.Where(b => b.IsNew))
             await _unitOfWork.BoardRepository.AddAsync(board.Target, cancellationToken);
 
+        foreach (var folder in plan.Folders.Where(f => f.IsNew))
+            await _unitOfWork.FolderRepository.AddAsync(folder.Target, cancellationToken);
+
         var created = new List<ImportedItem>();
         var replaced = new List<ImportedItem>();
         foreach (var automation in plan.Automations.OrderBy(a => a.Index))
@@ -61,6 +64,8 @@ public class ConfirmImportUseCase : IUseCase
             }
             else
             {
+                if (automation.Folder is { } folder)
+                    target.MoveToFolder(folder.Id, _clock.UtcNow);
                 await _unitOfWork.AutomationRepository.AddAsync(target, cancellationToken);
                 created.Add(new ImportedItem(target.Id, target.Name));
             }
@@ -79,6 +84,7 @@ public class ConfirmImportUseCase : IUseCase
             plan.Profiles.Where(p => !p.IsNew && p.Action != ImportAction.Replace).Select(p => p.Target.Name).ToList(),
             plan.Boards.Where(b => b.IsNew).Select(b => b.Target.Name).ToList(),
             plan.Boards.Where(b => !b.IsNew).Select(b => b.Target.Name).ToList(),
-            plan.Warnings);
+            plan.Warnings,
+            plan.Folders.Where(f => f.IsNew).Select(f => f.Path).ToList());
     }
 }

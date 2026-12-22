@@ -13,8 +13,12 @@ namespace ExtendFile.Noctua.Application.Modules.Portability.Services;
 /// </summary>
 public static class PortabilityReader
 {
-    /// <summary>Um migrador por versão de origem: transforma o JSON da versão N na versão N+1. Vazio enquanto só existe a v1.</summary>
-    private static readonly IReadOnlyDictionary<int, Func<JsonObject, JsonObject>> Migrations = new Dictionary<int, Func<JsonObject, JsonObject>>();
+    /// <summary>Um migrador por versão de origem: transforma o JSON da versão N na versão N+1.</summary>
+    private static readonly IReadOnlyDictionary<int, Func<JsonObject, JsonObject>> Migrations = new Dictionary<int, Func<JsonObject, JsonObject>>
+    {
+        // v1 → v2: o formato só ganhou a pasta da automação (opcional); nada a converter. O arquivo segue declarando a versão em que foi gerado.
+        [1] = root => root
+    };
 
     /// <summary>Caminho do primeiro <c>null</c> dentro de uma lista do arquivo, se houver (itens vazios não fazem sentido em nenhuma lista).</summary>
     private static string? FindNullItem(JsonNode? node, string path)

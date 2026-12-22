@@ -26,6 +26,7 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
         builder.Property(x => x.ModelProfileId);
         builder.Property(x => x.DestinationKind).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.DestinationId);
+        builder.Property(x => x.FolderId);
         builder.Property(x => x.TaskCreationMode).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.MissedRunPolicy).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.OverlapPolicy).IsRequired().HasConversion<string>().HasMaxLength(20);
@@ -49,6 +50,8 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
 
         builder.HasIndex(x => x.Name).IsUnique().HasFilter("\"DeletedAtUtc\" IS NULL");
         builder.HasIndex(x => x.Status);
+        builder.HasIndex(x => x.FolderId);
+        builder.HasOne<ExtendFile.Noctua.Domain.Modules.Organization.Aggregates.Folder>().WithMany().HasForeignKey(x => x.FolderId).OnDelete(DeleteBehavior.SetNull);
 
         builder.OwnsMany(x => x.Steps, step =>
         {
@@ -125,9 +128,12 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
             tag.WithOwner().HasForeignKey("AutomationId");
             tag.HasKey(t => t.Id);
             tag.Property(t => t.Id).ValueGeneratedNever();
-            tag.Property(t => t.Value).IsRequired().HasMaxLength(Defaults.TagMaxLength).UseCollation("NOCASE");
-            tag.HasIndex("AutomationId", nameof(AutomationTag.Value)).IsUnique();
-            tag.HasIndex(t => t.Value);
+            tag.Property(t => t.TagId).IsRequired();
+            tag.Ignore(t => t.Value);
+            tag.HasOne(t => t.Tag).WithMany().HasForeignKey(t => t.TagId).OnDelete(DeleteBehavior.Cascade);
+            tag.Navigation(t => t.Tag).AutoInclude();
+            tag.HasIndex("AutomationId", nameof(AutomationTag.TagId)).IsUnique();
+            tag.HasIndex(t => t.TagId);
         });
 
         builder.OwnsMany(x => x.EntryColumns, entry =>

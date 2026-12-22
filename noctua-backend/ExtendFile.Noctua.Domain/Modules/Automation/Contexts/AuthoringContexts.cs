@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
+using ExtendFile.Noctua.Domain.Modules.Organization.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Enums;
 
 namespace ExtendFile.Noctua.Domain.Modules.Automation.Contexts;
@@ -18,12 +19,14 @@ public sealed record ChainNode(string Name, IReadOnlyCollection<Guid> Sources);
 /// <param name="Workspaces">Espaços de trabalho conhecidos, por id (só os referenciados).</param>
 /// <param name="Destinations">Destinos conhecidos, por id (só os referenciados).</param>
 /// <param name="ChainGraph">Demais automações e seus gatilhos encadeados, para barrar ciclos (RN-S11).</param>
+/// <param name="Tags">Etiquetas já cadastradas (ou criadas pelo caso de uso) pelo nome normalizado; o nome que faltar vira uma nova etiqueta.</param>
 public sealed record AuthoringRules(
     DateTime NowUtc,
     int MinIntervalMinutes,
     IReadOnlyDictionary<Guid, WorkspaceInfo> Workspaces,
     IReadOnlyDictionary<Guid, DestinationInfo> Destinations,
-    IReadOnlyDictionary<Guid, ChainNode> ChainGraph)
+    IReadOnlyDictionary<Guid, ChainNode> ChainGraph,
+    IReadOnlyDictionary<string, Tag>? Tags = null)
 {
     public static AuthoringRules Minimal(DateTime nowUtc, int minIntervalMinutes = 5) => new(
         nowUtc, minIntervalMinutes,

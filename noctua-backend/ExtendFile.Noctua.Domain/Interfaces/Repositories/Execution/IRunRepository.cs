@@ -7,8 +7,10 @@ namespace ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 /// <param name="From">Início do período, comparado ao horário real (início; sem início, a criação).</param>
 /// <param name="To">Fim do período (exclusivo).</param>
 /// <param name="Tag">Etiqueta da automação.</param>
+/// <param name="FolderId">Pasta da automação (RN-A22); com <paramref name="IncludeSubfolders"/>, também as subpastas.</param>
 public sealed record RunFilter(
-    Guid? AutomationId = null, RunState? State = null, DateTime? From = null, DateTime? To = null, string? Tag = null);
+    Guid? AutomationId = null, RunState? State = null, DateTime? From = null, DateTime? To = null, string? Tag = null,
+    Guid? FolderId = null, bool IncludeSubfolders = true);
 
 public interface IRunRepository
 {

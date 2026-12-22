@@ -46,11 +46,15 @@ public record ImportAutomationSummary(
     IReadOnlyList<string> McpServers,
     IReadOnlyList<string> UnrestrictedSteps,
     ImportConflict? Conflict,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    string? Folder = null);
 
 public record ImportProfileSummary(string Name, string Model, string? FallbackModel, ImportConflict? Conflict);
 
 public record ImportBoardSummary(string Name, IReadOnlyList<string> Columns, ImportConflict? Conflict);
+
+/// <summary>Uma pasta que o arquivo usa: <c>IsNew</c> diz se será criada ou se a que já existe será reaproveitada (RN-A14).</summary>
+public record ImportFolderSummary(string Path, bool IsNew);
 
 /// <param name="AnalysisHash">SHA-256 do arquivo; a confirmação o exige, para garantir que se confirma o que foi visto.</param>
 public record ImportAnalysisResponse(
@@ -62,7 +66,8 @@ public record ImportAnalysisResponse(
     IReadOnlyList<ImportAutomationSummary> Automations,
     IReadOnlyList<ImportProfileSummary> ModelProfiles,
     IReadOnlyList<ImportBoardSummary> Boards,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<ImportFolderSummary>? Folders = null);
 
 public record ImportedItem(Guid Id, string Name, int? Version = null);
 
@@ -74,4 +79,5 @@ public record ImportResultResponse(
     IReadOnlyList<string> ReusedModelProfiles,
     IReadOnlyList<string> CreatedBoards,
     IReadOnlyList<string> ReusedBoards,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<string>? CreatedFolders = null);

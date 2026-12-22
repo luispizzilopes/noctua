@@ -20,7 +20,8 @@ public static class ImportSummaryBuilder
                 p.Conflict ? new ImportConflict(p.Existing!.Name, [ImportAction.UseExisting, ImportAction.Copy, ImportAction.Replace]) : null)).ToList(),
             plan.Boards.Select(b => new ImportBoardSummary(b.Source.Name, b.Source.Columns ?? [],
                 b.Conflict ? new ImportConflict(b.Existing!.Name, [ImportAction.UseExisting, ImportAction.Copy]) : null)).ToList(),
-            plan.Warnings);
+            plan.Warnings,
+            plan.Folders.Select(f => new ImportFolderSummary(f.Path, f.IsNew)).ToList());
     }
 
     private static ImportAutomationSummary Summarize(PlannedAutomation planned)
@@ -46,7 +47,8 @@ public static class ImportSummaryBuilder
             steps.SelectMany(s => s.Permissions.AllowedMcpServers).Distinct().ToList(),
             steps.Where(s => s.Unrestricted).Select(s => s.Name).ToList(),
             planned.Conflict ? new ImportConflict(planned.Existing!.Name, [ImportAction.Copy, ImportAction.Replace]) : null,
-            planned.Warnings);
+            planned.Warnings,
+            definition.Folder);
     }
 
     private static string Describe(PortableTrigger trigger)

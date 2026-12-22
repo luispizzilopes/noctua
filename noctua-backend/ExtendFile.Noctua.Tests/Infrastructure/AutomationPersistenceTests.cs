@@ -4,6 +4,8 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
+using ExtendFile.Noctua.Domain.Modules.Organization.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Organization.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Shared.Enums;
 using ExtendFile.Noctua.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -289,9 +291,15 @@ public class AutomationPersistenceTests : IDisposable
     public async Task Listing_filters_by_status_tag_and_name_and_paginates_by_name()
     {
         var (context, unitOfWork, _) = TestFactories.UnitOfWork(DatabasePath);
-        var research = Create(Doc("Pesquisa diária") with { Tags = ["kerdos", "pesquisa"] });
-        var plan = CreateActive(Doc("Plano semanal") with { Tags = ["Kerdos"] });
-        var sheet = Create(Doc("Atualizar planilha") with { Tags = ["finanças"] });
+        // Como no caso de uso real, as automações compartilham as etiquetas cadastradas (uma por nome normalizado).
+        var registry = new Dictionary<string, Tag>();
+        foreach (var name in new[] { "kerdos", "pesquisa", "finanças" })
+            registry[TagName.Normalize(name)] = Tag.Create(TagName.Create(name).Value, Now);
+        var rules = Rules() with { Tags = registry };
+        var research = Create(Doc("Pesquisa diária") with { Tags = ["kerdos", "pesquisa"] }, rules);
+        var plan = Create(Doc("Plano semanal") with { Tags = ["Kerdos"] }, rules);
+        Assert.False(plan.Activate(Activation()).IsError);
+        var sheet = Create(Doc("Atualizar planilha") with { Tags = ["finanças"] }, rules);
         var odd = Create(Doc("100% pronto_agora"));
         foreach (var a in new[] { research, plan, sheet, odd })
             await unitOfWork.AutomationRepository.AddAsync(a);

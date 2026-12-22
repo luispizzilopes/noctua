@@ -2,6 +2,8 @@ using ExtendFile.Noctua.BuildingBlocks.Pagination;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Modules.Automation.Contexts;
 using ExtendFile.Noctua.Domain.Modules.Automation.Entities;
+using ExtendFile.Noctua.Domain.Modules.Organization.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Organization.ValueObjects;
 using ExtendFile.Noctua.Infrastructure.Context;
 using ExtendFile.Noctua.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +38,7 @@ public class AutomationRepository : IAutomationRepository
 
     public void Remove(AutomationAggregate automation) => _context.Set<AutomationAggregate>().Remove(automation);
 
-    public Task<PaginedResult<AutomationAggregate>> ListAsync(
+    public async Task<PaginedResult<AutomationAggregate>> ListAsync(
         AutomationFilter filter, PaginationParams pagination, CancellationToken cancellationToken = default)
     {
         var query = _context.Set<AutomationAggregate>().AsNoTracking().Where(x => x.DeletedAtUtc == null);
@@ -46,8 +48,16 @@ public class AutomationRepository : IAutomationRepository
 
         if (!string.IsNullOrWhiteSpace(filter.Tag))
         {
-            var tag = filter.Tag.Trim();
-            query = query.Where(x => x.Tags.Any(t => t.Value == tag));
+            var tag = TagName.Normalize(filter.Tag);
+            query = query.Where(x => x.Tags.Any(t => t.Tag.NormalizedName == tag));
+        }
+
+        if (filter.Unfiled)
+            query = query.Where(x => x.FolderId == null);
+        else if (filter.FolderId is { } folderId)
+        {
+            var ids = await _context.ResolveFolderIdsAsync(folderId, filter.IncludeSubfolders, cancellationToken);
+            query = query.Where(x => x.FolderId != null && ids.Contains(x.FolderId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
@@ -56,7 +66,7 @@ public class AutomationRepository : IAutomationRepository
             query = query.Where(x => EF.Functions.Like(x.Name, pattern, "\\"));
         }
 
-        return query.OrderBy(x => x.Name).ThenBy(x => x.Id).ToPaginedResultAsync(pagination, cancellationToken);
+        return await query.OrderBy(x => x.Name).ThenBy(x => x.Id).ToPaginedResultAsync(pagination, cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<Guid, ChainNode>> GetChainGraphAsync(CancellationToken cancellationToken = default)
@@ -90,6 +100,39 @@ public class AutomationRepository : IAutomationRepository
 
     public Task<bool> AnyActiveAsync(CancellationToken cancellationToken = default)
         => _context.Set<AutomationAggregate>().AsNoTracking().AnyAsync(x => x.DeletedAtUtc == null && x.Status == AutomationStatus.Active, cancellationToken);
+
+    public async Task<IReadOnlyList<AutomationAggregate>> GetManyByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+        => ids.Count == 0
+            ? []
+            : await _context.Set<AutomationAggregate>().Where(x => ids.Contains(x.Id) && x.DeletedAtUtc == null)
+                .OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AutomationAggregate>> ListByFolderAsync(Guid folderId, bool includeSubfolders, CancellationToken cancellationToken = default)
+    {
+        var ids = await _context.ResolveFolderIdsAsync(folderId, includeSubfolders, cancellationToken);
+
+        return await _context.Set<AutomationAggregate>()
+            .Where(x => x.DeletedAtUtc == null && x.FolderId != null && ids.Contains(x.FolderId.Value))
+            .OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AutomationAggregate>> ListByTagAsync(Guid tagId, CancellationToken cancellationToken = default)
+        => await _context.Set<AutomationAggregate>()
+            .Where(x => x.DeletedAtUtc == null && x.Tags.Any(t => t.TagId == tagId))
+            .OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(cancellationToken);
+
+    public async Task<FolderCounts> CountByFolderAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _context.Set<AutomationAggregate>().AsNoTracking()
+            .Where(x => x.DeletedAtUtc == null)
+            .GroupBy(x => x.FolderId)
+            .Select(g => new { Folder = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return new FolderCounts(
+            rows.Where(r => r.Folder != null).ToDictionary(r => r.Folder!.Value, r => r.Count),
+            rows.Where(r => r.Folder == null).Sum(r => r.Count));
+    }
 
     public async Task AddVersionAsync(AutomationVersion version, CancellationToken cancellationToken = default)
         => await _context.Set<AutomationVersion>().AddAsync(version, cancellationToken);

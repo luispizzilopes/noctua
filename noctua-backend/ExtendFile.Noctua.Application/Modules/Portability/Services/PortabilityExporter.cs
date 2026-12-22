@@ -205,7 +205,8 @@ public class PortabilityExporter
                     settings.ApprovalDeadlineHours, settings.MaxRunsPerDay, settings.MaxCostPerMonth, settings.CreateTaskWhenNoAction),
                 portableSteps,
                 triggers,
-                await lookups.AutomationEmailAsync(automation.Id)),
+                await lookups.AutomationEmailAsync(automation.Id),
+                await lookups.FolderPathAsync(automation.FolderId)),
             pendencies.OrderBy(p => p.Kind).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToList());
     }
 
@@ -281,6 +282,9 @@ public class PortabilityExporter
 
         public Task<AutomationAggregate?> AutomationAsync(Guid id)
             => _unitOfWork.AutomationRepository.GetByIdAsync(id, _cancellationToken);
+
+        public async Task<string?> FolderPathAsync(Guid? folderId)
+            => folderId is { } id ? (await _unitOfWork.FolderRepository.GetByIdAsync(id, _cancellationToken))?.Path : null;
 
         public async Task<PortableAutomationEmail?> AutomationEmailAsync(Guid automationId)
         {

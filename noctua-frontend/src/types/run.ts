@@ -278,6 +278,8 @@ export interface RunFilter {
   from?: string;
   to?: string;
   tag?: string;
+  folderId?: string;
+  includeSubfolders?: boolean;
 }
 
 export type RejectMode = 'End' | 'Redo';

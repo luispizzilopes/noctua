@@ -12,7 +12,7 @@ namespace ExtendFile.Noctua.Application.Modules.Portability.Format;
 public static class PortabilityFormat
 {
     /// <summary>Versão do formato que esta instância grava e a mais nova que sabe ler (RN-A16).</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>Versão mais antiga que ainda é lida (migrada antes da leitura).</summary>
     public const int MinimumVersion = 1;
@@ -43,6 +43,7 @@ public sealed record PortableAutomation(
 
 /// <summary>A definição da automação sem identificadores locais: tudo o que era id é nome.</summary>
 /// <param name="ModelProfile">Nome do perfil de modelo.</param>
+/// <param name="Folder">Pasta como caminho relativo, "Projetos/Kerdos" (até 3 níveis); vazio = raiz (RN-A17). Desde a versão 2 do formato.</param>
 public sealed record PortableDefinition(
     string? Description = null,
     IReadOnlyList<string>? Tags = null,
@@ -52,7 +53,8 @@ public sealed record PortableDefinition(
     PortableSettings? Settings = null,
     IReadOnlyList<PortableStep>? Steps = null,
     IReadOnlyList<PortableTrigger>? Triggers = null,
-    PortableAutomationEmail? Email = null);
+    PortableAutomationEmail? Email = null,
+    string? Folder = null);
 
 /// <summary>
 /// O e-mail que a automação envia quando uma execução termina, por nome de conta e de modelo (ids e senha nunca viajam).

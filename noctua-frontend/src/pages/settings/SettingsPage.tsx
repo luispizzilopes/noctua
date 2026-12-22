@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Server, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react';
+import { Server, SlidersHorizontal, Sparkles, Tags, type LucideIcon } from 'lucide-react';
 import { PageHeader, Stack } from '../../components/common';
 import { ClaudeAccessCard } from './components/ClaudeAccessCard/ClaudeAccessCard';
 import { InstanceCard } from './components/InstanceCard/InstanceCard';
 import { LimitsCard } from './components/LimitsCard/LimitsCard';
+import { TagsCard } from './components/TagsCard/TagsCard';
 import { Content, Layout, NavButton, SectionNav } from './SettingsPage.styles';
 
 interface SettingsSection {
@@ -16,6 +17,7 @@ interface SettingsSection {
 const SECTIONS: SettingsSection[] = [
   { id: 'claude', label: 'Acesso ao Claude', hint: 'Instalação e modelo', icon: Sparkles },
   { id: 'limits', label: 'Limites', hint: 'Execuções e preferências', icon: SlidersHorizontal },
+  { id: 'tags', label: 'Etiquetas', hint: 'Cores, nomes e mesclagem', icon: Tags },
   { id: 'instance', label: 'Instância', hint: 'Versão e token de acesso', icon: Server },
 ];
 
@@ -71,6 +73,9 @@ export function SettingsPage() {
           </section>
           <section id="limits">
             <LimitsCard />
+          </section>
+          <section id="tags">
+            <TagsCard />
           </section>
           <section id="instance">
             <InstanceCard />

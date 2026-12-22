@@ -11,6 +11,7 @@ public static class DatabaseInitializer
     public static async Task InitializeAsync(AppDbContext context, CancellationToken cancellationToken = default)
     {
         await context.Database.MigrateAsync(cancellationToken);
+        await TagNormalizationRepair.RunAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
     }
 

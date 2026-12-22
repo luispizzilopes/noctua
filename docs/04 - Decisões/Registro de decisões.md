@@ -19,6 +19,7 @@ tags: [noctua, decisoes]
 | 2026-12-16 | Arquitetura | Monorepo; backend .NET com Clean Architecture/DDD/CQRS e frontend React, no padrão do Kerdos | [[MOC Decisões]] (ADR-01 a ADR-08) |
 | 2026-12-22 | Reexecução a partir de uma etapa | Retomar de qualquer etapa do caminho percorrido, em qualquer estado final; saídas anteriores reaproveitadas sem consumo; ajustes só para a nova execução; branch de refação com sufixo `-r<N>` | RN-E08, RN-E12 a RN-E14 |
 | 2026-12-22 | Política de aprovação | Ação ao expirar por ligação (padrão expirar); seguir sozinho só para destino sem efeito externo; prorrogar prazo com limite; resumo de efeitos na revisão | RN-S26 a RN-S29 |
+| 2026-12-22 | Pastas, etiquetas e lote | Pastas de até 3 níveis (excluir sobe o conteúdo, nunca apaga automações); etiquetas cadastradas sem diferenciar caixa, com cor, renomear e mesclar; ações em lote por seleção, pasta ou etiqueta com resultado por automação; formato de exportação passa à versão 2 (pasta e etiquetas por nome) | RN-A04, RN-A17 a RN-A22 |
 
 ## Próximos passos
 - [ ] Revisar o protótipo e ajustar regras que surgirem

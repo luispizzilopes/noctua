@@ -15,8 +15,10 @@ import {
 import { runStates } from '../../data/runStates';
 import { useInstance } from '../../contexts/InstanceContext';
 import { useAutomations } from '../../hooks/useAutomations';
+import { useFolders } from '../../hooks/useOrganization';
 import { useRuns } from '../../hooks/useRuns';
 import type { RunState } from '../../types/run';
+import { flattenFolders } from '../../utils/folderTree';
 import { RunDetail } from './components/RunDetail/RunDetail';
 import { RunsTable } from './components/RunsTable/RunsTable';
 import { Filters, Pager, QueueBar } from './RunsPage.styles';
@@ -45,11 +47,13 @@ function RunsList() {
   const navigate = useNavigate();
   const { queue } = useInstance();
   const { automations } = useAutomations({});
+  const { folders } = useFolders();
   const [automationId, setAutomationId] = useState('');
   const [state, setState] = useState<RunState | ''>('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [tag, setTag] = useState('');
+  const [folderId, setFolderId] = useState('');
   const [page, setPage] = useState(1);
 
   const { runs, totalCount, totalPages, loading, error } = useRuns(
@@ -59,11 +63,13 @@ function RunsList() {
       from: startOfDay(from),
       to: endOfDay(to),
       tag: tag.trim() || undefined,
+      // Com subpastas (RN-A22): a pasta escolhida e tudo o que há dentro dela.
+      folderId: folderId || undefined,
     },
     page,
   );
 
-  const filtered = Boolean(automationId || state || from || to || tag.trim());
+  const filtered = Boolean(automationId || state || from || to || tag.trim() || folderId);
   const change =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
@@ -90,6 +96,15 @@ function RunsList() {
           options={[
             { value: '', label: 'Todas as automações' },
             ...automations.map((a) => ({ value: a.id, label: a.name })),
+          ]}
+        />
+        <Select
+          aria-label="Pasta"
+          value={folderId}
+          onChange={(event) => change(setFolderId)(event.target.value)}
+          options={[
+            { value: '', label: 'Todas as pastas' },
+            ...flattenFolders(folders).map(({ node, label }) => ({ value: node.id, label })),
           ]}
         />
         <Select

@@ -25,6 +25,7 @@ function response(name: string, version = 1): AutomationResponse {
     definition: { ...emptyDocument(), name },
     activationProblems: [],
     pendencies: [],
+    folderId: null,
   };
 }
 

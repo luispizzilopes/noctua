@@ -10,3 +10,10 @@ export const Tags = styled.div`
   gap: 4px;
   margin-top: 4px;
 `;
+
+export const Checkbox = styled.input`
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+`;
