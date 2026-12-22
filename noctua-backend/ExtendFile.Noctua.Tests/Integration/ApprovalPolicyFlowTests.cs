@@ -274,4 +274,52 @@ public class ApprovalPolicyFlowTests : IAsyncLifetime
         Assert.All(new[] { "200", "400", "404", "409" }, code => Assert.Contains(code, extend.Responses!.Keys));
         Assert.All(new[] { "200", "404", "409" }, code => Assert.Contains(code, review.Responses!.Keys));
     }
+
+    // ---------- painel
+
+    private async Task<JsonElement> PendingOnDashboardAsync()
+    {
+        var dashboard = await ReadAsync(await _kit.Client.GetAsync("/api/v1/dashboard"));
+        return Assert.Single(dashboard.GetProperty("pendingApprovals").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task The_dashboard_shows_step_names_effect_and_the_approval_policy()
+    {
+        var runId = await AwaitingAsync("Continue", maxExtensions: 5);
+        await ExtendAsync(runId, new { minutes = 60 });
+
+        var pending = await PendingOnDashboardAsync();
+
+        Assert.Equal(runId, pending.GetProperty("runId").GetGuid());
+        Assert.Equal(("pesquisa", "PESQUISA"), (pending.GetProperty("sourceStepKey").GetString(), pending.GetProperty("sourceStepName").GetString()));
+        Assert.Equal(("plano", "PLANO"), (pending.GetProperty("nextStepKey").GetString(), pending.GetProperty("nextStepName").GetString()));
+        Assert.False(pending.GetProperty("externalEffect").GetBoolean());
+        Assert.Equal("Continue", pending.GetProperty("onExpire").GetString());
+        Assert.Equal((1, 5), (pending.GetProperty("extensionCount").GetInt32(), pending.GetProperty("maxExtensions").GetInt32()));
+    }
+
+    [Fact]
+    public async Task The_dashboard_flags_a_step_with_external_effect()
+    {
+        var implement = Step("implementar");
+        implement["permissions"] = new { writeFiles = true };
+        await AwaitingAtAsync(implement);
+
+        Assert.True((await PendingOnDashboardAsync()).GetProperty("externalEffect").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_dashboard_lists_the_approval_that_expires_first_on_top()
+    {
+        var late = await AwaitingAsync("Expire");
+        _kit.Clock.Advance(TimeSpan.FromHours(2));
+        var later = await AwaitingAsync("Expire");
+        await ExtendAsync(late, new { minutes = 24 * 60 });
+
+        var dashboard = await ReadAsync(await _kit.Client.GetAsync("/api/v1/dashboard"));
+        var order = dashboard.GetProperty("pendingApprovals").EnumerateArray().Select(a => a.GetProperty("runId").GetGuid()).ToArray();
+
+        Assert.Equal([later, late], order);
+    }
 }

@@ -3,8 +3,6 @@ using ExtendFile.Noctua.Application.Interfaces.UseCases;
 using ExtendFile.Noctua.Application.Modules.Execution.Responses;
 using ExtendFile.Noctua.Application.Modules.Execution.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
-using ExtendFile.Noctua.Domain.Modules.Automation.Services;
-using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 
@@ -41,7 +39,7 @@ public class GetApprovalReviewUseCase : IUseCase
         if (step is null)
             return RunErrors.StepMissing(approval.NextStepKey);
 
-        var permissions = step.Permissions ?? ActionTypeCatalog.Get(step.ActionType).Permissions;
+        var permissions = ApprovalEffects.PermissionsOf(step);
 
         ReviewWorkspaceResponse? workspace = null;
         if (step.WorkspaceId is { } workspaceId && await _unitOfWork.WorkspaceRepository.GetByIdAsync(workspaceId, cancellationToken) is { } found)
@@ -49,7 +47,7 @@ public class GetApprovalReviewUseCase : IUseCase
 
         return new ApprovalReviewResponse(
             run.Id, approval.Id, approval.SourceStepKey, step.Key, step.Name, step.ActionType, step.Unrestricted, step.Repeat is not null,
-            ApprovalPolicy.HasExternalEffect(step.ActionType, permissions, step.Unrestricted),
+            ApprovalEffects.HasExternalEffect(step),
             new ReviewPermissionsResponse(permissions.ReadFiles, permissions.WriteFiles, permissions.DeleteFiles, permissions.WebAccess,
                 permissions.AllowedSites, permissions.AllowedCommands, permissions.AllowedMcpServers, permissions.PushCode),
             workspace, approval.ExpiresAtUtc, approval.OnExpire, approval.ExtensionCount, approval.MaxExtensions);

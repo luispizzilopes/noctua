@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, X } from 'lucide-react';
 import {
-  Button,
   Card,
   Chip,
   EmptyState,
@@ -13,8 +11,6 @@ import {
   OwlEye,
   PageHeader,
   Row,
-  Spacer,
-  Stack,
   Table,
   useToast,
 } from '../../components/common';
@@ -22,6 +18,7 @@ import { RejectModal } from '../../components/forms/RejectModal/RejectModal';
 import { runStates } from '../../data/runStates';
 import { useDashboard, useUsage } from '../../hooks/useDashboard';
 import { useRunActions } from '../../hooks/useRuns';
+import { PendingApprovals } from './components/PendingApprovals/PendingApprovals';
 import type { PendingApproval } from '../../services/dashboard/dashboardService';
 import type { RejectMode, RunState } from '../../types/run';
 import {
@@ -70,6 +67,14 @@ export function DashboardPage() {
       toast.show('Aprovada.', 'success');
       reload();
     } else toast.show(actions.approve.error ?? 'Não foi possível aprovar.', 'error');
+  }
+
+  async function handleExtend(approval: PendingApproval, minutes: number) {
+    const result = await actions.extendApproval.execute(approval.runId, minutes);
+    if (result) {
+      toast.show('Prazo da aprovação prorrogado.', 'success');
+      reload();
+    } else toast.show(actions.extendApproval.error ?? 'Não foi possível prorrogar.', 'error');
   }
 
   async function handleReject(mode: RejectMode, comment: string | null) {
@@ -148,38 +153,17 @@ export function DashboardPage() {
       {dashboard.pendingApprovals.length > 0 && (
         <Block>
           <Card title="Aprovações pendentes">
-            {dashboard.pendingApprovals.map((approval) => (
-              <ListItem key={approval.runId}>
-                <Stack $gap={2}>
-                  <Link to={`/runs/${approval.runId}`}>
-                    <strong>{approval.automationName}</strong>
-                  </Link>
-                  <Muted>
-                    Próxima etapa: {approval.nextStepKey} · expira{' '}
-                    {formatRelative(approval.expiresAtUtc)}
-                  </Muted>
-                </Stack>
-                <Spacer />
-                <Button
-                  size="sm"
-                  variant="ok"
-                  loading={actions.approve.loading}
-                  onClick={() => handleApprove(approval)}
-                >
-                  <Check size={13} /> Aprovar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    actions.reject.reset();
-                    setRejecting(approval);
-                  }}
-                >
-                  <X size={13} /> Rejeitar
-                </Button>
-              </ListItem>
-            ))}
+            <PendingApprovals
+              approvals={dashboard.pendingApprovals}
+              approving={actions.approve.loading}
+              extending={actions.extendApproval.loading}
+              onApprove={handleApprove}
+              onReject={(approval) => {
+                actions.reject.reset();
+                setRejecting(approval);
+              }}
+              onExtend={handleExtend}
+            />
           </Card>
         </Block>
       )}

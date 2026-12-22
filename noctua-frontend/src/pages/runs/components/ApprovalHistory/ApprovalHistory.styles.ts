@@ -15,3 +15,7 @@ export const Item = styled.li`
   align-items: center;
   gap: 8px 12px;
 `;
+
+export const Decision = styled.span`
+  margin-top: 8px;
+`;

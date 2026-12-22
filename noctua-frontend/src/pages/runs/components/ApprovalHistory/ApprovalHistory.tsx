@@ -3,7 +3,7 @@ import type { Tone } from '../../../../components/common';
 import { approvalDecisions } from '../../../../data/runStates';
 import type { ApprovalDecision, ApprovalResponse } from '../../../../types/run';
 import { formatDateTime } from '../../../../utils/formatters';
-import { Item, List } from './ApprovalHistory.styles';
+import { Decision, Item, List } from './ApprovalHistory.styles';
 
 const TONES: Record<ApprovalDecision, Tone> = {
   Pending: 'warn',
@@ -28,11 +28,13 @@ export function ApprovalHistory({ approvals, stepNames }: ApprovalHistoryProps) 
 
   return (
     <Card>
-      <SectionHeader title="Aprovações" />
+      <SectionHeader title="Histórico de decisões" />
       <List>
         {decided.map((approval) => (
           <Item key={approval.id}>
-            <Chip tone={TONES[approval.decision]}>{approvalDecisions[approval.decision]}</Chip>
+            <Decision>
+              <Chip tone={TONES[approval.decision]}>{approvalDecisions[approval.decision]}</Chip>
+            </Decision>
             <span>
               {name(approval.sourceStepKey)} → {name(approval.nextStepKey)}
             </span>

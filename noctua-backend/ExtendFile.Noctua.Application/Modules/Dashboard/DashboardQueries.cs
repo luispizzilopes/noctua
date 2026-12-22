@@ -7,6 +7,7 @@ using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Claude.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
+using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using FluentValidation;
 using MediatR;
 
@@ -36,10 +37,12 @@ public class DashboardQueryHandlers : IRequestHandler<GetDashboardQuery, ErrorOr
     private readonly IClaudeCodeRunner _claude;
     private readonly IServiceRegistrationDetector _service;
     private readonly NextOccurrencesService _occurrences;
+    private readonly RunDefinitionLoader _definitions;
 
     public DashboardQueryHandlers(
         IUnitOfWork unitOfWork, IClock clock, IInstanceTimeZoneProvider timeZones, QueueStatusProvider queueStatus,
-        IClaudeCodeRunner claude, IServiceRegistrationDetector service, NextOccurrencesService occurrences)
+        IClaudeCodeRunner claude, IServiceRegistrationDetector service, NextOccurrencesService occurrences,
+        RunDefinitionLoader definitions)
     {
         _unitOfWork = unitOfWork;
         _clock = clock;
@@ -48,6 +51,7 @@ public class DashboardQueryHandlers : IRequestHandler<GetDashboardQuery, ErrorOr
         _claude = claude;
         _service = service;
         _occurrences = occurrences;
+        _definitions = definitions;
     }
 
     // ---------- tela inicial
@@ -62,9 +66,7 @@ public class DashboardQueryHandlers : IRequestHandler<GetDashboardQuery, ErrorOr
         var last24h = finished.GroupBy(r => r.State).OrderBy(g => g.Key).Select(g => new StateCountResponse(g.Key, g.Count())).ToList();
 
         var waiting = await _unitOfWork.RunRepository.ListByStateAsync(RunState.AwaitingApproval, cancellationToken);
-        var approvals = waiting.Select(r => (Run: r, Approval: r.PendingApproval)).Where(x => x.Approval is not null)
-            .OrderBy(x => x.Approval!.ExpiresAtUtc)
-            .Select(x => new PendingApprovalResponse(x.Run.Id, x.Run.AutomationId, x.Run.AutomationName, x.Approval!.NextStepKey, x.Approval.ExpiresAtUtc)).ToList();
+        var approvals = await PendingApprovalsAsync(waiting, cancellationToken);
 
         var failures = finished.Where(r => !r.IsTest && r.State is RunState.Failed or RunState.CompletedWithFailures)
             .OrderByDescending(r => r.FinishedAtUtc).Take(ListSize)
@@ -73,6 +75,40 @@ public class DashboardQueryHandlers : IRequestHandler<GetDashboardQuery, ErrorOr
         return new DashboardResponse(
             now, last24h, approvals, failures, await UpcomingAsync(now, cancellationToken),
             await _queueStatus.GetAsync(cancellationToken), await ClaudeAsync(cancellationToken), await AvailabilityAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Aprovações pendentes, as que vencem primeiro no topo, com o nome das etapas e se a liberada tem efeito externo. Lê a versão da
+    /// automação que cada execução usa (RN-A09); se ela não puder ser lida, mostra as chaves e deixa o efeito desconhecido.
+    /// </summary>
+    private async Task<List<PendingApprovalResponse>> PendingApprovalsAsync(IReadOnlyList<Run> waiting, CancellationToken cancellationToken)
+    {
+        var result = new List<PendingApprovalResponse>();
+        foreach (var run in waiting)
+        {
+            if (run.PendingApproval is not { } approval)
+                continue;
+
+            string sourceName = approval.SourceStepKey, nextName = approval.NextStepKey;
+            bool? externalEffect = null;
+
+            var definition = await _definitions.LoadAsync(run, cancellationToken);
+            if (!definition.IsError)
+            {
+                sourceName = RunFlow.FindStep(definition.Value, approval.SourceStepKey)?.Name ?? sourceName;
+                if (RunFlow.FindStep(definition.Value, approval.NextStepKey) is { } next)
+                {
+                    nextName = next.Name;
+                    externalEffect = ApprovalEffects.HasExternalEffect(next);
+                }
+            }
+
+            result.Add(new PendingApprovalResponse(
+                run.Id, run.AutomationId, run.AutomationName, approval.SourceStepKey, sourceName, approval.NextStepKey, nextName,
+                approval.RequestedAtUtc, approval.ExpiresAtUtc, approval.OnExpire, approval.ExtensionCount, approval.MaxExtensions, externalEffect));
+        }
+
+        return result.OrderBy(a => a.ExpiresAtUtc).ToList();
     }
 
     /// <summary>As próximas 5 execuções entre todas as automações ativas, em ordem (RN-G02).</summary>

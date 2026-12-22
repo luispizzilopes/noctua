@@ -1,3 +1,4 @@
+import type { ExpiryAction } from '../../types/automation';
 import type { QueueStatus } from '../../types/realtime';
 import type { AvailabilityResponse, ClaudeCodeStatusResponse } from '../instance/instanceService';
 import api from '../api/api';
@@ -50,8 +51,17 @@ export interface PendingApproval {
   runId: string;
   automationId: string;
   automationName: string;
+  sourceStepKey: string;
+  sourceStepName: string;
   nextStepKey: string;
+  nextStepName: string;
+  requestedAtUtc: string;
   expiresAtUtc: string;
+  onExpire: ExpiryAction;
+  extensionCount: number;
+  maxExtensions: number;
+  // A etapa liberada escreve, roda comandos, abre PR, usa integrações ou envia e-mail; nulo se a versão não pôde ser lida (RN-S27).
+  externalEffect: boolean | null;
 }
 
 export interface RecentFailure {

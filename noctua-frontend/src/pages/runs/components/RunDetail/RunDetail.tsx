@@ -30,8 +30,9 @@ import { StepTimelineSimple } from '../StepTimelineSimple/StepTimelineSimple';
 import { TimelineViewSwitch } from '../TimelineViewSwitch/TimelineViewSwitch';
 import { Actions, Body, Facts, Header, ViewBar } from './RunDetail.styles';
 
-const TABS = [
+const BASE_TABS = [
   { id: 'timeline', label: 'Linha do tempo' },
+  { id: 'approvals', label: 'Aprovações' },
   { id: 'log', label: 'Log' },
   { id: 'result', label: 'Resultado' },
 ];
@@ -42,7 +43,7 @@ export function RunDetail({ runId }: { runId: string }) {
   const { run, loading, error, refresh } = useRun(runId);
   const { automation } = useAutomation(run?.automationId);
   const actions = useRunActions();
-  const [tab, setTab] = useState('timeline');
+  const [selectedTab, setTab] = useState<string | null>(null);
   const [timelineView, setTimelineView] = useTimelineView();
   const [dialog, setDialog] = useState<'cancel' | 'rerun' | 'reject' | null>(null);
   const [rerunMode, setRerunMode] = useState<'start' | 'failed'>('start');
@@ -70,6 +71,13 @@ export function RunDetail({ runId }: { runId: string }) {
     (automation?.definition.steps ?? []).map((step) => [step.key, step.name]),
   );
   const pending = run.approvals.find((approval) => approval.decision === 'Pending');
+  // Com uma aprovação esperando, a aba de aprovações abre sozinha; a escolha do usuário vale depois disso.
+  const tab = selectedTab ?? (pending ? 'approvals' : 'timeline');
+  const tabs = BASE_TABS.map((item) =>
+    item.id === 'approvals' && run.approvals.length > 0
+      ? { ...item, label: `Aprovações (${run.approvals.length})` }
+      : item,
+  );
   const canRerunFromFailed = run.state === 'Failed' || run.state === 'CompletedWithFailures';
   const duration = run.startedAtUtc
     ? formatDuration(
@@ -164,27 +172,6 @@ export function RunDetail({ runId }: { runId: string }) {
       </Header>
 
       <Body>
-        {pending && (
-          <ApprovalPanel
-            run={run}
-            approval={pending}
-            stepNames={stepNames}
-            review={review}
-            approving={actions.approve.loading}
-            error={actions.approve.error}
-            extending={actions.extendApproval.loading}
-            extendError={actions.extendApproval.error}
-            onApprove={handleApprove}
-            onExtend={handleExtend}
-            onReject={() => {
-              actions.reject.reset();
-              setDialog('reject');
-            }}
-          />
-        )}
-
-        <ApprovalHistory approvals={run.approvals} stepNames={stepNames} />
-
         <Card>
           <Facts>
             <div>
@@ -229,7 +216,7 @@ export function RunDetail({ runId }: { runId: string }) {
           {run.reason && <p>{run.reason}</p>}
         </Card>
 
-        <Tabs items={TABS} active={tab} onChange={setTab} />
+        <Tabs items={tabs} active={tab} onChange={setTab} />
         {tab === 'timeline' && (
           <>
             <ViewBar>
@@ -240,6 +227,35 @@ export function RunDetail({ runId }: { runId: string }) {
             ) : (
               <StepTimelineSimple run={run} stepNames={stepNames} />
             )}
+          </>
+        )}
+        {tab === 'approvals' && (
+          <>
+            {pending && (
+              <ApprovalPanel
+                run={run}
+                approval={pending}
+                stepNames={stepNames}
+                review={review}
+                approving={actions.approve.loading}
+                error={actions.approve.error}
+                extending={actions.extendApproval.loading}
+                extendError={actions.extendApproval.error}
+                onApprove={handleApprove}
+                onExtend={handleExtend}
+                onReject={() => {
+                  actions.reject.reset();
+                  setDialog('reject');
+                }}
+              />
+            )}
+            {run.approvals.length === 0 && (
+              <EmptyState
+                title="Sem aprovações"
+                description="Esta execução não passou por nenhuma etapa que peça aprovação."
+              />
+            )}
+            <ApprovalHistory approvals={run.approvals} stepNames={stepNames} />
           </>
         )}
         {tab === 'log' && <LiveLog runId={runId} live={!final} />}

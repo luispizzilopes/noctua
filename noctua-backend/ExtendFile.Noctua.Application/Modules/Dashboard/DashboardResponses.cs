@@ -1,12 +1,19 @@
 using ExtendFile.Noctua.Application.Modules.Execution.Responses;
 using ExtendFile.Noctua.Application.Modules.Instance.Responses;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 
 namespace ExtendFile.Noctua.Application.Modules.Dashboard;
 
 public record StateCountResponse(RunState State, int Count);
 
-public record PendingApprovalResponse(Guid RunId, Guid AutomationId, string AutomationName, string NextStepKey, DateTime ExpiresAtUtc);
+/// <param name="SourceStepName">Nome da etapa que terminou; a chave quando a versão da automação não pôde ser lida.</param>
+/// <param name="NextStepName">Nome da etapa que a aprovação libera; a chave quando a versão da automação não pôde ser lida.</param>
+/// <param name="ExternalEffect">A etapa liberada tem efeito externo (RN-S27); nulo quando a versão da automação não pôde ser lida.</param>
+public record PendingApprovalResponse(
+    Guid RunId, Guid AutomationId, string AutomationName, string SourceStepKey, string SourceStepName, string NextStepKey,
+    string NextStepName, DateTime RequestedAtUtc, DateTime ExpiresAtUtc, ExpiryAction OnExpire, int ExtensionCount, int MaxExtensions,
+    bool? ExternalEffect);
 
 public record RecentFailureResponse(Guid RunId, Guid AutomationId, string AutomationName, RunState State, string? Reason, DateTime FinishedAtUtc);
 
