@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { runService } from '../services/run/runService';
-import type { RunFilter, RunState } from '../types/run';
+import type { ResumePayload, RunFilter, RunState } from '../types/run';
 import { useOnReconnect, useRealtimeEvent } from '../contexts/RealtimeContext';
 import { useFetch } from './useFetch';
 import { useMutation } from './useMutation';
@@ -53,6 +53,15 @@ export function useApprovalReview(
   return { review: data, loading, error };
 }
 
+// Etapas a partir das quais uma execução terminada pode ser retomada (RN-E12); só busca depois que ela termina.
+export function useResumeOptions(runId: string, enabled: boolean) {
+  const { data, loading, error } = useFetch(
+    () => (enabled ? runService.getResumeOptions(runId) : Promise.resolve(null)),
+    [runId, enabled],
+  );
+  return { options: data?.steps ?? [], loading, error };
+}
+
 export function useRunResult(id: string, state: RunState | undefined) {
   // O resultado final só existe depois que a execução termina.
   const { data, loading, error } = useFetch(
@@ -81,6 +90,9 @@ export function useRunActions() {
   const rerun = useMutation(
     useCallback((id: string, fromFailedStep: boolean) => runService.rerun(id, fromFailedStep), []),
   );
+  const resume = useMutation(
+    useCallback((id: string, payload: ResumePayload) => runService.resume(id, payload), []),
+  );
   const approve = useMutation(
     useCallback(
       (id: string, editedOutput?: { summary: string; fields?: unknown }) =>
@@ -98,5 +110,5 @@ export function useRunActions() {
   const extendApproval = useMutation(
     useCallback((id: string, minutes: number) => runService.extendApproval(id, minutes), []),
   );
-  return { runNow, runTest, cancel, rerun, approve, reject, extendApproval };
+  return { runNow, runTest, cancel, rerun, resume, approve, reject, extendApproval };
 }

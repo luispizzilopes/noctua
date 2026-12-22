@@ -23,10 +23,13 @@ public static class RunErrors
         "Run.VersionUnavailable", "A versão da automação usada por essa execução não está mais disponível.");
 
     public static readonly Error NotFinal = Error.Conflict(
-        "Run.NotFinal", "Só uma execução que já terminou pode ser reexecutada.");
+        "Run.NotFinal", "Só uma execução que já terminou pode ser reexecutada. Se ela ainda está em andamento, cancele-a primeiro.");
 
     public static readonly Error NothingToResume = Error.Conflict(
         "Run.NothingToResume", "Essa execução não parou numa etapa: reexecute do início.");
+
+    public static Error StepNotReached(string key) => Error.Validation(
+        "fromStepKey", $"A etapa \"{key}\" não faz parte do caminho que essa execução percorreu, então não dá para retomar a partir dela.");
 
     public static readonly Error NoSteps = Error.Failure(
         "Run.NoSteps", "A definição da automação não tem etapas.");

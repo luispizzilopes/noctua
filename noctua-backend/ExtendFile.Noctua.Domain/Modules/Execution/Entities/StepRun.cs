@@ -24,6 +24,9 @@ public class StepRun
     public StepFailure? Failure { get; private set; }
     public StepRunDetails? Details { get; private set; }
 
+    /// <summary>Numa passagem reaproveitada, a execução de onde a saída veio (RN-E13).</summary>
+    public Guid? ReusedFromRunId { get; private set; }
+
     private StepRun() { }
 
     internal StepRun(Guid stepId, string stepKey, int? itemIndex, int attempt, DateTime startedAtUtc, int revision = 0)
@@ -38,7 +41,11 @@ public class StepRun
         StartedAtUtc = startedAtUtc;
     }
 
-    internal static StepRun Reuse(StepRun source, DateTime nowUtc) => new()
+    /// <summary>
+    /// Cópia da passagem de outra execução: sem chamar o Claude e sem consumo, então o uso da etapa original não vem junto
+    /// (RN-E13). <paramref name="output"/> é a saída que valeu para as etapas seguintes, já com a edição da aprovação.
+    /// </summary>
+    internal static StepRun Reuse(StepRun source, Guid sourceRunId, StepOutput? output, DateTime nowUtc) => new()
     {
         Id = Guid.NewGuid(),
         StepId = source.StepId,
@@ -49,8 +56,9 @@ public class StepRun
         State = StepRunState.Reused,
         StartedAtUtc = nowUtc,
         FinishedAtUtc = nowUtc,
-        Output = source.Output,
-        Details = source.Details
+        Output = output,
+        Details = source.Details is null ? null : source.Details with { Usage = null },
+        ReusedFromRunId = sourceRunId
     };
 
     public bool IsOpen => State == StepRunState.Running;

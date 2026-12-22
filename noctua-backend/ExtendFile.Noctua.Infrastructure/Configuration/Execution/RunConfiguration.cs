@@ -39,6 +39,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.OriginRunId);
         builder.Property(x => x.TriggerId);
         builder.Property(x => x.StartFromStepKey).HasMaxLength(100);
+        builder.Property(x => x.ResumeOrigin).HasJsonConversion();
         builder.Property(x => x.NextStepKey).HasMaxLength(100);
         builder.Property(x => x.NextWorkspaceId);
         builder.Property(x => x.ResumeAtUtc);
@@ -77,6 +78,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             step.Property(s => s.Output).HasJsonConversion();
             step.Property(s => s.Failure).HasJsonConversion();
             step.Property(s => s.Details).HasJsonConversion();
+            step.Property(s => s.ReusedFromRunId);
             step.HasIndex("RunId", nameof(ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun.StepKey));
             step.HasIndex(s => s.FinishedAtUtc);
         });

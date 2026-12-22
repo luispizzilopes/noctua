@@ -93,6 +93,14 @@ public class ItemRun
         State = state;
     }
 
+    /// <summary>Cópia para a execução retomada: o bloco já terminado antes do ponto de partida aparece igual (RN-E13).</summary>
+    internal ItemRun CopyForResume() => new(RepeatStepKey, Index, Value, State)
+    {
+        Summary = Summary,
+        FieldsJson = FieldsJson,
+        FailureMessage = FailureMessage
+    };
+
     internal void Start() => State = ItemRunState.Running;
 
     internal void Succeed(string? summary, string? fieldsJson)

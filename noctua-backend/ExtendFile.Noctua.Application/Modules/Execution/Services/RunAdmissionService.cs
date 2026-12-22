@@ -15,13 +15,17 @@ using AutomationAggregate = ExtendFile.Noctua.Domain.Modules.Automation.Aggregat
 namespace ExtendFile.Noctua.Application.Modules.Execution.Services;
 
 /// <param name="RerunOf">Execução final que está sendo repetida: usa a mesma versão e referencia a original (RN-E08).</param>
-/// <param name="FromFailedStep">Na reexecução, recomeça da etapa em que parou, reaproveitando as saídas anteriores.</param>
+/// <param name="Resume">Na reexecução, recomeça de uma etapa que a original percorreu, reaproveitando as saídas anteriores (RN-E12).</param>
 /// <param name="OriginRunId">Gatilho encadeado: a execução da automação de origem.</param>
 /// <param name="TriggerId">O gatilho que disparou a execução (agendado ou encadeado).</param>
 public sealed record AdmissionRequest(
     AutomationAggregate Automation, TriggerKind Trigger, bool IsTest, DateTime? ScheduledAtUtc = null,
-    IReadOnlyDictionary<string, string>? Variables = null, Run? RerunOf = null, bool FromFailedStep = false,
+    IReadOnlyDictionary<string, string>? Variables = null, Run? RerunOf = null, ResumeAdmission? Resume = null,
     Guid? OriginRunId = null, Guid? TriggerId = null);
+
+/// <summary>A etapa escolhida para retomar e os ajustes que valem só para a nova execução (RN-E13).</summary>
+public sealed record ResumeAdmission(
+    string FromStepKey, string? InstructionOverride = null, IReadOnlyDictionary<string, string>? VariableOverrides = null);
 
 /// <param name="RunsToSignal">Execuções que estão rodando uma etapa e precisam do sinal de cancelamento depois do commit.</param>
 public sealed record AdmissionResult(Run Run, IReadOnlyList<Guid> RunsToSignal);
@@ -67,21 +71,10 @@ public class RunAdmissionService
             return source.Errors;
         var (definition, version, snapshot) = source.Value;
 
-        var entry = ResolveEntryStep(request, definition);
-        if (entry.IsError)
-            return entry.Errors;
-
-        var run = Run.Create(
-            automation.Id, automation.Name, version, snapshot, request.Trigger, request.IsTest, automation.Priority,
-            request.ScheduledAtUtc ?? now, request.Variables, entry.Value.Key, RunFlow.WritableWorkspace(entry.Value), now,
-            request.RerunOf?.Id, request.FromFailedStep ? entry.Value.Key : null, request.OriginRunId, request.TriggerId);
-
-        if (request.RerunOf is not null && request.FromFailedStep)
-        {
-            var reused = run.ReuseOutputsFrom(request.RerunOf, now);
-            if (reused.IsError)
-                return reused.Errors;
-        }
+        var created = CreateRun(request, definition, version, snapshot, now);
+        if (created.IsError)
+            return created.Errors;
+        var run = created.Value;
 
         await _unitOfWork.RunRepository.AddAsync(run, cancellationToken);
 
@@ -196,16 +189,22 @@ public class RunAdmissionService
         return current.IsError ? current.Errors : (current.Value, automation.CurrentVersion, (string?)null);
     }
 
-    private static ErrorOr<StepDocument> ResolveEntryStep(AdmissionRequest request, AutomationDocument definition)
+    private static ErrorOr<Run> CreateRun(AdmissionRequest request, AutomationDocument definition, int version, string? snapshot, DateTime now)
     {
-        if (request.RerunOf is { } original && request.FromFailedStep)
-        {
-            if (original.NextStepKey is not { } key)
-                return RunErrors.NothingToResume;
+        var automation = request.Automation;
+        var scheduledAt = request.ScheduledAtUtc ?? now;
 
-            return RunFlow.FindStep(definition, key) is { } step ? step : RunErrors.StepMissing(key);
+        if (request is { RerunOf: { } original, Resume: { } resume })
+        {
+            return Run.CreateResumed(
+                original, definition, resume.FromStepKey, resume.InstructionOverride, resume.VariableOverrides, automation.Priority, scheduledAt, now);
         }
 
-        return RunFlow.EntryStep(definition) is { } entry ? entry : RunErrors.NoSteps;
+        if (RunFlow.EntryStep(definition) is not { } entry)
+            return RunErrors.NoSteps;
+
+        return Run.Create(
+            automation.Id, automation.Name, version, snapshot, request.Trigger, request.IsTest, automation.Priority, scheduledAt,
+            request.Variables, entry.Key, RunFlow.WritableWorkspace(entry), now, request.RerunOf?.Id, null, request.OriginRunId, request.TriggerId);
     }
 }

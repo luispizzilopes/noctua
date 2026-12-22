@@ -1,8 +1,6 @@
-using System.Globalization;
-using System.Text;
-using System.Text.RegularExpressions;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
+using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using ExtendFile.Noctua.Domain.Modules.Workspace.Enums;
 
@@ -12,7 +10,7 @@ namespace ExtendFile.Noctua.Application.Modules.Execution.Pipeline.Steps;
 /// Define onde o Claude trabalha: pasta temporária da execução (RN-P03), a pasta do espaço de trabalho ou, em repositório
 /// que a etapa escreve, uma cópia isolada na branch da execução (RN-P06, RN-P07). A cópia do usuário nunca muda.
 /// </summary>
-public sealed partial class PrepareWorkspaceStep : IStepPipelineStep
+public sealed class PrepareWorkspaceStep : IStepPipelineStep
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IRunScratch _scratch;
@@ -100,9 +98,8 @@ public sealed partial class PrepareWorkspaceStep : IStepPipelineStep
     private async Task<string> UniqueBranchAsync(StepExecutionContext context, string repositoryPath, CancellationToken cancellationToken)
     {
         var request = context.Request;
-        var name = $"noctua/{Slug(request.AutomationName, 40)}/{context.LocalNow.ToString("yyyy-MM-dd-HHmm", CultureInfo.InvariantCulture)}";
-        if (request.ItemIndex is { } index)
-            name += "-" + (request.Item is { Length: > 0 } item ? Slug(item, 30) : (index + 1).ToString(CultureInfo.InvariantCulture));
+        var redoIndex = BranchNames.RedoIndex(request.Step.Key, request.ItemIndex, await ResumeChainAsync(request.RunId, cancellationToken));
+        var name = BranchNames.Build(request.AutomationName, context.LocalNow, request.ItemIndex, request.Item, redoIndex);
 
         var candidate = name;
         for (var suffix = 2; await _git.BranchExistsAsync(repositoryPath, candidate, cancellationToken); suffix++)
@@ -111,18 +108,23 @@ public sealed partial class PrepareWorkspaceStep : IStepPipelineStep
         return candidate;
     }
 
-    /// <summary>Minúsculas, sem acentos, só letras, números e hífens.</summary>
-    public static string Slug(string text, int maxLength)
+    /// <summary>A execução atual e, subindo pelas retomadas, as de que ela descende (RN-E14).</summary>
+    private async Task<IReadOnlyList<Run>> ResumeChainAsync(Guid runId, CancellationToken cancellationToken)
     {
-        var decomposed = text.Normalize(NormalizationForm.FormD);
-        var plain = new string(decomposed.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
-        var slug = NonAlphanumeric().Replace(plain.ToLowerInvariant(), "-").Trim('-');
-        if (slug.Length > maxLength)
-            slug = slug[..maxLength].Trim('-');
+        var chain = new List<Run>();
+        for (Guid? id = runId; id is { } current && chain.All(r => r.Id != current); )
+        {
+            var run = await _unitOfWork.RunRepository.GetByIdAsync(current, cancellationToken);
+            if (run is null)
+                break;
 
-        return slug.Length == 0 ? "automacao" : slug;
+            chain.Add(run);
+            id = run.ResumeOrigin?.RunId;
+        }
+
+        return chain;
     }
 
-    [GeneratedRegex("[^a-z0-9]+")]
-    private static partial Regex NonAlphanumeric();
+    /// <summary>Minúsculas, sem acentos, só letras, números e hífens.</summary>
+    public static string Slug(string text, int maxLength) => BranchNames.Slug(text, maxLength);
 }

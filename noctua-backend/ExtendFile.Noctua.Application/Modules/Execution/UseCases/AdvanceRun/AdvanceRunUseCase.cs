@@ -107,6 +107,13 @@ public class AdvanceRunUseCase : IUseCase
         if (step is null)
             return await FailAsync(run, RunErrors.StepMissing(run.NextStepKey ?? "?").Description, cancellationToken);
 
+        var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
+
+        // Uma execução retomada que começa no início de uma repetição ainda não abriu o bloco: os itens vêm das saídas reaproveitadas (RN-E12).
+        if (step.Repeat is not null && run.ActiveRepeatStepKey is null && run.ItemRuns.All(i => i.RepeatStepKey != step.Key)
+            && !BeginRepeat(run, step, settings.Limits.MaxItemsPerRepeat))
+            return await FailAsync(run, "A lista de itens da repetição está vazia, então não há o que repetir.", cancellationToken);
+
         var started = run.Start(now);
         if (started.IsError)
             return started.Errors;
@@ -121,9 +128,10 @@ public class AdvanceRunUseCase : IUseCase
 
         await _unitOfWork.CommitAsync(cancellationToken);
 
-        var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
+        // Retomada: a instrução alternativa vale só na etapa que o usuário escolheu, sem tocar na definição (RN-E13).
+        var effectiveStep = run.InstructionOverrideFor(step.Key) is { } instruction ? step with { Instruction = instruction } : step;
         var request = new StepExecutionRequest(
-            run.Id, run.AutomationId, run.AutomationName, definition.Value, step, itemIndex, stepRun.Value.Attempt,
+            run.Id, run.AutomationId, run.AutomationName, definition.Value, effectiveStep, itemIndex, stepRun.Value.Attempt,
             EffectiveVariables(definition.Value, run), RunOutputs.Latest(run), run.IsTest, item, stepRun.Value.Id,
             redo is { } r ? new RedoContext(r.Previous, r.Comment) : null);
 

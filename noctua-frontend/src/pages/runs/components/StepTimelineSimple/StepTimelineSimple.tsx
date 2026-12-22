@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Ban,
   CheckCircle2,
@@ -67,10 +68,18 @@ const opensByDefault = (step: StepRunResponse) =>
 interface StepTimelineSimpleProps {
   run: RunResponse;
   stepNames: Record<string, string>;
+  // Execução terminada: "Reexecutar daqui" em cada etapa; só as do caminho percorrido ficam habilitadas (RN-E12).
+  onResume?: (stepKey: string) => void;
+  resumable?: ReadonlySet<string>;
 }
 
 // Versão enxuta da linha do tempo: um cartão por etapa, com o essencial à vista e o restante a um clique.
-export function StepTimelineSimple({ run, stepNames }: StepTimelineSimpleProps) {
+export function StepTimelineSimple({
+  run,
+  stepNames,
+  onResume,
+  resumable,
+}: StepTimelineSimpleProps) {
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const now = Date.now();
 
@@ -137,7 +146,9 @@ export function StepTimelineSimple({ run, stepNames }: StepTimelineSimpleProps) 
       </Stats>
 
       <List>
-        {run.steps.map((step) => {
+        {run.steps.map((step, index) => {
+          const firstOfStep =
+            run.steps.findIndex((other) => other.stepKey === step.stepKey) === index;
           const state = stepRunStates[step.state];
           const tone = TONE_VAR[state.tone];
           const Icon = ICONS[step.state];
@@ -214,6 +225,13 @@ export function StepTimelineSimple({ run, stepNames }: StepTimelineSimpleProps) 
                         </Tag>
                       )}
                     </Facts>
+                    {step.reusedFromRunId && (
+                      <Muted>
+                        Saída reaproveitada da{' '}
+                        <Link to={`/runs/${step.reusedFromRunId}`}>execução original</Link>, sem
+                        chamar o Claude.
+                      </Muted>
+                    )}
                     {step.output?.summary && step.failure && <Output>{step.output.summary}</Output>}
                     {output && <Output>{output}</Output>}
                     {step.failure?.retryAfterUtc && (
@@ -249,6 +267,22 @@ export function StepTimelineSimple({ run, stepNames }: StepTimelineSimpleProps) 
                         {evaluation.reason ? ` — ${evaluation.reason}` : ''}
                       </Muted>
                     ))}
+                    {onResume && firstOfStep && (
+                      <Facts>
+                        <Button
+                          size="sm"
+                          disabled={!resumable?.has(step.stepKey)}
+                          title={
+                            resumable?.has(step.stepKey)
+                              ? 'Reexecutar a partir desta etapa, reaproveitando as anteriores'
+                              : 'Esta etapa não pode ser ponto de partida'
+                          }
+                          onClick={() => onResume(step.stepKey)}
+                        >
+                          <RotateCcw size={13} /> Reexecutar daqui
+                        </Button>
+                      </Facts>
+                    )}
                   </Detail>
                 )}
               </Card>

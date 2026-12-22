@@ -44,7 +44,7 @@ Cada etapa é uma instrução livre para o Claude Code; o tipo de ação só def
 - **RN-S18.** As repetições rodam uma de cada vez, na ordem da lista. Máximo de itens por execução configurável (padrão: 5); excedentes aparecem no resultado como "não processados".
 - **RN-S19.** As etapas seguintes podem ficar dentro da repetição (ex.: um PR por feature) ou depois dela, recebendo a lista de resultados de todos os itens.
 - **RN-S20.** A falha de um item não interrompe os demais. "Concluída com falhas" se ao menos um falhar e outro tiver sucesso; "Falhou" se todos falharem.
-- **RN-S21.** Em repositórios, cada item usa sua própria branch (`noctua/<automação>/<data>-<item>`).
+- **RN-S21.** Em repositórios, cada item usa sua própria branch (`noctua/<automação>/<data>-<item>`). Numa execução retomada (RN-E14), a etapa refeita ganha o sufixo `-r<N>` (`-r2`, `-r3`…).
 
 ## Rejeição de aprovação
 - **RN-S22.** Ao rejeitar uma aprovação, o usuário escolhe entre **encerrar** e **pedir para refazer**.

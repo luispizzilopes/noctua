@@ -8,12 +8,17 @@ namespace ExtendFile.Noctua.Application.Modules.Execution.Responses;
 
 public record StepRunResponse(
     Guid Id, Guid StepId, string StepKey, int? ItemIndex, int Attempt, StepRunState State,
-    DateTime StartedAtUtc, DateTime? FinishedAtUtc, StepOutput? Output, StepFailure? Failure, StepRunDetails? Details)
+    DateTime StartedAtUtc, DateTime? FinishedAtUtc, StepOutput? Output, StepFailure? Failure, StepRunDetails? Details,
+    Guid? ReusedFromRunId = null)
 {
     public static StepRunResponse From(StepRun stepRun) => new(
         stepRun.Id, stepRun.StepId, stepRun.StepKey, stepRun.ItemIndex, stepRun.Attempt, stepRun.State,
-        stepRun.StartedAtUtc, stepRun.FinishedAtUtc, stepRun.Output, stepRun.Failure, stepRun.Details);
+        stepRun.StartedAtUtc, stepRun.FinishedAtUtc, stepRun.Output, stepRun.Failure, stepRun.Details, stepRun.ReusedFromRunId);
 }
+
+/// <summary>De onde a execução retomada veio e os ajustes que valeram só para ela (RN-E13, RN-E14).</summary>
+public record ResumeOriginResponse(
+    Guid RunId, string FromStepKey, string? InstructionOverride, IReadOnlyDictionary<string, string> VariableOverrides);
 
 /// <summary>Linha do histórico de execuções (sem o retorno de cada etapa).</summary>
 public record RunSummaryResponse(
@@ -32,7 +37,8 @@ public record RunResponse(
     string? Reason, Guid? RerunOfId, string? StartFromStepKey, string? NextStepKey, DateTime? ResumeAtUtc,
     bool CancellationRequested, IReadOnlyList<string> PartialChanges, bool Unrestricted, IReadOnlyList<StepRunResponse> Steps,
     IReadOnlyList<ApprovalResponse> Approvals, IReadOnlyList<ItemRunResponse> Items, IReadOnlyList<OutputVersionResponse> OutputVersions,
-    IReadOnlyList<ConditionEvaluationResponse> Evaluations, Guid? OriginRunId = null, Guid? TriggerId = null)
+    IReadOnlyList<ConditionEvaluationResponse> Evaluations, Guid? OriginRunId = null, Guid? TriggerId = null,
+    ResumeOriginResponse? ResumeOrigin = null)
 {
     public static RunResponse From(Run run) => new(
         run.Id, run.AutomationId, run.AutomationName, run.AutomationVersion, run.State, run.Trigger, run.IsTest,
@@ -49,7 +55,8 @@ public record RunResponse(
             v.StepRunId, v.Version, v.Output, v.Edited, v.CreatedAtUtc)).ToList(),
         run.ConditionEvaluations.OrderBy(e => e.EvaluatedAtUtc).ThenBy(e => e.LinkIndex).Select(e => new ConditionEvaluationResponse(
             e.StepRunId, e.LinkIndex, e.Kind, e.Result, e.Reason)).ToList(),
-        run.OriginRunId, run.TriggerId);
+        run.OriginRunId, run.TriggerId,
+        run.ResumeOrigin is { } origin ? new ResumeOriginResponse(origin.RunId, origin.FromStepKey, origin.InstructionOverride, origin.VariableOverrides) : null);
 }
 
 /// <summary>Estado da fila e das execuções, também enviado ao vivo e no status da instância.</summary>

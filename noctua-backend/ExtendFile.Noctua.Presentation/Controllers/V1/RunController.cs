@@ -4,10 +4,12 @@ using ExtendFile.Noctua.Application.Modules.Execution.Commands.CancelRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.ExtendApproval;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RejectStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RerunRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.ResumeRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunNow;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunTest;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetApprovalReview;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetQueueStatus;
+using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetResumeOptions;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRunLog;
 using ExtendFile.Noctua.Application.Modules.Execution.Queries.GetRunResult;
@@ -144,6 +146,25 @@ public class RunController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Rerun(Guid id, [FromBody] RerunRequest? request, CancellationToken cancellationToken)
         => (await _mediator.Send(new RerunRunCommand(id, request ?? new RerunRequest()), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Etapas a partir das quais uma execução terminada pode ser retomada, com o que seria reaproveitado e os efeitos externos já feitos</summary>
+    [HttpGet("runs/{id:guid}/resume-options")]
+    [ProducesResponseType(typeof(ResumeOptionsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ResumeOptions(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new GetResumeOptionsQuery(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Retoma uma execução terminada a partir de qualquer etapa que ela percorreu, reaproveitando as saídas anteriores, com ajustes só para a nova execução</summary>
+    [HttpPost("runs/{id:guid}/resume")]
+    [ProducesResponseType(typeof(RunResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Resume(Guid id, [FromBody] ResumeRequest request, CancellationToken cancellationToken)
+        => (await _mediator.Send(new ResumeRunCommand(id, request), cancellationToken)).ToActionResult(this);
 
     /// <summary>Execuções rodando, na fila e em espera, limite simultâneo e pausa por limite de uso</summary>
     [HttpGet("runs/queue")]

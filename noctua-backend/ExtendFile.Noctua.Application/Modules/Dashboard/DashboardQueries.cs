@@ -161,7 +161,7 @@ public class DashboardQueryHandlers : IRequestHandler<GetDashboardQuery, ErrorOr
                 group.Sum(WallMilliseconds), input, output, cost, CostBudgetIgnored: account && automation?.MaxCostPerMonth is not null));
         }
 
-        var models = runs.SelectMany(r => r.StepRuns).Where(s => s.Details?.EffectiveModel is not null)
+        var models = runs.SelectMany(r => r.StepRuns).Where(s => s.State != StepRunState.Reused && s.Details?.EffectiveModel is not null)
             .GroupBy(s => s.Details!.EffectiveModel!).OrderBy(g => g.Key)
             .Select(g =>
             {

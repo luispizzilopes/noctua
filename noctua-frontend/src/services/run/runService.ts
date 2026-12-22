@@ -3,6 +3,8 @@ import type {
   ApprovalReviewResponse,
   LogEntry,
   RejectMode,
+  ResumeOptionsResponse,
+  ResumePayload,
   RunFilter,
   RunResponse,
   RunResult,
@@ -88,6 +90,16 @@ export const runService = {
 
   async rerun(id: string, fromFailedStep: boolean): Promise<RunResponse> {
     const { data } = await api.post<RunResponse>(`/api/v1/runs/${id}/rerun`, { fromFailedStep });
+    return data;
+  },
+
+  async getResumeOptions(id: string): Promise<ResumeOptionsResponse> {
+    const { data } = await api.get<ResumeOptionsResponse>(`/api/v1/runs/${id}/resume-options`);
+    return data;
+  },
+
+  async resume(id: string, payload: ResumePayload): Promise<RunResponse> {
+    const { data } = await api.post<RunResponse>(`/api/v1/runs/${id}/resume`, payload);
     return data;
   },
 

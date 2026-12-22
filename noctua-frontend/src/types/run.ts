@@ -74,6 +74,8 @@ export interface StepRunResponse {
   output: StepOutput | null;
   failure: StepFailure | null;
   details: StepRunDetails | null;
+  // Numa passagem reaproveitada, a execução de onde a saída veio (RN-E13).
+  reusedFromRunId: string | null;
 }
 
 export interface ApprovalResponse {
@@ -177,6 +179,50 @@ export interface RunResponse extends RunSummaryResponse {
   evaluations: ConditionEvaluationResponse[];
   originRunId: string | null;
   triggerId: string | null;
+  resumeOrigin: ResumeOrigin | null;
+}
+
+// De onde uma execução retomada veio e os ajustes que valeram só para ela (RN-E13, RN-E14).
+export interface ResumeOrigin {
+  runId: string;
+  fromStepKey: string;
+  instructionOverride: string | null;
+  variableOverrides: Record<string, string>;
+}
+
+export type ResumeEffectKind = 'pull-request' | 'branch' | 'file' | 'link';
+
+// O que uma etapa reaproveitada já fez fora do Noctua (RN-E14).
+export interface ResumeEffect {
+  stepKey: string;
+  stepName: string;
+  kind: ResumeEffectKind;
+  value: string;
+}
+
+// Uma etapa do caminho percorrido que pode ser o ponto de partida de uma retomada (RN-E12).
+export interface ResumeStepOption {
+  stepKey: string;
+  stepName: string;
+  state: StepRunState;
+  insideRepeat: boolean;
+  startStepKey: string;
+  startStepName: string;
+  reusedStepKeys: string[];
+  reusedOutputsAtUtc: string | null;
+  effects: ResumeEffect[];
+}
+
+export interface ResumeOptionsResponse {
+  runId: string;
+  automationVersion: number;
+  steps: ResumeStepOption[];
+}
+
+export interface ResumePayload {
+  fromStepKey: string;
+  instructionOverride?: string | null;
+  variableOverrides?: Record<string, string>;
 }
 
 export interface ResultStep {

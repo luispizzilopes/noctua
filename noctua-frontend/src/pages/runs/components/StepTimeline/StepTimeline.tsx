@@ -1,4 +1,6 @@
-import { Chip, Muted, Row, StatusChip } from '../../../../components/common';
+import { Link } from 'react-router-dom';
+import { RotateCcw } from 'lucide-react';
+import { Button, Chip, Muted, Row, StatusChip } from '../../../../components/common';
 import { stepRunStates } from '../../../../data/runStates';
 import type { RunResponse } from '../../../../types/run';
 import { stepOutputFields } from '../../../../utils/stepOutput';
@@ -23,16 +25,21 @@ const TONE_VAR = {
 interface StepTimelineProps {
   run: RunResponse;
   stepNames: Record<string, string>;
+  // Execução terminada: "Reexecutar daqui" em cada etapa; só as do caminho percorrido ficam habilitadas (RN-E12).
+  onResume?: (stepKey: string) => void;
+  resumable?: ReadonlySet<string>;
 }
 
 // Uma linha por tentativa/item de etapa, com retorno, falha, uso e artefatos (RN-E02, RN-E09).
-export function StepTimeline({ run, stepNames }: StepTimelineProps) {
+export function StepTimeline({ run, stepNames, onResume, resumable }: StepTimelineProps) {
   if (run.steps.length === 0) return <Muted>Nenhuma etapa executada ainda.</Muted>;
 
   return (
     <Timeline>
-      {run.steps.map((step) => {
+      {run.steps.map((step, index) => {
         const state = stepRunStates[step.state];
+        const firstOfStep =
+          run.steps.findIndex((other) => other.stepKey === step.stepKey) === index;
         const details = step.details;
         const output = stepOutputFields(step);
         const duration = step.finishedAtUtc
@@ -56,7 +63,28 @@ export function StepTimeline({ run, stepNames }: StepTimelineProps) {
                 {formatDateTime(step.startedAtUtc)}
                 {duration ? ` · ${duration}` : ''}
               </Muted>
+              {onResume && firstOfStep && (
+                <Button
+                  size="sm"
+                  disabled={!resumable?.has(step.stepKey)}
+                  title={
+                    resumable?.has(step.stepKey)
+                      ? 'Reexecutar a partir desta etapa, reaproveitando as anteriores'
+                      : 'Esta etapa não pode ser ponto de partida'
+                  }
+                  onClick={() => onResume(step.stepKey)}
+                >
+                  <RotateCcw size={13} /> Reexecutar daqui
+                </Button>
+              )}
             </Row>
+            {step.reusedFromRunId && (
+              <Muted>
+                Saída reaproveitada da{' '}
+                <Link to={`/runs/${step.reusedFromRunId}`}>execução original</Link>, sem chamar o
+                Claude.
+              </Muted>
+            )}
             {details?.effectiveModel && (
               <Muted>
                 Modelo {details.effectiveModel}

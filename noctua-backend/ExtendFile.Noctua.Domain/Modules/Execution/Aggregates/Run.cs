@@ -1,11 +1,13 @@
 using ErrorOr;
 using ExtendFile.Noctua.BuildingBlocks.Common.Class.AggregateRoot;
+using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Entities;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Events;
+using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 
 namespace ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
@@ -56,6 +58,9 @@ public class Run : AggregateRoot<Guid>
     /// <summary>O gatilho que disparou esta execução (agendado ou encadeado).</summary>
     public Guid? TriggerId { get; private set; }
     public string? StartFromStepKey { get; private set; }
+
+    /// <summary>Numa execução retomada: de onde veio, a etapa escolhida e os ajustes só desta execução (RN-E13, RN-E14).</summary>
+    public ResumeOrigin? ResumeOrigin { get; private set; }
 
     /// <summary>A etapa que roda quando a execução voltar a andar; ao terminar, a etapa em que parou.</summary>
     public string? NextStepKey { get; private set; }
@@ -524,6 +529,49 @@ public class Run : AggregateRoot<Guid>
 
     public StepRun? LastStepRun => _stepRuns.OrderBy(s => s.StartedAtUtc).LastOrDefault(s => s.State != StepRunState.Reused);
 
+    /// <summary>
+    /// Nova execução que retoma <paramref name="original"/> a partir de uma etapa que ela percorreu (RN-E12): as saídas
+    /// anteriores do caminho original entram como reaproveitadas, sem chamar o Claude nem consumir uso (RN-E13), e os ajustes
+    /// de instrução e de variáveis valem só para esta execução. Usa a versão da automação da original (RN-E08).
+    /// </summary>
+    public static ErrorOr<Run> CreateResumed(
+        Run original, AutomationDocument definition, string fromStepKey, string? instructionOverride,
+        IReadOnlyDictionary<string, string>? variableOverrides, AutomationPriority priority, DateTime scheduledAtUtc, DateTime nowUtc,
+        TriggerKind trigger = TriggerKind.Rerun)
+    {
+        var plan = RunResume.Plan(original, definition, fromStepKey);
+        if (plan.IsError)
+            return plan.Errors;
+
+        var start = RunFlow.FindStep(definition, plan.Value.StartStepKey);
+        if (start is null)
+            return RunErrors.StepMissing(plan.Value.StartStepKey);
+
+        var overrides = variableOverrides is null ? new Dictionary<string, string>() : new Dictionary<string, string>(variableOverrides);
+        var variables = new Dictionary<string, string>(original.Variables);
+        foreach (var (name, value) in overrides)
+            variables[name] = value;
+
+        var run = Create(
+            original.AutomationId, original.AutomationName, original.AutomationVersion, original.DefinitionSnapshotJson, trigger,
+            original.IsTest, priority, scheduledAtUtc, variables, start.Key, RunFlow.WritableWorkspace(start), nowUtc,
+            rerunOfId: original.Id, startFromStepKey: start.Key);
+
+        run.ResumeOrigin = new ResumeOrigin(
+            original.Id, fromStepKey, string.IsNullOrWhiteSpace(instructionOverride) ? null : instructionOverride.Trim(), overrides);
+
+        foreach (var reused in plan.Value.ReusedStepRuns)
+            run._stepRuns.Add(StepRun.Reuse(reused.Source, original.Id, reused.Output, nowUtc));
+        foreach (var item in plan.Value.ReusedItems)
+            run._itemRuns.Add(item.CopyForResume());
+
+        return run;
+    }
+
+    /// <summary>A instrução alternativa da retomada, só para a etapa escolhida pelo usuário (RN-E13).</summary>
+    public string? InstructionOverrideFor(string stepKey)
+        => ResumeOrigin is { InstructionOverride: { } text } origin && origin.FromStepKey == stepKey ? text : null;
+
     /// <summary>Copia as passagens bem-sucedidas de uma execução anterior como reaproveitadas (RN-E08), antes de ir para a fila.</summary>
     public ErrorOr<Success> ReuseOutputsFrom(Run source, DateTime nowUtc)
     {
@@ -536,7 +584,7 @@ public class Run : AggregateRoot<Guid>
             .Select(g => g.OrderBy(s => s.StartedAtUtc).Last());
 
         foreach (var stepRun in latest)
-            _stepRuns.Add(StepRun.Reuse(stepRun, nowUtc));
+            _stepRuns.Add(StepRun.Reuse(stepRun, source.Id, RunResume.EffectiveOutput(source, stepRun), nowUtc));
 
         return Result.Success;
     }

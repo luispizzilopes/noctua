@@ -530,6 +530,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<DateTime?>("ResumeAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ResumeOrigin")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("ScheduledAtUtc")
                         .HasColumnType("TEXT");
 
@@ -1660,6 +1663,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasColumnType("INTEGER");
 
                             b1.Property<string>("Output")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("ReusedFromRunId")
                                 .HasColumnType("TEXT");
 
                             b1.Property<int>("Revision")

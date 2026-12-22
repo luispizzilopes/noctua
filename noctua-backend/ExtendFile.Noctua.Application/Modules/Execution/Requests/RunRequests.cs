@@ -6,6 +6,11 @@ public record RunAutomationRequest(Dictionary<string, string>? Variables = null)
 /// <param name="FromFailedStep">Verdadeiro: recomeça da etapa em que parou, reaproveitando as saídas anteriores.</param>
 public record RerunRequest(bool FromFailedStep = false);
 
+/// <param name="FromStepKey">A etapa a partir da qual retomar; precisa fazer parte do caminho que a execução percorreu (RN-E12).</param>
+/// <param name="InstructionOverride">Instrução alternativa da etapa escolhida, só para a nova execução (RN-E13).</param>
+/// <param name="VariableOverrides">Novos valores de variáveis, só para a nova execução (RN-E13).</param>
+public record ResumeRequest(string FromStepKey, string? InstructionOverride = null, Dictionary<string, string>? VariableOverrides = null);
+
 /// <param name="Summary">Resumo da saída editada (até 280 caracteres).</param>
 /// <param name="Fields">Campos da saída editada (objeto JSON). Ausente: mantém os campos originais.</param>
 public record EditedOutputRequest(string Summary, System.Text.Json.JsonElement? Fields = null);

@@ -16,15 +16,21 @@ import {
 } from '../../../../components/common';
 import { isFinalState, runStates, triggerKinds } from '../../../../data/runStates';
 import { useAutomation } from '../../../../hooks/useAutomation';
-import { useApprovalReview, useRun, useRunActions } from '../../../../hooks/useRuns';
+import {
+  useApprovalReview,
+  useResumeOptions,
+  useRun,
+  useRunActions,
+} from '../../../../hooks/useRuns';
 import { useTimelineView } from '../../../../hooks/useTimelineView';
-import type { RejectMode } from '../../../../types/run';
+import type { RejectMode, ResumePayload } from '../../../../types/run';
 import { formatDateTime, formatDuration } from '../../../../utils/formatters';
 import { RejectModal } from '../../../../components/forms/RejectModal/RejectModal';
 import { ApprovalHistory } from '../ApprovalHistory/ApprovalHistory';
 import { ApprovalPanel } from '../ApprovalPanel/ApprovalPanel';
 import { LiveLog } from '../LiveLog/LiveLog';
 import { ResultPanel } from '../ResultPanel/ResultPanel';
+import { ResumeDialog } from '../ResumeDialog/ResumeDialog';
 import { StepTimeline } from '../StepTimeline/StepTimeline';
 import { StepTimelineSimple } from '../StepTimelineSimple/StepTimelineSimple';
 import { TimelineViewSwitch } from '../TimelineViewSwitch/TimelineViewSwitch';
@@ -46,8 +52,10 @@ export function RunDetail({ runId }: { runId: string }) {
   const [selectedTab, setTab] = useState<string | null>(null);
   const [timelineView, setTimelineView] = useTimelineView();
   const [dialog, setDialog] = useState<'cancel' | 'rerun' | 'reject' | null>(null);
+  const [resumeStep, setResumeStep] = useState<string | null>(null);
   const [rerunMode, setRerunMode] = useState<'start' | 'failed'>('start');
   const pendingApproval = run?.approvals.find((approval) => approval.decision === 'Pending');
+  const { options: resumeOptions } = useResumeOptions(runId, run ? isFinalState(run.state) : false);
   const { review } = useApprovalReview(
     runId,
     pendingApproval?.id ?? null,
@@ -71,6 +79,8 @@ export function RunDetail({ runId }: { runId: string }) {
     (automation?.definition.steps ?? []).map((step) => [step.key, step.name]),
   );
   const pending = run.approvals.find((approval) => approval.decision === 'Pending');
+  const resumable = new Set(resumeOptions.map((option) => option.stepKey));
+  const resumeOption = resumeOptions.find((option) => option.stepKey === resumeStep);
   // Com uma aprovação esperando, a aba de aprovações abre sozinha; a escolha do usuário vale depois disso.
   const tab = selectedTab ?? (pending ? 'approvals' : 'timeline');
   const tabs = BASE_TABS.map((item) =>
@@ -102,6 +112,20 @@ export function RunDetail({ runId }: { runId: string }) {
       setDialog(null);
       navigate(`/runs/${result.id}`);
     }
+  }
+
+  async function handleResume(payload: ResumePayload) {
+    const result = await actions.resume.execute(runId, payload);
+    if (result) {
+      toast.show('Nova execução criada.', 'success');
+      setResumeStep(null);
+      navigate(`/runs/${result.id}`);
+    }
+  }
+
+  function startResume(stepKey: string) {
+    actions.resume.reset();
+    setResumeStep(stepKey);
   }
 
   async function handleApprove(editedSummary: string | null) {
@@ -212,6 +236,28 @@ export function RunDetail({ runId }: { runId: string }) {
                 </dd>
               </div>
             )}
+            {run.resumeOrigin && (
+              <div>
+                <dt>Retomada a partir de</dt>
+                <dd>{stepNames[run.resumeOrigin.fromStepKey] ?? run.resumeOrigin.fromStepKey}</dd>
+              </div>
+            )}
+            {run.resumeOrigin?.instructionOverride && (
+              <div>
+                <dt>Instrução ajustada</dt>
+                <dd>{run.resumeOrigin.instructionOverride}</dd>
+              </div>
+            )}
+            {run.resumeOrigin && Object.keys(run.resumeOrigin.variableOverrides).length > 0 && (
+              <div>
+                <dt>Variáveis ajustadas</dt>
+                <dd>
+                  {Object.entries(run.resumeOrigin.variableOverrides)
+                    .map(([name, value]) => `${name} = ${value}`)
+                    .join(', ')}
+                </dd>
+              </div>
+            )}
           </Facts>
           {run.reason && <p>{run.reason}</p>}
         </Card>
@@ -223,9 +269,19 @@ export function RunDetail({ runId }: { runId: string }) {
               <TimelineViewSwitch value={timelineView} onChange={setTimelineView} />
             </ViewBar>
             {timelineView === 'detailed' ? (
-              <StepTimeline run={run} stepNames={stepNames} />
+              <StepTimeline
+                run={run}
+                stepNames={stepNames}
+                onResume={final ? startResume : undefined}
+                resumable={resumable}
+              />
             ) : (
-              <StepTimelineSimple run={run} stepNames={stepNames} />
+              <StepTimelineSimple
+                run={run}
+                stepNames={stepNames}
+                onResume={final ? startResume : undefined}
+                resumable={resumable}
+              />
             )}
           </>
         )}
@@ -301,6 +357,18 @@ export function RunDetail({ runId }: { runId: string }) {
             ]}
           />
         </ConfirmDialog>
+      )}
+      {resumeOption && (
+        <ResumeDialog
+          option={resumeOption}
+          stepNames={stepNames}
+          variables={automation?.definition.variables ?? []}
+          current={run.variables}
+          loading={actions.resume.loading}
+          error={actions.resume.error}
+          onConfirm={handleResume}
+          onClose={() => setResumeStep(null)}
+        />
       )}
       {dialog === 'reject' && (
         <RejectModal
