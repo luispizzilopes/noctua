@@ -15,6 +15,7 @@ import {
   removeLink,
   removeStep,
   renameStepKey,
+  separateFromOthers,
   startSteps,
   unreachableSteps,
   updateLink,
@@ -91,12 +92,31 @@ export function FlowTab({ automationKey, draft, onChange, fieldErrors }: FlowTab
   const unreachable = useMemo(() => unreachableSteps(steps), [steps]);
   const layout = useMemo(() => autoLayout(steps), [steps]);
 
+  // Etapa sem posição salva ocupa a do layout automático, mas nunca em cima de um card já posicionado à mão.
+  const placed = useMemo(() => {
+    const size = { width: 230, height: 130 };
+    const result: Record<string, { x: number; y: number }> = {};
+    const boxes = steps
+      .filter((step) => positions[step.key])
+      .map((step) => ({ ...positions[step.key], ...size }));
+    steps.forEach((step) => {
+      if (positions[step.key]) {
+        result[step.key] = positions[step.key];
+        return;
+      }
+      const position = separateFromOthers({ ...layout[step.key], ...size }, boxes);
+      boxes.push({ ...position, ...size });
+      result[step.key] = position;
+    });
+    return result;
+  }, [steps, positions, layout]);
+
   const nodes: StepFlowNode[] = useMemo(
     () =>
       steps.map((step) => ({
         id: step.key,
         type: 'step',
-        position: positions[step.key] ?? layout[step.key],
+        position: placed[step.key],
         selected: selection?.type === 'step' && selection.key === step.key,
         data: {
           step,
@@ -104,7 +124,7 @@ export function FlowTab({ automationKey, draft, onChange, fieldErrors }: FlowTab
           unreachable: unreachable.includes(step.key),
         },
       })),
-    [steps, positions, layout, selection, starts, unreachable],
+    [steps, placed, selection, starts, unreachable],
   );
 
   const edges: LinkFlowEdge[] = useMemo(

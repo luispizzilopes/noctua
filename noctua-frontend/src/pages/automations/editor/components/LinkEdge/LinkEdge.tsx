@@ -2,12 +2,19 @@ import {
   BaseEdge,
   EdgeLabelRenderer,
   getBezierPath,
+  useNodes,
   type Edge,
   type EdgeProps,
 } from '@xyflow/react';
 import { Clock, Hand } from 'lucide-react';
 import type { LinkDocument } from '../../../../../types/automation';
 import { describeCondition } from '../../../../../utils/flowGraph';
+import {
+  polylineMidpoint,
+  polylinePath,
+  routeLink,
+  type Rect,
+} from '../../../../../utils/flowRouting';
 import { Label } from './LinkEdge.styles';
 
 export interface LinkEdgeData extends Record<string, unknown> {
@@ -33,7 +40,15 @@ export function LinkEdge({
   data,
   selected,
 }: EdgeProps<LinkFlowEdge>) {
-  const [path, labelX, labelY] = getBezierPath({
+  const nodes = useNodes();
+  const obstacles: Rect[] = nodes.map((node) => ({
+    x: node.position.x,
+    y: node.position.y,
+    width: node.measured?.width ?? 230,
+    height: node.measured?.height ?? 120,
+  }));
+  const route = routeLink({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, obstacles);
+  const [bezier, bezierX, bezierY] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
@@ -41,6 +56,10 @@ export function LinkEdge({
     targetY,
     targetPosition,
   });
+  const path = route.kind === 'polyline' ? polylinePath(route.points) : bezier;
+  const middle = route.kind === 'polyline' ? polylineMidpoint(route.points) : null;
+  const labelX = middle?.x ?? bezierX;
+  const labelY = middle?.y ?? bezierY;
   const link = data?.link;
   const condition = describeCondition(link?.condition);
   const timing = link ? timingLabel(link) : '';

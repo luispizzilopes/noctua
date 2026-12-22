@@ -23,7 +23,11 @@ export function StepEmailForm({ step, onChange }: StepEmailFormProps) {
   const { accounts } = useEmailAccounts();
   const { templates } = useEmailTemplates();
   const email: StepEmail = step.email ?? { accountId: NO_ACCOUNT, recipients: [] };
-  const mode: ContentMode = email.templateId ? 'template' : email.format === 'Html' ? 'html' : 'message';
+  const mode: ContentMode = email.templateId
+    ? 'template'
+    : email.format === 'Html'
+      ? 'html'
+      : 'message';
 
   const setEmail = (patch: Partial<StepEmail>) => onChange({ email: { ...email, ...patch } });
 
@@ -35,7 +39,9 @@ export function StepEmailForm({ step, onChange }: StepEmailFormProps) {
         email: { ...email, templateId: templates[0]?.id ?? NO_ACCOUNT },
       });
     } else {
-      onChange({ email: { ...email, templateId: null, format: next === 'html' ? 'Html' : 'PlainText' } });
+      onChange({
+        email: { ...email, templateId: null, format: next === 'html' ? 'Html' : 'PlainText' },
+      });
     }
   }
 

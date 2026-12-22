@@ -193,8 +193,8 @@ export function describeCondition(condition: Condition | null | undefined): stri
   }
 }
 
-const COLUMN_WIDTH = 300;
-const ROW_HEIGHT = 150;
+const COLUMN_WIDTH = 330;
+const ROW_HEIGHT = 190;
 
 // Camadas pelo caminho mais longo a partir das etapas iniciais; a posição manual (se houver) prevalece.
 export function autoLayout(steps: StepDocument[]): Record<string, Position> {
