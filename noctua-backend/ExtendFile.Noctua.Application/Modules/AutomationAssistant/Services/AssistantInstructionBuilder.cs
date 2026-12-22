@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 /// <summary>Monta a instrução de um turno: a conversa e os fatos dos caminhos, tudo delimitado como dados.</summary>
 public static partial class AssistantInstructionBuilder
 {
-    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|segredos_cadastrados|hosts_http_permitidos|automacao_atual|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|segredos_cadastrados|hosts_http_permitidos|callback_url_publica|automacao_atual|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
     private static partial Regex Delimiters();
 
     // O que vem do usuário, do Claude ou do disco não pode fechar nem abrir os blocos de dados.
@@ -78,6 +78,13 @@ public static partial class AssistantInstructionBuilder
             ? string.Join("; ", emails.HttpHosts.Select(h => $"\"{Clean(h)}\""))
             : "(nenhum host de rede interna liberado)");
         text.AppendLine("</hosts_http_permitidos>");
+
+        // Só se existe (nunca a URL): sem ela o endereço de callback é o local e serviços externos não o alcançam (RN-H37).
+        text.AppendLine("<callback_url_publica>");
+        text.AppendLine(emails is { CallbackPublicUrlConfigured: true }
+            ? "configurada"
+            : "não configurada (o endereço de callback é o da própria máquina e serviços externos não o alcançam)");
+        text.AppendLine("</callback_url_publica>");
 
         if (!string.IsNullOrWhiteSpace(correction))
         {

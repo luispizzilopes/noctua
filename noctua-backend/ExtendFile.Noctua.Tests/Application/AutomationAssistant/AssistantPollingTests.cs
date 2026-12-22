@@ -102,6 +102,15 @@ public class AssistantPollingTests
     }
 
     [Fact]
+    public void A_condition_path_outside_the_declared_return_fields_is_refused()
+    {
+        var problems = Check(Valid, extra: """, "returnFields": [ { "name": "url", "type": "Text" } ]""");
+
+        Assert.Contains(problems, p => p.Contains("corpo.estado") && p.Contains("returnFields"));
+        Assert.Empty(Check(Valid, extra: """, "returnFields": [ { "name": "estado", "type": "Text" } ]"""));
+    }
+
+    [Fact]
     public void The_prompt_teaches_the_polling_step_in_creation_and_in_editing()
     {
         foreach (var prompt in new[] { AssistantPrompt.Build(), AssistantPrompt.Build(editing: true) })
