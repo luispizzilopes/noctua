@@ -10,7 +10,7 @@
 - [x] 2.2 `PollEvaluator` (decisão, atraso com backoff e `Retry-After`, ordem falha→sucesso→continuar, campo ausente = falso); verificar por tabela
 - [x] 2.3 Estado de espera da `StepRun` e `WaitReason` do `Run` com a transição "retomar consulta" atômica e recusa de consulta duplicada; verificar com teste de duas retomadas concorrentes
 - [x] 2.4 Regra de "consultar agora" (409 em voo ou antes do intervalo mínimo); verificar por tabela
-- [ ] 2.5 Validação ao salvar e ativar (sucesso obrigatório, sem linguagem natural, `{requisicao.*}` só na consulta e com inicial definida, caminhos conferidos pelo `ContractChecker`); verificar com rascunho incompleto e referência indevida
+- [x] 2.5 Validação ao salvar e ativar (sucesso obrigatório, sem linguagem natural, `{requisicao.*}` só na consulta e com inicial definida, caminhos conferidos pelo `ContractChecker`); verificar com rascunho incompleto e referência indevida
 - [x] 2.6 Incluir `ActionType.HttpPolling` no conjunto de efeitos externos e no `ActionTypeCatalog`; verificar que "seguir automaticamente" é recusado
 
 ## 3. Aplicação

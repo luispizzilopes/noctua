@@ -754,7 +754,7 @@ public class HttpPollingEndToEndTests : IAsyncLifetime
     {
         using var server = LocalHttpServer.Json(200, """{"status":"done"}""");
         await AllowAsync(server);
-        var step = PollingStep("espera", Get("{base}/status"), returnFields: [new { name = "url", type = "Text" }]);
+        var step = PollingStep("espera", Get("{base}/status"), success: [Field("status", "200")], returnFields: [new { name = "url", type = "Text" }]);
         var id = await ActivateAsync([step], server.Url);
 
         var run = await RunToEndAsync(await StartAsync(id));

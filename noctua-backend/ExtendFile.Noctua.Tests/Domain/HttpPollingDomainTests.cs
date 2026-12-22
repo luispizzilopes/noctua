@@ -79,6 +79,19 @@ public class HttpPollingDomainTests
         => Assert.Contains("steps[0].polling.success[0]", SaveErrors(Doc(steps: [PollingStep(polling: Polling(success: [Condition.Ask("Terminou?")]))])));
 
     [Fact]
+    public void A_condition_path_outside_the_declared_return_fields_is_refused_and_a_declared_one_is_accepted()
+    {
+        var fields = new[] { new ReturnField("estado", ReturnFieldType.Text) };
+
+        Assert.Contains("steps[0].polling.success[0]", SaveErrors(Doc(steps:
+            [PollingStep(polling: Polling(success: [Field("corpo.estodo", ConditionOperator.Equals, "done")])) with { ReturnFields = fields }])));
+        Assert.Empty(SaveErrors(Doc(steps:
+            [PollingStep(polling: Polling(success: [Field("corpo.estado", ConditionOperator.Equals, "done")])) with { ReturnFields = fields }])));
+        // Sem campos declarados, qualquer caminho do corpo vale.
+        Assert.Empty(SaveErrors(Doc(steps: [PollingStep(polling: Polling(success: [Field("corpo.qualquer", ConditionOperator.Equals, "x")]))])));
+    }
+
+    [Fact]
     public void A_condition_on_an_unknown_root_is_refused()
         => Assert.Contains("steps[0].polling.success[0]", SaveErrors(Doc(steps: [PollingStep(polling: Polling(success: [Field("resultado", ConditionOperator.Equals, "x")]))])));
 

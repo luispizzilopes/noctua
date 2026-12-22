@@ -35,7 +35,7 @@ public partial class Automation
         }
 
         var source = document.Polling ?? new StepPolling(null, new StepHttp(HttpVerb.Get, string.Empty, [], []), [], []);
-        return StepPollingRules.Validate(source, $"{path}.polling", errors);
+        return StepPollingRules.Validate(source, $"{path}.polling", errors, document.ReturnFields);
     }
 
     /// <summary>Nomes que o retorno da etapa HTTP já preenche: não podem ser campos declarados (RN-H08).</summary>

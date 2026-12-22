@@ -12,7 +12,9 @@ public static class StepPollingRules
     private static readonly Regex FieldPath = new(@"^(status|(cabecalhos|corpo)(\.[A-Za-z0-9_\-]+)*)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex RequestMarker = new(@"\{requisicao\.", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    public static StepPolling Validate(StepPolling source, string path, List<Error> errors)
+    /// <param name="declared">Campos de retorno declarados na etapa; com algum declarado, uma condição sobre <c>corpo.x</c> só vale se <c>x</c> for um deles
+    /// (um caminho mal escrito deixaria a condição sempre falsa e gastaria o prazo inteiro, RN-H19).</param>
+    public static StepPolling Validate(StepPolling source, string path, List<Error> errors, IReadOnlyList<ReturnField>? declared = null)
     {
         var initial = source.Initial is null ? null : HttpStepRules.Validate(source.Initial, $"{path}.initial", errors);
         var poll = HttpStepRules.Validate(source.Poll ?? new StepHttp(HttpVerb.Get, string.Empty, [], []), $"{path}.poll", errors);
@@ -40,8 +42,8 @@ public static class StepPollingRules
         if (source.MaxConsecutiveFailures is < 1 or > StepPolling.MaxMaxConsecutiveFailures)
             errors.Add(AutomationErrors.Invalid($"{path}.maxConsecutiveFailures", $"As falhas consecutivas toleradas devem estar entre 1 e {StepPolling.MaxMaxConsecutiveFailures}."));
 
-        var success = Conditions(source.Success, $"{path}.success", errors);
-        var failure = Conditions(source.Failure, $"{path}.failure", errors);
+        var success = Conditions(source.Success, $"{path}.success", errors, declared);
+        var failure = Conditions(source.Failure, $"{path}.failure", errors, declared);
 
         // {requisicao.*} só existe na consulta, e só se há requisição inicial (RN-H17).
         if (initial is not null && initial.Texts().Any(RequestMarker.IsMatch))
@@ -53,7 +55,7 @@ public static class StepPollingRules
             source.MaxAttempts, source.MaxConsecutiveFailures, source.OnExpire);
     }
 
-    private static List<Condition> Conditions(IReadOnlyList<Condition>? conditions, string path, List<Error> errors)
+    private static List<Condition> Conditions(IReadOnlyList<Condition>? conditions, string path, List<Error> errors, IReadOnlyList<ReturnField>? declared)
     {
         var clean = new List<Condition>();
         for (var i = 0; i < (conditions?.Count ?? 0); i++)
@@ -76,6 +78,10 @@ public static class StepPollingRules
             var field = condition.Field?.Trim() ?? string.Empty;
             if (!FieldPath.IsMatch(field))
                 errors.Add(AutomationErrors.Invalid(at, "O campo deve ser status, cabecalhos.nome ou corpo.campo."));
+            else if (declared is { Count: > 0 } && field.StartsWith("corpo.", StringComparison.Ordinal)
+                     && !declared.Any(f => f.Name == field.Split('.')[1]))
+                errors.Add(AutomationErrors.Invalid(at,
+                    $"O campo \"{field}\" não está entre os campos de retorno declarados da etapa ({string.Join(", ", declared.Select(f => f.Name))}). Declare-o ou corrija o caminho."));
             if (condition.Operator is not { } op || !Enum.IsDefined(op))
                 errors.Add(AutomationErrors.Invalid(at, "Informe o operador da condição."));
             else if (op is not (ConditionOperator.IsEmpty or ConditionOperator.IsNotEmpty)
