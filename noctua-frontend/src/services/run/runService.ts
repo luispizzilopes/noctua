@@ -1,5 +1,6 @@
 import type { PaginatedResult } from '../../types/pagination';
 import type {
+  ApprovalReviewResponse,
   LogEntry,
   RejectMode,
   RunFilter,
@@ -94,6 +95,16 @@ export const runService = {
     const { data } = await api.post<RunResponse>(`/api/v1/runs/${id}/approval/approve`, {
       editedOutput,
     });
+    return data;
+  },
+
+  async extendApproval(id: string, minutes: number): Promise<RunResponse> {
+    const { data } = await api.post<RunResponse>(`/api/v1/runs/${id}/approval/extend`, { minutes });
+    return data;
+  },
+
+  async getApprovalReview(id: string): Promise<ApprovalReviewResponse> {
+    const { data } = await api.get<ApprovalReviewResponse>(`/api/v1/runs/${id}/approval/review`);
     return data;
   },
 

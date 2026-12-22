@@ -42,7 +42,7 @@ public record RunResponse(
         run.StepRuns.OrderBy(s => s.StartedAtUtc).Select(StepRunResponse.From).ToList(),
         run.Approvals.OrderBy(a => a.RequestedAtUtc).Select(a => new ApprovalResponse(
             a.Id, a.StepRunId, a.SourceStepKey, a.ItemIndex, a.NextStepKey, a.RequestedAtUtc, a.ExpiresAtUtc, a.WarnedAtUtc,
-            a.DecidedAtUtc, a.Decision, a.Comment)).ToList(),
+            a.DecidedAtUtc, a.Decision, a.Comment, a.OnExpire, a.ExtensionCount, a.MaxExtensions)).ToList(),
         run.ItemRuns.OrderBy(i => i.RepeatStepKey).ThenBy(i => i.Index).Select(i => new ItemRunResponse(
             i.RepeatStepKey, i.Index, i.Value, i.State, i.Summary, i.FailureMessage)).ToList(),
         run.OutputVersions.OrderBy(v => v.StepRunId).ThenBy(v => v.Version).Select(v => new OutputVersionResponse(
@@ -60,7 +60,8 @@ public record RunLogEntryResponse(DateTime TimestampUtc, Guid StepRunId, int Att
 
 public record ApprovalResponse(
     Guid Id, Guid StepRunId, string SourceStepKey, int? ItemIndex, string NextStepKey, DateTime RequestedAtUtc, DateTime ExpiresAtUtc,
-    DateTime? WarnedAtUtc, DateTime? DecidedAtUtc, ApprovalDecision Decision, string? Comment);
+    DateTime? WarnedAtUtc, DateTime? DecidedAtUtc, ApprovalDecision Decision, string? Comment,
+    ExtendFile.Noctua.Domain.Modules.Automation.Enums.ExpiryAction OnExpire, int ExtensionCount, int MaxExtensions);
 
 public record ItemRunResponse(string RepeatStepKey, int Index, string Value, ItemRunState State, string? Summary, string? FailureMessage);
 

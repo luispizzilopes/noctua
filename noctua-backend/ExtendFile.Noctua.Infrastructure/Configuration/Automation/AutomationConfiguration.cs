@@ -92,6 +92,7 @@ public class AutomationConfiguration : IEntityTypeConfiguration<AutomationAggreg
             link.Property(l => l.Condition).HasJsonConversion();
             link.Property(l => l.Timing).HasJsonConversion();
             link.Property(l => l.RequiresApproval).IsRequired();
+            link.Property(l => l.ApprovalPolicy).IsRequired().HasJsonConversion();
             link.HasIndex(l => l.FromStepId);
         });
 

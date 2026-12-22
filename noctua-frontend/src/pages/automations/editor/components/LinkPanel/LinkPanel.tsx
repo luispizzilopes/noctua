@@ -11,9 +11,11 @@ import {
   Toggle,
 } from '../../../../../components/common';
 import type {
+  ApprovalPolicy,
   Condition,
   ConditionKind,
   ConditionOperator,
+  ExpiryAction,
   LinkDocument,
   StatusConditionValue,
 } from '../../../../../types/automation';
@@ -25,6 +27,8 @@ interface LinkPanelProps {
   position: number;
   total: number;
   approvalDeadlineHours: number | null;
+  // A etapa de destino escreve, roda comandos, abre PR, usa integrações ou envia e-mail (RN-S27).
+  targetHasEffect: boolean;
   onChange: (patch: Partial<LinkDocument>) => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
@@ -71,6 +75,14 @@ function defaultCondition(kind: ConditionKind): Condition {
 
 type TimingMode = 'none' | 'delay' | 'start';
 
+const EXPIRY_OPTIONS: { value: ExpiryAction; label: string }[] = [
+  { value: 'Expire', label: 'Expirar a execução (padrão)' },
+  { value: 'Continue', label: 'Seguir automaticamente' },
+];
+
+const DEFAULT_MAX_EXTENSIONS = 3;
+const MAX_EXTENSIONS_LIMIT = 10;
+
 export function LinkPanel({
   fromName,
   toName,
@@ -78,6 +90,7 @@ export function LinkPanel({
   position,
   total,
   approvalDeadlineHours,
+  targetHasEffect,
   onChange,
   onMove,
   onRemove,
@@ -90,6 +103,16 @@ export function LinkPanel({
       : 'none';
   const setCondition = (patch: Partial<Condition>) =>
     onChange({ condition: { ...(condition as Condition), ...patch } });
+
+  const policy: ApprovalPolicy = link.approvalPolicy ?? { onExpire: 'Expire' };
+  // Política padrão não vai para a API: o documento só guarda o que foge do padrão.
+  function setPolicy(patch: Partial<ApprovalPolicy>) {
+    const next = { ...policy, ...patch };
+    const isDefault =
+      next.onExpire === 'Expire' &&
+      (next.maxExtensions ?? DEFAULT_MAX_EXTENSIONS) === DEFAULT_MAX_EXTENSIONS;
+    onChange({ approvalPolicy: isDefault ? null : next });
+  }
 
   function setTimingMode(mode: TimingMode) {
     if (mode === 'none') onChange({ timing: null });
@@ -207,7 +230,12 @@ export function LinkPanel({
         <Toggle
           label="Exigir aprovação"
           checked={link.requiresApproval ?? false}
-          onChange={(requiresApproval) => onChange({ requiresApproval })}
+          onChange={(requiresApproval) =>
+            onChange({
+              requiresApproval,
+              approvalPolicy: requiresApproval ? link.approvalPolicy : null,
+            })
+          }
         />
         Exigir aprovação manual antes de seguir (RN-S08)
       </Row>
@@ -217,6 +245,45 @@ export function LinkPanel({
           {approvalDeadlineHours ? `${approvalDeadlineHours} h` : 'o prazo padrão da instância'}.
           Ajuste o prazo na aba Geral (RN-S09).
         </Muted>
+      )}
+      {link.requiresApproval && (
+        <>
+          <Select
+            label="Quando o prazo vencer"
+            value={policy.onExpire}
+            onChange={(event) => setPolicy({ onExpire: event.target.value as ExpiryAction })}
+            options={EXPIRY_OPTIONS}
+          />
+          {policy.onExpire === 'Continue' && targetHasEffect && (
+            <Muted role="alert">
+              A etapa {toName} tem efeito externo (escreve, roda comandos, abre PR, usa integrações
+              ou envia e-mail) e não pode seguir sozinha. Escolha "Expirar" ou ajuste as permissões
+              dela (RN-S27).
+            </Muted>
+          )}
+          {policy.onExpire === 'Continue' && !targetHasEffect && (
+            <Muted>
+              Sem resposta no prazo, a aprovação é dada automaticamente e fica marcada como tal no
+              histórico (RN-S26).
+            </Muted>
+          )}
+          <Input
+            label="Prorrogações permitidas"
+            type="number"
+            min={0}
+            max={MAX_EXTENSIONS_LIMIT}
+            value={policy.maxExtensions ?? DEFAULT_MAX_EXTENSIONS}
+            onChange={(event) =>
+              setPolicy({
+                maxExtensions: Math.min(
+                  MAX_EXTENSIONS_LIMIT,
+                  Math.max(0, Math.trunc(Number(event.target.value) || 0)),
+                ),
+              })
+            }
+            hint="Quantas vezes o prazo desta aprovação pode ser prorrogado durante a execução (RN-S28)."
+          />
+        </>
       )}
 
       <Row $wrap>

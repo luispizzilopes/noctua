@@ -424,6 +424,7 @@ public partial class Automation
     private static void ValidateGraph(List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> steps, List<Error> errors)
     {
         var graph = new List<GraphStep>();
+        var specByKey = steps.GroupBy(s => s.Spec.Key).ToDictionary(g => g.Key, g => g.First().Spec);
         for (var i = 0; i < steps.Count; i++)
         {
             var (_, spec, links) = steps[i];
@@ -450,6 +451,8 @@ public partial class Automation
                         errors.AddRange(checkedTiming.Errors);
                 }
 
+                CheckApprovalPolicy(link, specByKey, path, errors);
+
                 graphLinks.Add(new GraphLink(link.To, link.Condition));
             }
 
@@ -457,6 +460,25 @@ public partial class Automation
         }
 
         errors.AddRange(FlowGraphValidator.Validate(graph));
+    }
+
+    /// <summary>A política só vale em ligação com aprovação, e "seguir sozinha" só em destino sem efeito externo (RN-S26, RN-S27).</summary>
+    private static void CheckApprovalPolicy(LinkDocument link, Dictionary<string, StepSpec> specByKey, string path, List<Error> errors)
+    {
+        if (link.ApprovalPolicy is not { } policy)
+            return;
+
+        if (!link.RequiresApproval)
+        {
+            if (!policy.IsDefault)
+                errors.Add(AutomationErrors.Invalid($"{path}.approvalPolicy", "A política de aprovação só vale em ligação que exige aprovação."));
+            return;
+        }
+
+        if (!specByKey.TryGetValue(link.To, out var target))
+            return;
+
+        errors.AddRange(policy.ValidateFor(target.Name, target.ActionType, target.Permissions, target.Unrestricted, $"{path}.approvalPolicy"));
     }
 
     // ---------- gatilhos
@@ -545,7 +567,8 @@ public partial class Automation
             {
                 var link = links[order];
                 var timing = link.Timing is { IsEmpty: true } ? null : link.Timing;
-                _links.Add(new StepLink(id, idByKey[link.To], order, link.Condition, timing, link.RequiresApproval));
+                _links.Add(new StepLink(id, idByKey[link.To], order, link.Condition, timing, link.RequiresApproval,
+                    link.RequiresApproval ? link.ApprovalPolicy : null));
             }
         }
     }

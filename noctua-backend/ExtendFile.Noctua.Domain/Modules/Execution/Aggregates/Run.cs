@@ -1,6 +1,7 @@
 using ErrorOr;
 using ExtendFile.Noctua.BuildingBlocks.Common.Class.AggregateRoot;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
+using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Entities;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
@@ -209,7 +210,7 @@ public class Run : AggregateRoot<Guid>
     /// Para a execução esperando o usuário aprovar a saída de <paramref name="sourceStepRunId"/> antes de rodar
     /// <paramref name="nextStepKey"/> (RN-S08). Expira em <paramref name="expiresAtUtc"/> (RN-S09).
     /// </summary>
-    public ErrorOr<Success> RequestApproval(Guid sourceStepRunId, string nextStepKey, DateTime expiresAtUtc, DateTime nowUtc)
+    public ErrorOr<Success> RequestApproval(Guid sourceStepRunId, string nextStepKey, DateTime expiresAtUtc, DateTime nowUtc, ApprovalPolicy? policy = null)
     {
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "pedir aprovação de");
@@ -218,7 +219,7 @@ public class Run : AggregateRoot<Guid>
         if (source is null)
             return RunErrors.InvalidTransition(State, "pedir aprovação sem uma etapa de origem em");
 
-        _approvals.Add(new Approval(source.Id, source.StepKey, source.ItemIndex, nextStepKey, nowUtc, expiresAtUtc));
+        _approvals.Add(new Approval(source.Id, source.StepKey, source.ItemIndex, nextStepKey, nowUtc, expiresAtUtc, policy));
         ChangeState(RunState.AwaitingApproval);
         AddEvent(new ApprovalRequested(Id, AutomationId, source.StepKey, nextStepKey, expiresAtUtc));
         return Result.Success;
@@ -292,6 +293,39 @@ public class Run : AggregateRoot<Guid>
         approval.Decide(ApprovalDecision.Expired, null, nowUtc);
         AddEvent(new ApprovalResolved(Id, AutomationId, ApprovalDecision.Expired));
         return Finish(RunState.Expired, "aprovação não respondida no prazo", nowUtc);
+    }
+
+    /// <summary>
+    /// O prazo passou e a política da ligação manda seguir: a aprovação é dada automaticamente e a execução volta à fila
+    /// (RN-S26). A transição só existe enquanto a aprovação está pendente, então rodar o job duas vezes não duplica.
+    /// </summary>
+    public ErrorOr<Success> AutoApproveOnExpiry(DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null)
+            return RunErrors.NotAwaitingApproval;
+
+        approval.Decide(ApprovalDecision.AutoApproved, "prazo vencido", nowUtc);
+        AddEvent(new ApprovalResolved(Id, AutomationId, ApprovalDecision.AutoApproved));
+        return Queue(nowUtc);
+    }
+
+    /// <summary>Prorroga o prazo da aprovação pendente, até o limite da política (RN-S28).</summary>
+    public ErrorOr<Success> ExtendApproval(TimeSpan by, DateTime nowUtc)
+    {
+        var approval = PendingApproval;
+        if (State != RunState.AwaitingApproval || approval is null)
+            return RunErrors.NotAwaitingApproval;
+        if (by < TimeSpan.FromMinutes(1) || by > TimeSpan.FromDays(30))
+            return RunErrors.InvalidApprovalExtension;
+        if (approval.ExtensionCount >= approval.MaxExtensions)
+            return RunErrors.ApprovalExtensionLimitReached(approval.MaxExtensions);
+
+        // Quem prorroga um prazo já vencido recomeça a contagem de agora, não do vencimento antigo.
+        var baseline = approval.ExpiresAtUtc < nowUtc ? nowUtc : approval.ExpiresAtUtc;
+        approval.Extend(baseline + by - approval.ExpiresAtUtc);
+        AddEvent(new ApprovalExtended(Id, AutomationId, approval.ExpiresAtUtc));
+        return Result.Success;
     }
 
     /// <summary>Avisa uma única vez que a aprovação está para expirar.</summary>

@@ -95,6 +95,9 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             approval.Property(a => a.RequestedAtUtc).IsRequired();
             approval.Property(a => a.ExpiresAtUtc).IsRequired();
             approval.Property(a => a.WarnedAtUtc);
+            approval.Property(a => a.OnExpire).IsRequired().HasConversion<string>().HasMaxLength(20);
+            approval.Property(a => a.MaxExtensions).IsRequired();
+            approval.Property(a => a.ExtensionCount).IsRequired();
             approval.Property(a => a.DecidedAtUtc);
             approval.Property(a => a.Decision).IsRequired().HasConversion<string>().HasMaxLength(20);
             approval.Property(a => a.Comment);

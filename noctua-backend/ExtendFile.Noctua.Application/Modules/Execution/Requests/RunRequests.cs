@@ -24,3 +24,6 @@ public enum RejectMode
 
 /// <param name="Comment">Motivo (opcional ao encerrar); o que mudar (obrigatório ao pedir para refazer).</param>
 public record RejectRequest(RejectMode Mode, string? Comment = null);
+
+/// <param name="Minutes">Quanto prorrogar o prazo da aprovação pendente, de 1 minuto a 30 dias (RN-S28).</param>
+public record ExtendApprovalRequest(int Minutes);

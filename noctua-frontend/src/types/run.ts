@@ -1,4 +1,4 @@
-import type { AutomationPriority, ConditionKind } from './automation';
+import type { ActionType, AutomationPriority, ConditionKind, ExpiryAction } from './automation';
 
 export type RunState =
   | 'Scheduled'
@@ -18,7 +18,8 @@ export type RunState =
 export type TriggerKind = 'Manual' | 'Schedule' | 'Chained' | 'Rerun';
 export type StepRunState =
   'Running' | 'Succeeded' | 'NothingFound' | 'Failed' | 'Cancelled' | 'Reused';
-export type ApprovalDecision = 'Pending' | 'Approved' | 'RejectedEnd' | 'RejectedRedo' | 'Expired';
+export type ApprovalDecision =
+  'Pending' | 'Approved' | 'RejectedEnd' | 'RejectedRedo' | 'Expired' | 'AutoApproved';
 export type ItemRunState = 'Pending' | 'Running' | 'Succeeded' | 'Failed' | 'NotProcessed';
 export type FailureKind =
   'Temporary' | 'Configuration' | 'UsageLimit' | 'Interrupted' | 'Timeout' | 'InvalidOutput';
@@ -87,6 +88,37 @@ export interface ApprovalResponse {
   decidedAtUtc: string | null;
   decision: ApprovalDecision;
   comment: string | null;
+  onExpire: ExpiryAction;
+  extensionCount: number;
+  maxExtensions: number;
+}
+
+// O que o usuário libera ao aprovar (RN-S29): permissões e espaço de trabalho da etapa que vai rodar.
+export interface ApprovalReviewResponse {
+  runId: string;
+  approvalId: string;
+  sourceStepKey: string;
+  nextStepKey: string;
+  nextStepName: string;
+  actionType: ActionType;
+  unrestricted: boolean;
+  repeatsPerItem: boolean;
+  externalEffect: boolean;
+  permissions: {
+    readFiles: boolean;
+    writeFiles: boolean;
+    deleteFiles: boolean;
+    webAccess: boolean;
+    allowedSites: string[];
+    allowedCommands: string[];
+    allowedMcpServers: string[];
+    pushCode: boolean;
+  };
+  workspace: { id: string; name: string; path: string } | null;
+  expiresAtUtc: string;
+  onExpire: ExpiryAction;
+  extensionCount: number;
+  maxExtensions: number;
 }
 
 export interface ItemRunResponse {

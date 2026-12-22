@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
+using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.ValueObjects;
 
@@ -18,6 +19,11 @@ public class Approval
     public DateTime RequestedAtUtc { get; private set; }
     public DateTime ExpiresAtUtc { get; private set; }
     public DateTime? WarnedAtUtc { get; private set; }
+
+    /// <summary>Política da ligação copiada na hora do pedido: o job de expiração não recarrega a definição (RN-A09).</summary>
+    public ExpiryAction OnExpire { get; private set; } = ExpiryAction.Expire;
+    public int MaxExtensions { get; private set; } = ApprovalPolicy.DefaultMaxExtensions;
+    public int ExtensionCount { get; private set; }
     public DateTime? DecidedAtUtc { get; private set; }
     public ApprovalDecision Decision { get; private set; }
     public string? Comment { get; private set; }
@@ -27,7 +33,7 @@ public class Approval
 
     private Approval() { }
 
-    internal Approval(Guid stepRunId, string sourceStepKey, int? itemIndex, string nextStepKey, DateTime requestedAtUtc, DateTime expiresAtUtc)
+    internal Approval(Guid stepRunId, string sourceStepKey, int? itemIndex, string nextStepKey, DateTime requestedAtUtc, DateTime expiresAtUtc, ApprovalPolicy? policy = null)
     {
         Id = Guid.NewGuid();
         StepRunId = stepRunId;
@@ -37,6 +43,9 @@ public class Approval
         RequestedAtUtc = requestedAtUtc;
         ExpiresAtUtc = expiresAtUtc;
         Decision = ApprovalDecision.Pending;
+        var effective = policy ?? ApprovalPolicy.Default;
+        OnExpire = effective.OnExpire;
+        MaxExtensions = effective.MaxExtensions;
     }
 
     public bool IsPending => Decision == ApprovalDecision.Pending;
@@ -49,6 +58,15 @@ public class Approval
     }
 
     internal void MarkWarned(DateTime nowUtc) => WarnedAtUtc = nowUtc;
+
+    /// <summary>Empurra o prazo e libera um novo aviso de 1 h para o novo vencimento (RN-S28).</summary>
+    internal void Extend(TimeSpan by)
+    {
+        ExpiresAtUtc += by;
+        ExtensionCount++;
+        WarnedAtUtc = null;
+    }
+
     internal void ConsumeRedo() => RedoConsumed = true;
 }
 

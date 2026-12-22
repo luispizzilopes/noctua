@@ -20,6 +20,7 @@ import {
   updateLink,
   updateStep,
 } from '../../../../../utils/flowGraph';
+import { stepHasExternalEffect } from '../../../../../utils/stepEffects';
 import { LinkPanel } from '../LinkPanel/LinkPanel';
 import type { LinkFlowEdge } from '../LinkEdge/LinkEdge';
 import type { StepFlowNode } from '../StepNode/StepNode';
@@ -220,6 +221,7 @@ export function FlowTab({ automationKey, draft, onChange }: FlowTabProps) {
               position={(selectedFrom.links ?? []).findIndex((link) => link.to === selection.to)}
               total={(selectedFrom.links ?? []).length}
               approvalDeadlineHours={draft.settings?.approvalDeadlineHours ?? null}
+              targetHasEffect={stepHasExternalEffect(selectedTo)}
               onChange={(patch) =>
                 apply(updateLink(steps, selection.from, selection.to, patch), false)
               }

@@ -35,6 +35,8 @@ public record ApprovalRequested(Guid RunId, Guid AutomationId, string StepKey, s
 /// <summary>Falta até 1 h para a aprovação expirar (RN-S09); emitido uma única vez por aprovação.</summary>
 public record ApprovalExpiringSoon(Guid RunId, Guid AutomationId, DateTime ExpiresAtUtc) : IDomainEvent;
 
+public record ApprovalExtended(Guid RunId, Guid AutomationId, DateTime ExpiresAtUtc) : IDomainEvent;
+
 public record ApprovalResolved(Guid RunId, Guid AutomationId, ApprovalDecision Decision) : IDomainEvent;
 
 /// <summary>

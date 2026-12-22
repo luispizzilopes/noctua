@@ -91,6 +91,26 @@ public partial class Automation
         foreach (var trigger in _triggers.OrderBy(t => t.Position))
             errors.AddRange(TriggerValidator.CheckCoherence(trigger, $"triggers[{trigger.Position}]", rules));
 
+        // A permissão do destino pode ter mudado depois de salvar a política de aprovação (RN-S27).
+        foreach (var step in _steps.OrderBy(s => s.Position))
+        {
+            var links = _links.Where(l => l.FromStepId == step.Id).OrderBy(l => l.Order).ToList();
+            for (var order = 0; order < links.Count; order++)
+            {
+                var link = links[order];
+                if (!link.RequiresApproval)
+                    continue;
+
+                var target = _steps.FirstOrDefault(s => s.Id == link.ToStepId);
+                if (target is null)
+                    continue;
+
+                errors.AddRange(link.ApprovalPolicy
+                    .ValidateFor(target.Name, target.ActionType, target.Permissions, target.Unrestricted, $"steps[{step.Position}].links[{order}].approvalPolicy")
+                    .Select(e => AutomationErrors.ActivationProblem(e.Code, e.Description)));
+            }
+        }
+
         // O grafo já foi validado ao salvar; repete aqui porque ativar é o que o torna executável.
         errors.AddRange(FlowGraphValidator.Validate(ToGraph()).Select(e => AutomationErrors.ActivationProblem(e.Code, e.Description)));
 

@@ -43,6 +43,12 @@ public static class RunErrors
     public static readonly Error NotAwaitingApproval = Error.Conflict(
         "Run.NotAwaitingApproval", "Essa execução não está aguardando aprovação.");
 
+    public static Error ApprovalExtensionLimitReached(int limit) => Error.Conflict(
+        "Run.ApprovalExtensionLimitReached", $"O prazo dessa aprovação já foi prorrogado {limit} vez(es), o limite. Aprove ou rejeite.");
+
+    public static readonly Error InvalidApprovalExtension = Error.Validation(
+        "extension", "Informe uma prorrogação de 1 minuto a 30 dias.");
+
     public static readonly Error RedoCommentRequired = Error.Validation(
         "comment", "Escreva o que deve mudar: o comentário é obrigatório para pedir que a etapa seja refeita.");
 

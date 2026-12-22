@@ -54,4 +54,5 @@ export const approvalDecisions: Record<ApprovalDecision, string> = {
   RejectedEnd: 'Rejeitada (encerrou)',
   RejectedRedo: 'Rejeitada (refazer)',
   Expired: 'Expirada',
+  AutoApproved: 'Aprovada automaticamente',
 };

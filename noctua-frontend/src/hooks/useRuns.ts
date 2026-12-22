@@ -40,6 +40,19 @@ export function useRun(id: string) {
   return { run: data, loading, error, reload, refresh };
 }
 
+// Resumo de efeitos da aprovação pendente; só busca enquanto há uma (RN-S29). Troca de aprovação ou prazo recarrega.
+export function useApprovalReview(
+  runId: string,
+  approvalId: string | null,
+  expiresAtUtc: string | null,
+) {
+  const { data, loading, error } = useFetch(
+    () => (approvalId ? runService.getApprovalReview(runId) : Promise.resolve(null)),
+    [runId, approvalId, expiresAtUtc],
+  );
+  return { review: data, loading, error };
+}
+
 export function useRunResult(id: string, state: RunState | undefined) {
   // O resultado final só existe depois que a execução termina.
   const { data, loading, error } = useFetch(
@@ -82,5 +95,8 @@ export function useRunActions() {
       [],
     ),
   );
-  return { runNow, runTest, cancel, rerun, approve, reject };
+  const extendApproval = useMutation(
+    useCallback((id: string, minutes: number) => runService.extendApproval(id, minutes), []),
+  );
+  return { runNow, runTest, cancel, rerun, approve, reject, extendApproval };
 }

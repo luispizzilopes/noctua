@@ -7,7 +7,10 @@ public enum ApprovalDecision
     Approved = 2,
     RejectedEnd = 3,
     RejectedRedo = 4,
-    Expired = 5
+    Expired = 5,
+
+    /// <summary>O prazo venceu e a política da ligação mandou seguir (RN-S26).</summary>
+    AutoApproved = 6
 }
 
 public enum ItemRunState

@@ -30,7 +30,7 @@ Cada etapa é uma instrução livre para o Claude Code; o tipo de ação só def
 3. **RN-S06.** Se a condição for falsa, a execução termina como **Concluída sem ação**, com o motivo registrado. Não conta como falha.
 4. **RN-S07.** Cada ligação pode ter um **atraso** ("esperar 30 min") ou um **horário de início** ("começar às 02:00"). Se o horário já passou, a próxima etapa começa imediatamente.
 5. **RN-S08.** Cada ligação pode exigir **aprovação manual**: a execução pausa em "Aguardando aprovação", cria uma tarefa no destino e só segue quando o usuário aprova. O usuário pode editar a saída da etapa anterior antes de aprovar.
-6. **RN-S09.** Uma aprovação pendente expira no prazo configurado (padrão: 24 h); ao expirar, a execução termina como "Expirada".
+6. **RN-S09.** Uma aprovação pendente expira no prazo configurado (padrão: 24 h); ao expirar, a execução termina como "Expirada", a menos que a ligação defina outra ação ao expirar (RN-S26).
 7. **RN-S10.** Uma etapa pode ser marcada como **opcional**: se falhar, a execução continua e o resultado registra a falha parcial.
 8. **RN-S11.** Automações diferentes podem ser encadeadas por gatilho encadeado. O sistema impede ciclos (A dispara B que dispara A) ao salvar.
 
@@ -51,6 +51,13 @@ Cada etapa é uma instrução livre para o Claude Code; o tipo de ação só def
 - **RN-S23.** Encerrar termina a execução como "Rejeitada", com motivo opcional. Não conta como falha para RN-E07.
 - **RN-S24.** Pedir para refazer exige um comentário. A etapa anterior roda de novo com a saída original e o comentário como contexto, e a aprovação é pedida outra vez.
 - **RN-S25.** Uma etapa pode ser refeita no máximo 3 vezes por execução (configurável). Todas as versões da saída ficam no histórico.
+
+## Política de aprovação
+- **RN-S26.** Cada ligação com aprovação define a **ação ao expirar**: **expirar** (padrão, RN-S09) ou **seguir automaticamente**. Ao seguir, a aprovação é dada sozinha, a execução volta à fila e o histórico registra "aprovada automaticamente", com o motivo "prazo vencido" e sem usuário.
+- **RN-S27.** "Seguir automaticamente" só vale quando a etapa de destino **não tem efeito externo**: sem escrever ou apagar arquivos, sem comandos, sem enviar código ou abrir PR, sem integrações, sem enviar e-mail e fora do modo "sem restrições". Pesquisa e leitura na web continuam permitidas. A regra é conferida ao salvar e de novo ao ativar; os tipos Planejamento, Arquivos, Coleta de dados e Código escrevem por padrão e, por isso, não podem seguir sozinhos.
+- **RN-S28.** O usuário pode **prorrogar** o prazo de uma aprovação pendente, de 1 minuto a 30 dias por vez, até o limite de prorrogações da ligação (padrão 3, de 0 a 10). Prorrogar um prazo já vencido conta a partir do momento da prorrogação, e o aviso de 1 h antes é reenviado para o novo prazo. Aprovação já decidida não pode ser prorrogada.
+- **RN-S29.** Junto de cada aprovação pendente, o sistema mostra o **resumo de efeitos** da etapa que será liberada: permissões efetivas, comandos e sites liberados, integrações, espaço de trabalho, se repete por item e se está sem restrições.
+- A política copiada na aprovação vale até o fim dela; mudar a ligação gera nova versão da automação e não afeta execuções em andamento (RN-A08, RN-A09).
 
 ## Saída estruturada
 - **RN-S12.** Toda etapa termina com um retorno padronizado: status, resumo curto (até 280 caracteres), conteúdo completo, lista de artefatos (arquivos, links, PRs) e, opcionalmente, campos definidos pelo usuário.

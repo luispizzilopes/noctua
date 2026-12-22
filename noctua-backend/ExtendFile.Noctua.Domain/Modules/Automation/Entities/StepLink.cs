@@ -16,9 +16,12 @@ public class StepLink
     public LinkTiming? Timing { get; private set; }
     public bool RequiresApproval { get; private set; }
 
+    /// <summary>Ação ao expirar e prorrogações da aprovação (RN-S26, RN-S28). Só tem efeito com <see cref="RequiresApproval"/>.</summary>
+    public ApprovalPolicy ApprovalPolicy { get; private set; } = ApprovalPolicy.Default;
+
     private StepLink() { }
 
-    internal StepLink(Guid fromStepId, Guid toStepId, int order, Condition? condition, LinkTiming? timing, bool requiresApproval)
+    internal StepLink(Guid fromStepId, Guid toStepId, int order, Condition? condition, LinkTiming? timing, bool requiresApproval, ApprovalPolicy? approvalPolicy = null)
     {
         Id = Guid.NewGuid();
         FromStepId = fromStepId;
@@ -27,5 +30,6 @@ public class StepLink
         Condition = condition;
         Timing = timing;
         RequiresApproval = requiresApproval;
+        ApprovalPolicy = approvalPolicy ?? ApprovalPolicy.Default;
     }
 }

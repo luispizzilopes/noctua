@@ -16,11 +16,12 @@ import {
 } from '../../../../components/common';
 import { isFinalState, runStates, triggerKinds } from '../../../../data/runStates';
 import { useAutomation } from '../../../../hooks/useAutomation';
-import { useRun, useRunActions } from '../../../../hooks/useRuns';
+import { useApprovalReview, useRun, useRunActions } from '../../../../hooks/useRuns';
 import { useTimelineView } from '../../../../hooks/useTimelineView';
 import type { RejectMode } from '../../../../types/run';
 import { formatDateTime, formatDuration } from '../../../../utils/formatters';
 import { RejectModal } from '../../../../components/forms/RejectModal/RejectModal';
+import { ApprovalHistory } from '../ApprovalHistory/ApprovalHistory';
 import { ApprovalPanel } from '../ApprovalPanel/ApprovalPanel';
 import { LiveLog } from '../LiveLog/LiveLog';
 import { ResultPanel } from '../ResultPanel/ResultPanel';
@@ -45,6 +46,12 @@ export function RunDetail({ runId }: { runId: string }) {
   const [timelineView, setTimelineView] = useTimelineView();
   const [dialog, setDialog] = useState<'cancel' | 'rerun' | 'reject' | null>(null);
   const [rerunMode, setRerunMode] = useState<'start' | 'failed'>('start');
+  const pendingApproval = run?.approvals.find((approval) => approval.decision === 'Pending');
+  const { review } = useApprovalReview(
+    runId,
+    pendingApproval?.id ?? null,
+    pendingApproval?.expiresAtUtc ?? null,
+  );
 
   if (loading && !run) return <Loading />;
   if (!run) {
@@ -96,6 +103,14 @@ export function RunDetail({ runId }: { runId: string }) {
     );
     if (result) {
       toast.show('Aprovada.', 'success');
+      refresh();
+    }
+  }
+
+  async function handleExtend(minutes: number) {
+    const result = await actions.extendApproval.execute(runId, minutes);
+    if (result) {
+      toast.show('Prazo da aprovação prorrogado.', 'success');
       refresh();
     }
   }
@@ -154,15 +169,21 @@ export function RunDetail({ runId }: { runId: string }) {
             run={run}
             approval={pending}
             stepNames={stepNames}
+            review={review}
             approving={actions.approve.loading}
             error={actions.approve.error}
+            extending={actions.extendApproval.loading}
+            extendError={actions.extendApproval.error}
             onApprove={handleApprove}
+            onExtend={handleExtend}
             onReject={() => {
               actions.reject.reset();
               setDialog('reject');
             }}
           />
         )}
+
+        <ApprovalHistory approvals={run.approvals} stepNames={stepNames} />
 
         <Card>
           <Facts>

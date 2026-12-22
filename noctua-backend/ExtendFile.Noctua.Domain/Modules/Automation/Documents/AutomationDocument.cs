@@ -87,7 +87,8 @@ public sealed record LinkDocument(
     string To,
     Condition? Condition = null,
     LinkTiming? Timing = null,
-    bool RequiresApproval = false);
+    bool RequiresApproval = false,
+    ApprovalPolicy? ApprovalPolicy = null);
 
 public sealed record TriggerDocument(
     Schedule Schedule,

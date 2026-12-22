@@ -63,7 +63,7 @@ internal static class StrategyBase
             var state = approval.Decision switch
             {
                 ApprovalDecision.Pending => TaskRunState.AwaitingApproval,
-                ApprovalDecision.Approved => TaskRunState.Succeeded,
+                ApprovalDecision.Approved or ApprovalDecision.AutoApproved => TaskRunState.Succeeded,
                 ApprovalDecision.RejectedRedo => TaskRunState.Running,
                 _ => TaskRunState.Cancelled
             };

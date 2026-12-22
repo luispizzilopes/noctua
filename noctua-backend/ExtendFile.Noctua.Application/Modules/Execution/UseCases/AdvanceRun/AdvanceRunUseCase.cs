@@ -375,7 +375,7 @@ public class AdvanceRunUseCase : IUseCase
             case NextActionKind.RequestApproval:
                 if (!MoveTo(run, definition, next.StepKey!, now))
                     return;
-                run.RequestApproval(step.StepRunId, next.StepKey!, now.AddHours(step.Limits.ApprovalDeadlineHours), now);
+                run.RequestApproval(step.StepRunId, next.StepKey!, now.AddHours(step.Limits.ApprovalDeadlineHours), now, next.ApprovalPolicy);
                 break;
 
             default:

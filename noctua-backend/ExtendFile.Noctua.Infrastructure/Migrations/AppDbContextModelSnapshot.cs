@@ -1278,6 +1278,10 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("ApprovalPolicy")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid>("AutomationId")
                                 .HasColumnType("TEXT");
 
@@ -1468,12 +1472,23 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.Property<DateTime>("ExpiresAtUtc")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("ExtensionCount")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<int?>("ItemIndex")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("MaxExtensions")
                                 .HasColumnType("INTEGER");
 
                             b1.Property<string>("NextStepKey")
                                 .IsRequired()
                                 .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("OnExpire")
+                                .IsRequired()
+                                .HasMaxLength(20)
                                 .HasColumnType("TEXT");
 
                             b1.Property<bool>("RedoConsumed")

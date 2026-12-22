@@ -32,7 +32,7 @@ public class NextStepResolver : INextStepResolver
         }
 
         if (chosen.RequiresApproval)
-            return NextAction.RequestApproval(chosen.To);
+            return NextAction.RequestApproval(chosen.To, chosen.ApprovalPolicy);
 
         return Timing(chosen, context);
     }

@@ -74,11 +74,20 @@ export interface LinkTiming {
   startAt?: string | null;
 }
 
+export type ExpiryAction = 'Expire' | 'Continue';
+
+// Só vale em ligação com aprovação (RN-S26, RN-S28). Ausente: expira e permite 3 prorrogações.
+export interface ApprovalPolicy {
+  onExpire: ExpiryAction;
+  maxExtensions?: number;
+}
+
 export interface LinkDocument {
   to: string;
   condition?: Condition | null;
   timing?: LinkTiming | null;
   requiresApproval?: boolean;
+  approvalPolicy?: ApprovalPolicy | null;
 }
 
 export interface UnrestrictedConfirmation {
