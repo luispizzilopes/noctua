@@ -102,19 +102,31 @@ public static partial class ProposalGuard
     }
 
     /// <summary>
-    /// Etapa HTTP: precisa do objeto "http"; todo segredo citado precisa estar no cofre (pelo nome exato) e credenciais nunca vão
-    /// escritas na URL, nos headers sensíveis, na query nem no body (RN-H04, RN-P10). A estrutura da requisição o Noctua valida ao importar.
+    /// Etapa HTTP: precisa do objeto "http"; etapa de polling, do objeto "polling" (consulta e ao menos uma condição de sucesso).
+    /// Todo segredo citado precisa estar no cofre (pelo nome exato) e credenciais nunca vão escritas na URL, nos headers
+    /// sensíveis, na query nem no body (RN-H04, RN-P10). A estrutura da requisição o Noctua valida ao importar.
     /// </summary>
     private static void CheckHttp(JsonElement step, string stepName, AssistantEmailCatalog? catalog, List<string> problems, IReadOnlyCollection<string> informedPaths)
     {
-        var isHttp = string.Equals(Text(step, "actionType"), "Http", StringComparison.OrdinalIgnoreCase);
+        var actionType = Text(step, "actionType");
+        var isHttp = string.Equals(actionType, "Http", StringComparison.OrdinalIgnoreCase);
+        var isPolling = string.Equals(actionType, "HttpPolling", StringComparison.OrdinalIgnoreCase);
         var hasHttp = step.TryGetProperty("http", out var http) && http.ValueKind == JsonValueKind.Object;
-        if (!isHttp)
+        var hasPolling = step.TryGetProperty("polling", out var polling) && polling.ValueKind == JsonValueKind.Object;
+
+        if (hasHttp && !isHttp)
+            problems.Add($"A etapa \"{stepName}\" tem o objeto \"http\" mas não é do tipo Http. Use \"actionType\": \"Http\".");
+        if (hasPolling && !isPolling)
+            problems.Add($"A etapa \"{stepName}\" tem o objeto \"polling\" mas não é do tipo HttpPolling. Use \"actionType\": \"HttpPolling\".");
+
+        if (isPolling)
         {
-            if (hasHttp)
-                problems.Add($"A etapa \"{stepName}\" tem o objeto \"http\" mas não é do tipo Http. Use \"actionType\": \"Http\".");
+            CheckPolling(stepName, hasPolling, polling, hasHttp, catalog, problems, informedPaths);
             return;
         }
+
+        if (!isHttp)
+            return;
 
         if (!hasHttp)
         {
@@ -122,7 +134,64 @@ public static partial class ProposalGuard
             return;
         }
 
-        var where = $"a requisição da etapa \"{stepName}\"";
+        CheckRequest(http, $"a requisição da etapa \"{stepName}\"", catalog, problems, informedPaths);
+    }
+
+    /// <summary>
+    /// Etapa de polling: "polling.poll" é obrigatória e "polling.initial" opcional, ambas conferidas como uma requisição HTTP.
+    /// Sem ao menos uma condição de sucesso a etapa não ativa (RN-H19), e sem requisição inicial {requisicao.*} não existe (RN-H17).
+    /// </summary>
+    private static void CheckPolling(
+        string stepName, bool hasPolling, JsonElement polling, bool hasHttp, AssistantEmailCatalog? catalog, List<string> problems, IReadOnlyCollection<string> informedPaths)
+    {
+        if (hasHttp)
+            problems.Add($"A etapa \"{stepName}\" é do tipo HttpPolling: as requisições vão dentro de \"polling\" (initial e poll), não em \"http\".");
+
+        if (!hasPolling)
+        {
+            problems.Add($"A etapa \"{stepName}\" é do tipo HttpPolling e precisa do objeto \"polling\" (poll, success, failure, intervalSeconds, deadlineMinutes).");
+            return;
+        }
+
+        var hasInitial = polling.TryGetProperty("initial", out var initial) && initial.ValueKind == JsonValueKind.Object;
+        if (hasInitial)
+            CheckRequest(initial, $"a requisição inicial da etapa \"{stepName}\"", catalog, problems, informedPaths);
+
+        if (!polling.TryGetProperty("poll", out var poll) || poll.ValueKind != JsonValueKind.Object)
+            problems.Add($"A etapa \"{stepName}\" precisa de \"polling.poll\", a requisição repetida a cada consulta (method, url, headers, query).");
+        else
+        {
+            CheckRequest(poll, $"a consulta da etapa \"{stepName}\"", catalog, problems, informedPaths);
+
+            if (!hasInitial && ContainsRequestMarker(poll))
+                problems.Add($"A consulta da etapa \"{stepName}\" usa {{requisicao.*}}, mas a etapa não tem requisição inicial (\"polling.initial\"). Inclua a inicial ou tire o marcador.");
+        }
+
+        if (hasInitial && ContainsRequestMarker(initial))
+            problems.Add($"A requisição inicial da etapa \"{stepName}\" usa {{requisicao.*}}, que só vale na consulta.");
+
+        if (!polling.TryGetProperty("success", out var success) || success.ValueKind != JsonValueKind.Array || success.GetArrayLength() == 0)
+            problems.Add($"A etapa \"{stepName}\" precisa de ao menos uma condição de sucesso em \"polling.success\" (kind Field sobre status ou corpo.campo); sem ela o polling não sabe quando terminar.");
+
+        foreach (var list in new[] { "success", "failure" })
+        {
+            if (!polling.TryGetProperty(list, out var conditions) || conditions.ValueKind != JsonValueKind.Array)
+                continue;
+
+            foreach (var condition in conditions.EnumerateArray())
+            {
+                if (!string.Equals(Text(condition, "kind"), "Field", StringComparison.OrdinalIgnoreCase))
+                    problems.Add($"A etapa \"{stepName}\" tem em \"polling.{list}\" uma condição que não é do tipo Field. O polling só avalia status, cabecalhos.nome e corpo.campo, sem pergunta em linguagem natural.");
+            }
+        }
+    }
+
+    private static bool ContainsRequestMarker(JsonElement request)
+        => request.GetRawText().Contains("{requisicao.", StringComparison.Ordinal);
+
+    /// <summary>Confere uma requisição (URL, headers, query e body): URL presente, segredos cadastrados e nenhuma credencial escrita.</summary>
+    private static void CheckRequest(JsonElement http, string where, AssistantEmailCatalog? catalog, List<string> problems, IReadOnlyCollection<string> informedPaths)
+    {
         if (string.IsNullOrWhiteSpace(Text(http, "url")))
             problems.Add($"{Capitalize(where)} está sem URL. Peça a URL à pessoa em vez de inventá-la.");
 
