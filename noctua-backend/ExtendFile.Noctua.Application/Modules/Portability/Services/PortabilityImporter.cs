@@ -515,7 +515,7 @@ public partial class PortabilityImporter
                 keys.Add(step.Key);
             }
 
-            foreach (var secret in PortabilitySecrets.Of(step.Instruction, step.ActionType == ActionType.Http ? step.Http : null))
+            foreach (var secret in PortabilitySecrets.Of(step.Instruction, step.ActionType == ActionType.Http ? step.Http : null, step.ActionType == ActionType.HttpPolling ? step.Polling : null))
             {
                 if (!secretSteps.TryGetValue(secret, out var keys))
                     secretSteps[secret] = keys = [];
@@ -545,7 +545,8 @@ public partial class PortabilityImporter
                 UnrestrictedConfirmation: null,
                 Links: step.Links,
                 Email: await ResolveStepEmailAsync(step, label, warnings, cancellationToken),
-                Http: await ResolveStepHttpAsync(step, label, warnings, cancellationToken)));
+                Http: await ResolveStepHttpAsync(step, label, warnings, cancellationToken),
+                Polling: await ResolveStepPollingAsync(step, label, warnings, cancellationToken)));
         }
 
         var existingTriggers = replacing?.Triggers.ToList() ?? [];
@@ -686,12 +687,28 @@ public partial class PortabilityImporter
     /// A requisição vai como veio: segredos ficam por nome (RN-H15) e a allowlist da instância nunca é ampliada pelo arquivo (RN-H11).
     /// Avisa quando o destino é de rede interna e não está liberada aqui, o que faz a execução falhar até a pessoa liberá-lo.
     /// </summary>
+    /// <summary>A definição de polling vai como veio; cada requisição passa pelo mesmo aviso de destino interno da etapa HTTP (RN-H11, RN-H15).</summary>
+    private async Task<StepPolling?> ResolveStepPollingAsync(PortableStep step, string label, List<string> warnings, CancellationToken cancellationToken)
+    {
+        if (step.ActionType != ActionType.HttpPolling || step.Polling is not { } polling)
+            return null;
+
+        foreach (var request in new[] { polling.Initial, polling.Poll }.OfType<StepHttp>())
+            await ResolveStepHttpAsync(request, label, warnings, cancellationToken);
+
+        return polling;
+    }
+
     private async Task<StepHttp?> ResolveStepHttpAsync(PortableStep step, string label, List<string> warnings, CancellationToken cancellationToken)
     {
         if (step.ActionType != ActionType.Http)
             return null;
 
-        var http = step.Http;
+        return await ResolveStepHttpAsync(step.Http, label, warnings, cancellationToken);
+    }
+
+    private async Task<StepHttp?> ResolveStepHttpAsync(StepHttp? http, string label, List<string> warnings, CancellationToken cancellationToken)
+    {
         if (http is null || string.IsNullOrWhiteSpace(http.Url) || http.Url.Contains('{')
             || !Uri.TryCreate(http.Url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             return http;

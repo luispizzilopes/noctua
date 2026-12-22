@@ -37,6 +37,13 @@ interface StepHttpFormProps {
   /** Erros da última gravação desta etapa por caminho ("http.url", "http"…). */
   errors?: Record<string, string>;
   onChange: (patch: Partial<StepDocument>) => void;
+  /** Etapa de polling: edita esta requisição (inicial ou consulta) em vez de `step.http`. */
+  value?: StepHttp;
+  onValueChange?: (next: StepHttp) => void;
+  /** Prefixo dos erros desta requisição ("http" por padrão; "polling.poll", "polling.initial"). */
+  path?: string;
+  /** Sem "Testar requisição": a consulta depende de `{requisicao.*}`, que a prévia não tem. */
+  withPreview?: boolean;
 }
 
 type RequestTab = 'headers' | 'params' | 'body';
@@ -64,14 +71,27 @@ const parseStatuses = (text: string): number[] =>
     .filter((value) => Number.isInteger(value));
 
 // A etapa HTTP não chama o Claude: envia a requisição abaixo e entrega status, cabeçalhos e corpo da resposta como retorno (RN-H01, RN-H08).
-export function StepHttpForm({ step, steps, variables, errors = {}, onChange }: StepHttpFormProps) {
-  const http: StepHttp = step.http ?? emptyHttp();
+export function StepHttpForm({
+  step,
+  steps,
+  variables,
+  errors = {},
+  onChange,
+  value,
+  onValueChange,
+  path = 'http',
+  withPreview = true,
+}: StepHttpFormProps) {
+  const http: StepHttp = value ?? step.http ?? emptyHttp();
   const { hosts } = useHttpHosts();
   const [tab, setTab] = useState<RequestTab>('headers');
   const [statusText, setStatusText] = useState((http.acceptedStatuses ?? []).join(', '));
   const [previewing, setPreviewing] = useState(false);
 
-  const set = (patch: Partial<StepHttp>) => onChange({ http: { ...http, ...patch } });
+  const set = (patch: Partial<StepHttp>) =>
+    onValueChange
+      ? onValueChange({ ...http, ...patch })
+      : onChange({ http: { ...http, ...patch } });
   const body = http.body ?? null;
   const bodyKind = body?.kind ?? 'None';
   const blocked = isBlockedDestination(http.url, hosts);
@@ -88,13 +108,13 @@ export function StepHttpForm({ step, steps, variables, errors = {}, onChange }: 
 
   // Erros que não têm um campo próprio abaixo (referência a campo inexistente, cabeçalho inválido…) vão numa lista.
   const claimed = new Set([
-    'http.url',
-    'http.method',
-    'http.timeoutSeconds',
-    'http.acceptedStatuses',
+    `${path}.url`,
+    `${path}.method`,
+    `${path}.timeoutSeconds`,
+    `${path}.acceptedStatuses`,
   ]);
   const others = Object.entries(errors).filter(
-    ([path]) => (path === 'http' || path.startsWith('http.')) && !claimed.has(path),
+    ([key]) => (key === path || key.startsWith(`${path}.`)) && !claimed.has(key),
   );
 
   return (
@@ -104,14 +124,14 @@ export function StepHttpForm({ step, steps, variables, errors = {}, onChange }: 
           label="Método"
           value={http.method}
           options={METHODS}
-          error={errors['http.method']}
+          error={errors[`${path}.method`]}
           onChange={(event) => set({ method: event.target.value as HttpVerb })}
         />
         <Input
           label="URL"
           value={http.url}
           placeholder="https://api.exemplo.com/jobs/{etapas.criar.corpo.id}"
-          error={errors['http.url']}
+          error={errors[`${path}.url`]}
           onChange={(event) => set({ url: event.target.value })}
           hint="http ou https. Aceita {variavel}, {item} e {etapas.chave.campo}."
         />
@@ -229,7 +249,7 @@ export function StepHttpForm({ step, steps, variables, errors = {}, onChange }: 
           label="Status aceitos"
           value={statusText}
           placeholder="200, 201, 404"
-          error={errors['http.acceptedStatuses']}
+          error={errors[`${path}.acceptedStatuses`]}
           onChange={(event) => {
             setStatusText(event.target.value);
             set({ acceptedStatuses: parseStatuses(event.target.value) });
@@ -242,7 +262,7 @@ export function StepHttpForm({ step, steps, variables, errors = {}, onChange }: 
           min={1}
           max={300}
           value={http.timeoutSeconds}
-          error={errors['http.timeoutSeconds']}
+          error={errors[`${path}.timeoutSeconds`]}
           onChange={(event) => set({ timeoutSeconds: Number(event.target.value) || 30 })}
           hint="Padrão 30 s; máximo 5 min (RN-H05)."
         />
@@ -277,13 +297,15 @@ export function StepHttpForm({ step, steps, variables, errors = {}, onChange }: 
         )}
       </Stack>
 
-      <div>
-        <Button onClick={() => setPreviewing(true)} disabled={!http.url.trim()}>
-          <FlaskConical size={14} /> Testar requisição
-        </Button>
-      </div>
+      {withPreview && (
+        <div>
+          <Button onClick={() => setPreviewing(true)} disabled={!http.url.trim()}>
+            <FlaskConical size={14} /> Testar requisição
+          </Button>
+        </div>
+      )}
 
-      {previewing && (
+      {withPreview && previewing && (
         <HttpPreviewModal
           http={http}
           step={step}

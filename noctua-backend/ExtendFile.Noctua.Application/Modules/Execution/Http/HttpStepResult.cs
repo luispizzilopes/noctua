@@ -88,7 +88,7 @@ public static class HttpStepResultBuilder
     }
 
     /// <summary>JSON vira árvore; qualquer outro corpo vira texto. Todo texto sai mascarado.</summary>
-    private static JsonNode? ParseBody(HttpResponseSnapshot response, ISecretMasker masker)
+    internal static JsonNode? ParseBody(HttpResponseSnapshot response, ISecretMasker masker)
     {
         var raw = response.Body;
         if (raw.Length == 0)
@@ -160,6 +160,7 @@ public static class HttpStepResultBuilder
 
             if (pattern.IsMatch(step.Instruction ?? string.Empty)
                 || (step.Http is { } http && http.Texts().Any(pattern.IsMatch))
+                || (step.Polling is { } polling && polling.Texts().Any(pattern.IsMatch))
                 || (step.Email?.Subject is { } subject && pattern.IsMatch(subject)))
                 return true;
         }

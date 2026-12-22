@@ -88,6 +88,11 @@ export const runService = {
     return data;
   },
 
+  // "Consultar agora": antecipa a próxima consulta; 409 se há consulta em andamento ou a última foi há menos de 5 s (RN-H25).
+  async pollNow(id: string, stepRunId: string): Promise<void> {
+    await api.post(`/api/v1/runs/${id}/steps/${stepRunId}/poll-now`);
+  },
+
   async rerun(id: string, fromFailedStep: boolean): Promise<RunResponse> {
     const { data } = await api.post<RunResponse>(`/api/v1/runs/${id}/rerun`, { fromFailedStep });
     return data;

@@ -41,8 +41,11 @@ public sealed class FieldConditionEvaluator : IConditionEvaluator
         => Task.FromResult(new ConditionOutcome(Evaluate(condition, result.Output)));
 
     public static bool Evaluate(Condition condition, StepOutput? output)
+        => EvaluateValue(condition, Lookup(output, condition.Field ?? string.Empty));
+
+    /// <summary>Aplica o operador da condição a um valor já lido (nulo = campo ausente). Reaproveitada pelo polling (RN-H19).</summary>
+    public static bool EvaluateValue(Condition condition, JsonElement? value)
     {
-        var value = Lookup(output, condition.Field ?? string.Empty);
         var expected = condition.Value ?? string.Empty;
 
         return condition.Operator switch

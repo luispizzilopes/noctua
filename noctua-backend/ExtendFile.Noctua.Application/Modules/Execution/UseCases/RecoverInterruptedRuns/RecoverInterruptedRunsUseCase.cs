@@ -56,8 +56,15 @@ public class RecoverInterruptedRunsUseCase : IUseCase
 
         var maxRetries = defaultMaxRetries;
         var definition = await _loader.LoadAsync(run, cancellationToken);
-        if (!definition.IsError && ExtendFile.Noctua.Domain.Modules.Execution.Services.RunFlow.FindStep(definition.Value, step.StepKey) is { MaxRetries: { } own })
+        var document = definition.IsError ? null : ExtendFile.Noctua.Domain.Modules.Execution.Services.RunFlow.FindStep(definition.Value, step.StepKey);
+        if (document is { MaxRetries: { } own })
             maxRetries = own;
+
+        // Reinício no meio da requisição inicial do polling: o servidor pode tê-la recebido. POST e PATCH sem idempotência
+        // falham em vez de reenviar (ADR-13, decisão 7).
+        if (document is { ActionType: ExtendFile.Noctua.Domain.Modules.Automation.Enums.ActionType.HttpPolling, Polling.Initial: { IsUnsafeToRepeat: true, RetryNonIdempotent: false } }
+            && step.Poll is null)
+            return false;
 
         return run.AttemptsFor(step.StepKey, step.ItemIndex) <= maxRetries;
     }

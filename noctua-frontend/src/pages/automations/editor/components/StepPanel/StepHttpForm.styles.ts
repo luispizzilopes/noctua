@@ -62,3 +62,31 @@ export const ErrorItems = styled.ul`
   color: var(--err);
   font-size: 12px;
 `;
+
+export const ConditionRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  > button {
+    justify-self: end;
+  }
+`;
+
+export const LimitsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+`;
+
+export const InsertRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+`;

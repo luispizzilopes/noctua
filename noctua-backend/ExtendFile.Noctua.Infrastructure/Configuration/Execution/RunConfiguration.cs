@@ -1,3 +1,4 @@
+using ExtendFile.Noctua.Domain.Modules.Execution.Entities;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
 using ExtendFile.Noctua.Infrastructure.Configuration.Automation;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.NextStepKey).HasMaxLength(100);
         builder.Property(x => x.NextWorkspaceId);
         builder.Property(x => x.ResumeAtUtc);
+        builder.Property(x => x.WaitReason).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.CancellationRequested).IsRequired();
         builder.Property(x => x.CancellationReason);
         builder.Property(x => x.PartialChanges).IsRequired().HasJsonConversion();
@@ -58,6 +60,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.HasIndex(x => new { x.AutomationId, x.State });
         builder.HasIndex(x => new { x.State, x.Priority, x.ScheduledAtUtc });
         builder.HasIndex(x => x.ResumeAtUtc);
+        builder.HasIndex(x => new { x.WaitReason, x.ResumeAtUtc });   // PollDueJob: o tique de 5 s olha só as esperas de polling (RN-H23)
         builder.HasIndex(x => x.FinishedAtUtc);   // consumo, painel e retenção olham por quando a execução terminou
 
         builder.OwnsMany(x => x.StepRuns, step =>
@@ -79,6 +82,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             step.Property(s => s.Failure).HasJsonConversion();
             step.Property(s => s.Details).HasJsonConversion();
             step.Property(s => s.ReusedFromRunId);
+            step.Property(s => s.Poll).HasJsonConversion();
             step.HasIndex("RunId", nameof(ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun.StepKey));
             step.HasIndex(s => s.FinishedAtUtc);
         });
@@ -133,6 +137,24 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             version.Property(v => v.Output).IsRequired().HasJsonConversion();
             version.Property(v => v.Edited).IsRequired();
             version.Property(v => v.CreatedAtUtc).IsRequired();
+        });
+
+        builder.OwnsMany(x => x.PollAttempts, attempt =>
+        {
+            attempt.ToTable("StepPollAttempts");
+            attempt.WithOwner().HasForeignKey("RunId");
+            attempt.HasKey(a => a.Id);
+            attempt.Property(a => a.Id).ValueGeneratedNever();
+            attempt.Property(a => a.StepRunId).IsRequired();
+            attempt.Property(a => a.Number).IsRequired();
+            attempt.Property(a => a.StartedAtUtc).IsRequired();
+            attempt.Property(a => a.DurationMs).IsRequired();
+            attempt.Property(a => a.HttpStatus);
+            attempt.Property(a => a.Result).IsRequired().HasConversion<string>().HasMaxLength(20);
+            attempt.Property(a => a.Manual).IsRequired();
+            attempt.Property(a => a.ManualBy).HasMaxLength(100);
+            attempt.Property(a => a.Summary).HasMaxLength(StepPollAttempt.SummaryMaxLength);
+            attempt.HasIndex(a => new { a.StepRunId, a.Number });
         });
 
         builder.OwnsMany(x => x.ConditionEvaluations, evaluation =>

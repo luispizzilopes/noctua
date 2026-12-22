@@ -166,7 +166,7 @@ public class PortabilityImportTests : IDisposable
         using var factory = _kit.NewInstance();
         using var client = await factory.CreateAuthenticatedClientAsync();
 
-        foreach (var name in new[] { "pacote-com-laco.noctua.json", "pacote-invalido.noctua.json", "pacote-versao-4.noctua.json", "pacote-malformado.noctua.json" })
+        foreach (var name in new[] { "pacote-com-laco.noctua.json", "pacote-invalido.noctua.json", "pacote-versao-5.noctua.json", "pacote-malformado.noctua.json" })
             await ErrorsAsync(await ConfirmAsync(client, Fixture(name)));
 
         Assert.Equal((0, 3, 0), await CountsAsync(client));

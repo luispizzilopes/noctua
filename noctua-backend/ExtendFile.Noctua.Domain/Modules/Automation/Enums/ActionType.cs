@@ -15,5 +15,8 @@ public enum ActionType
     Email = 8,
 
     /// <summary>Não chama o Claude: envia uma requisição HTTP e entrega a resposta como retorno da etapa (RN-H01).</summary>
-    Http = 9
+    Http = 9,
+
+    /// <summary>Não chama o Claude: envia uma requisição inicial opcional e consulta um endpoint até uma condição de término (RN-H16).</summary>
+    HttpPolling = 10
 }

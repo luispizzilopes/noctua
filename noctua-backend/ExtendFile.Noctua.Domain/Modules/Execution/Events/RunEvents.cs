@@ -59,3 +59,7 @@ public record AutomationActivated(Guid AutomationId) : IDomainEvent;
 /// única vez por automação e período: <paramref name="PeriodKey"/> é o dia (<c>yyyyMMdd</c>) ou o mês (<c>yyyyMM</c>).
 /// </summary>
 public record BudgetReached(Guid AutomationId, ExtendFile.Noctua.Domain.Modules.Automation.Enums.BudgetPeriod Period, string PeriodKey) : IDomainEvent;
+
+/// <summary>Uma consulta de uma etapa de polling terminou (RN-H24); alimenta o tempo real, depois do commit.</summary>
+public record PollAttemptRecorded(
+    Guid RunId, Guid AutomationId, string StepKey, Guid StepRunId, int Number, int? HttpStatus, PollAttemptResult Result, DateTime? NextPollAtUtc) : IDomainEvent;

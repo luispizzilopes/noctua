@@ -27,6 +27,9 @@ public class StepRun
     /// <summary>Numa passagem reaproveitada, a execução de onde a saída veio (RN-E13).</summary>
     public Guid? ReusedFromRunId { get; private set; }
 
+    /// <summary>Só nas etapas de polling: o estado da espera, que vive entre as passagens pela fila (RN-H23).</summary>
+    public PollState? Poll { get; private set; }
+
     private StepRun() { }
 
     internal StepRun(Guid stepId, string stepKey, int? itemIndex, int attempt, DateTime startedAtUtc, int revision = 0)
@@ -62,6 +65,8 @@ public class StepRun
     };
 
     public bool IsOpen => State == StepRunState.Running;
+
+    internal void SetPoll(PollState? poll) => Poll = poll;
 
     internal void Finish(StepRunState state, StepOutput? output, StepFailure? failure, DateTime nowUtc, StepRunDetails? details = null)
     {

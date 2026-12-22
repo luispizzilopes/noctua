@@ -71,8 +71,12 @@ public class RunRepository : IRunRepository
         => await Runs.Where(x => x.State == state).OrderBy(x => x.CreatedAtUtc).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Run>> ListWaitingDueAsync(DateTime nowUtc, CancellationToken cancellationToken = default)
-        => await Runs.Where(x => x.State == RunState.Waiting && x.ResumeAtUtc != null && x.ResumeAtUtc <= nowUtc)
+        => await Runs.Where(x => x.State == RunState.Waiting && x.ResumeAtUtc != null && x.ResumeAtUtc <= nowUtc && x.WaitReason != WaitReason.Polling)
             .OrderBy(x => x.ResumeAtUtc).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListPollDueIdsAsync(DateTime nowUtc, CancellationToken cancellationToken = default)
+        => await Runs.AsNoTracking().Where(x => x.WaitReason == WaitReason.Polling && x.State == RunState.Waiting && x.ResumeAtUtc != null && x.ResumeAtUtc <= nowUtc)
+            .OrderBy(x => x.ResumeAtUtc).Select(x => x.Id).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<RunState>> GetRecentOutcomesAsync(Guid automationId, int count, CancellationToken cancellationToken = default)
         => await Runs.AsNoTracking()

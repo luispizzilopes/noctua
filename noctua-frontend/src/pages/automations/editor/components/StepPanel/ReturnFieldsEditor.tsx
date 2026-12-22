@@ -60,7 +60,8 @@ export function ReturnFieldsEditor({ step, onChange }: ReturnFieldsEditorProps) 
     return null;
   };
 
-  if (step.actionType === 'Http') return <HttpReturnFields step={step} onChange={onChange} />;
+  if (step.actionType === 'Http' || step.actionType === 'HttpPolling')
+    return <HttpReturnFields step={step} onChange={onChange} />;
 
   return (
     <Stack $gap={12}>
@@ -228,6 +229,8 @@ function HttpReturnFields({ step, onChange }: ReturnFieldsEditorProps) {
     'cabecalhos',
     'corpo',
     'duracao_ms',
+    'consultas',
+    'sem_resposta',
     'resumo',
     'conteudo',
     'artefatos',

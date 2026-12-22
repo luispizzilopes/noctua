@@ -65,6 +65,9 @@ Chain of Responsibility; cada passo é uma classe com uma responsabilidade.
 - abre ou avança uma repetição por item — RN-S17 a RN-S20;
 - aplica atraso, horário de início ou aprovação da ligação — RN-S07, RN-S08.
 
+## Polling
+A etapa `HttpPolling` tem o passo `PollHttpStep`: cada passagem faz **uma** coisa (requisição inicial ou uma consulta) e devolve o desfecho `Esperar(próximaConsulta)`, que persiste o estado no `StepRun` e estaciona a `Run` em Aguardando com `WaitReason = Polling`, sem vaga. O `PollDueJob` (tick de 5 s, só envia `ResumePollCommand`) devolve à fila as esperas vencidas; "consultar agora" usa a mesma transição atômica. Falha de consulta não passa por RN-E06 (só a inicial); o tempo máximo da etapa vale por consulta. Ver [[ADR-13 Polling como espera agendada pela fila]] e [[Etapas HTTP]] (RN-H16 a RN-H28).
+
 ## Falhas
 - Erros temporários (limite, rede, modelo) → `Run.ScheduleRetry()` com espera crescente (RN-E06). Limite de uso → `IRunQueue.PauseUntil()` global (RN-L04).
 - Erros de configuração → falha imediata.

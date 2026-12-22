@@ -57,7 +57,7 @@ export function buildReferences(
         detail: `texto completo de ${name}`,
       },
     );
-    if (ancestor.actionType === 'Http') {
+    if (ancestor.actionType === 'Http' || ancestor.actionType === 'HttpPolling') {
       references.push(
         {
           insert: `{etapas.${ancestor.key}.status}`,
@@ -78,6 +78,20 @@ export function buildReferences(
           insert: `{etapas.${ancestor.key}.duracao_ms}`,
           group: 'Etapas anteriores',
           detail: `duração da requisição de ${name} (ms)`,
+        },
+      );
+    }
+    if (ancestor.actionType === 'HttpPolling') {
+      references.push(
+        {
+          insert: `{etapas.${ancestor.key}.consultas}`,
+          group: 'Etapas anteriores',
+          detail: `quantas consultas ${name} fez (número)`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.sem_resposta}`,
+          group: 'Etapas anteriores',
+          detail: `${name} venceu sem resposta (sim/não)`,
         },
       );
     }

@@ -16,9 +16,21 @@ public static class ApprovalEffects
     /// <summary>Método e host da requisição de uma etapa HTTP (RN-H13). O host vem do texto da URL; se for definido por um marcador, avisa isso.</summary>
     public static ReviewHttpResponse? HttpOf(StepDocument step)
     {
+        if (step is { ActionType: ActionType.HttpPolling, Polling: { } polling })
+            return new ReviewHttpResponse(
+                polling.Poll.Method.ToString().ToUpperInvariant(), HostOf(polling.Poll), !polling.Poll.VerifyTls
+                                                                                             || polling.Initial is { VerifyTls: false },
+                polling.Initial?.Method.ToString().ToUpperInvariant(), polling.Initial is null ? null : HostOf(polling.Initial),
+                polling.IntervalSeconds, polling.DeadlineMinutes);
+
         if (step.ActionType != ActionType.Http || step.Http is not { } http)
             return null;
 
+        return new ReviewHttpResponse(http.Method.ToString().ToUpperInvariant(), HostOf(http), !http.VerifyTls);
+    }
+
+    private static string HostOf(StepHttp http)
+    {
         var url = http.Url.Trim();
         var scheme = url.IndexOf("://", StringComparison.Ordinal);
         var authority = scheme < 0 ? url : url[(scheme + 3)..];
@@ -27,11 +39,9 @@ public static class ApprovalEffects
         if (at >= 0)
             authority = authority[(at + 1)..];
 
-        var host = authority.Length == 0 ? "(sem URL)"
+        return authority.Length == 0 ? "(sem URL)"
             : authority.Contains('{') ? "(definido por marcador na execução)"
             : authority;
-
-        return new ReviewHttpResponse(http.Method.ToString().ToUpperInvariant(), host, !http.VerifyTls);
     }
 
     public static bool HasExternalEffect(StepDocument step)

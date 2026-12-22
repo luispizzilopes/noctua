@@ -22,7 +22,8 @@ public sealed record StepSpec(
     bool Unrestricted,
     int Position,
     StepEmail? Email = null,
-    StepHttp? Http = null);
+    StepHttp? Http = null,
+    StepPolling? Polling = null);
 
 /// <summary>
 /// Etapa de uma automação (RN-S01). A identidade estável é o <see cref="Id"/>; a <see cref="Key"/> é a chave
@@ -56,6 +57,9 @@ public class Step
     /// <summary>Só nas etapas do tipo HTTP.</summary>
     public StepHttp? Http { get; private set; }
 
+    /// <summary>Só nas etapas do tipo HTTP com polling.</summary>
+    public StepPolling? Polling { get; private set; }
+
     public DestinationRef? DestinationOverride
         => DestinationKind is { } kind && DestinationId is { } id ? new DestinationRef(kind, id) : null;
 
@@ -88,6 +92,7 @@ public class Step
         Unrestricted = spec.Unrestricted;
         Email = spec.Email;
         Http = spec.Http;
+        Polling = spec.Polling;
     }
 
     internal void AssignWorkspace(Guid workspaceId) => WorkspaceId = workspaceId;

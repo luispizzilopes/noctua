@@ -31,6 +31,9 @@ public interface IRunRepository
     /// <summary>Rastreadas: Aguardando com o horário de retomada já vencido.</summary>
     Task<IReadOnlyList<RunAggregate>> ListWaitingDueAsync(DateTime nowUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>Os ids das esperas de polling cuja próxima consulta já venceu (RN-H23); consulta indexada por <c>(WaitReason, ResumeAtUtc)</c>.</summary>
+    Task<IReadOnlyList<Guid>> ListPollDueIdsAsync(DateTime nowUtc, CancellationToken cancellationToken = default);
+
     /// <summary>As últimas execuções que contam para a suspensão por falhas (RN-E07), da mais recente à mais antiga; testes ficam de fora.</summary>
     Task<IReadOnlyList<RunState>> GetRecentOutcomesAsync(Guid automationId, int count, CancellationToken cancellationToken = default);
 

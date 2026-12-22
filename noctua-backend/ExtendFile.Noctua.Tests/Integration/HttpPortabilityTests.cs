@@ -63,7 +63,7 @@ public class HttpPortabilityTests : IAsyncLifetime
 
         Assert.DoesNotContain(SecretValue, text);
         using var json = JsonDocument.Parse(text);
-        Assert.Equal(3, json.RootElement.GetProperty("formatVersion").GetInt32());
+        Assert.Equal(4, json.RootElement.GetProperty("formatVersion").GetInt32());
         var automation = json.RootElement.GetProperty("automations")[0];
         var http = automation.GetProperty("definition").GetProperty("steps")[0].GetProperty("http");
         Assert.Equal("Post", http.GetProperty("method").GetString());
@@ -151,11 +151,49 @@ public class HttpPortabilityTests : IAsyncLifetime
     [Fact]
     public async Task An_older_instance_format_version_message_applies_to_files_newer_than_it_can_read()
     {
-        var content = System.Text.Encoding.UTF8.GetBytes("""{"formatVersion":4,"automations":[{"name":"x","definition":{}}]}""");
+        var content = System.Text.Encoding.UTF8.GetBytes("""{"formatVersion":5,"automations":[{"name":"x","definition":{}}]}""");
 
         var response = await AnalyzeAsync(Client, content);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("Atualize o Noctua", await response.Content.ReadAsStringAsync());
+    }
+
+    // ---------- polling (RN-H28): a definição inteira viaja, sem histórico e sem valores de segredo
+
+    [Fact]
+    public async Task A_polling_definition_round_trips_through_export_and_import_with_the_same_conditions_and_limits()
+    {
+        await SecretAsync(Client);
+        var step = Step("espera", instruction: "", type: "HttpPolling");
+        step["polling"] = new
+        {
+            initial = new { method = "Post", url = "https://api.exemplo.com/jobs", headers = new object[] { new { name = "Authorization", value = "Bearer {segredos.API_TOKEN}" } }, query = Array.Empty<object>() },
+            poll = new { method = "Get", url = "https://api.exemplo.com/jobs/{requisicao.corpo.id}", headers = Array.Empty<object>(), query = Array.Empty<object>() },
+            success = new object[] { new { kind = "Field", field = "corpo.status", @operator = "Equals", value = "done" } },
+            failure = new object[] { new { kind = "Field", field = "corpo.status", @operator = "Equals", value = "failed" } },
+            intervalSeconds = 15, backoff = "Exponential", deadlineMinutes = 90, maxAttempts = 40, maxConsecutiveFailures = 3, onExpire = "Continue"
+        };
+        var id = await _kit.CreateAutomationAsync("Origem", steps: [step], activate: false);
+        var response = await ExportAsync(Client, new { automationIds = new[] { id } });
+        var file = await response.Content.ReadAsByteArrayAsync();
+        Assert.DoesNotContain(SecretValue, Encoding.UTF8.GetString(file));
+
+        var imported = await ReadAsync(await ConfirmAsync(Client, file,
+            decisions: [new { kind = "Automation", name = "Origem", action = "Copy", newName = "Copia" }]));
+
+        var copy = await _kit.GetAutomationAsync(imported.GetProperty("createdAutomations")[0].GetProperty("id").GetGuid());
+        var polling = copy.GetProperty("definition").GetProperty("steps")[0].GetProperty("polling");
+        Assert.Equal("https://api.exemplo.com/jobs", polling.GetProperty("initial").GetProperty("url").GetString());
+        Assert.Equal("Bearer {segredos.API_TOKEN}", polling.GetProperty("initial").GetProperty("headers")[0].GetProperty("value").GetString());
+        Assert.Equal("https://api.exemplo.com/jobs/{requisicao.corpo.id}", polling.GetProperty("poll").GetProperty("url").GetString());
+        Assert.Equal("done", polling.GetProperty("success")[0].GetProperty("value").GetString());
+        Assert.Equal("failed", polling.GetProperty("failure")[0].GetProperty("value").GetString());
+        Assert.Equal(15, polling.GetProperty("intervalSeconds").GetInt32());
+        Assert.Equal(90, polling.GetProperty("deadlineMinutes").GetInt32());
+        Assert.Equal(40, polling.GetProperty("maxAttempts").GetInt32());
+        Assert.Equal(3, polling.GetProperty("maxConsecutiveFailures").GetInt32());
+        Assert.Equal("Exponential", polling.GetProperty("backoff").GetString());
+        Assert.Equal("Continue", polling.GetProperty("onExpire").GetString());
     }
 }

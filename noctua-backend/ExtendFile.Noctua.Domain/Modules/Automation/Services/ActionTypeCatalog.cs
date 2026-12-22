@@ -64,6 +64,12 @@ public static class ActionTypeCatalog
         new ActionTypeProfile(ActionType.Http, "HTTP",
             PermissionSet.Blocked,
             [],
+            Defaults.DefaultHttpStepDurationMinutes, false),
+
+        // Como o HTTP: sem permissões, modelo nem espaço. O tempo máximo vale por consulta; o prazo do polling vale para o conjunto (RN-H22).
+        new ActionTypeProfile(ActionType.HttpPolling, "HTTP com polling",
+            PermissionSet.Blocked,
+            [],
             Defaults.DefaultHttpStepDurationMinutes, false)
     }.ToDictionary(p => p.Type);
 

@@ -12,4 +12,7 @@ public static class RealtimeEvents
     public const string NotificationCreated = "NotificationCreated";
     public const string NotificationUpdated = "NotificationUpdated";
     public const string NotificationsRead = "NotificationsRead";
+
+    /// <summary>Uma consulta de uma etapa de polling terminou (RN-H24).</summary>
+    public const string PollAttempt = "poll-attempt";
 }

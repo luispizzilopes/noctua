@@ -46,9 +46,10 @@ public class SecretUsageChecker : AutomationUsageCheckerBase, ISecretUsageChecke
         var byInstruction = await NamesAsync(ActiveAutomations.Where(a => a.Steps.Any(s => s.Instruction.Contains(placeholder))).Select(a => a.Name), cancellationToken);
 
         // A requisição HTTP vai em JSON numa coluna só (RN-H04): carrega só as automações que têm etapa HTTP e procura na memória.
-        var withHttp = await ActiveAutomations.Where(a => a.Steps.Any(s => s.Http != null)).ToListAsync(cancellationToken);
+        var withHttp = await ActiveAutomations.Where(a => a.Steps.Any(s => s.Http != null || s.Polling != null)).ToListAsync(cancellationToken);
         var byHttp = withHttp
-            .Where(a => a.Steps.Any(s => s.Http is { } http && http.Texts().Any(t => t.Contains(placeholder))))
+            .Where(a => a.Steps.Any(s => (s.Http is { } http && http.Texts().Any(t => t.Contains(placeholder)))
+                                         || (s.Polling is { } polling && polling.Texts().Any(t => t.Contains(placeholder)))))
             .Select(a => a.Name);
 
         return byInstruction.Concat(byHttp).Distinct().Order().ToList();

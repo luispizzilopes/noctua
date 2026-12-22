@@ -70,6 +70,7 @@ public static class ApplicationDependencyInjection
         // O e-mail vem antes de tudo: encerra a etapa do tipo E-mail sem modelo, espaço nem Claude.
         services.AddScoped<IStepPipelineStep, SendEmailStep>();
         services.AddScoped<IStepPipelineStep, SendHttpStep>();
+        services.AddScoped<IStepPipelineStep, PollHttpStep>();
         services.AddScoped<HttpRequestBuilder>();
         services.AddScoped<IStepPipelineStep, ResolveModelProfileStep>();
         services.AddScoped<IStepPipelineStep, PrepareWorkspaceStep>();

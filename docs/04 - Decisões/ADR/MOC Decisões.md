@@ -16,5 +16,6 @@ tags: [noctua, adr]
 - [[ADR-10 Assistente de automações sem estado e sem ferramentas]]
 - [[ADR-11 Iniciar com o sistema no Windows por tarefa agendada]]
 - [[ADR-12 Etapa HTTP sem LLM e política de destino]]
+- [[ADR-13 Polling como espera agendada pela fila]]
 
 Decisões de produto: [[Registro de decisões]].

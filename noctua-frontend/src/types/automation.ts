@@ -31,7 +31,8 @@ export type ActionType =
   | 'Script'
   | 'Free'
   | 'Email'
-  | 'Http';
+  | 'Http'
+  | 'HttpPolling';
 export type AutomationStatus = 'Draft' | 'Active' | 'Paused' | 'Suspended' | 'Archived';
 export type PendencyKind = 'Workspace' | 'Secret';
 export type WorkspaceKind = 'Folder' | 'Repository';
@@ -161,6 +162,44 @@ export const emptyHttp = (): StepHttp => ({
   retryNonIdempotent: false,
 });
 
+export type PollBackoff = 'Fixed' | 'Exponential';
+export type PollOnExpire = 'Expire' | 'Continue';
+
+// Só nas etapas do tipo HTTP com polling (RN-H16 a RN-H22): requisição inicial opcional, consulta e condições de término.
+// Condições de sucesso valem todas juntas; basta uma de falha. Os campos usam `status`, `cabecalhos.nome` e `corpo.campo`.
+export interface StepPolling {
+  initial?: StepHttp | null;
+  poll: StepHttp;
+  success: Condition[];
+  failure: Condition[];
+  intervalSeconds: number;
+  backoff: PollBackoff;
+  deadlineMinutes: number;
+  maxAttempts: number;
+  maxConsecutiveFailures: number;
+  onExpire: PollOnExpire;
+}
+
+export const POLLING_LIMITS = {
+  minIntervalSeconds: 5,
+  maxIntervalSeconds: 3600,
+  maxDeadlineMinutes: 7 * 24 * 60,
+  maxAttempts: 1000,
+};
+
+export const emptyPolling = (): StepPolling => ({
+  initial: null,
+  poll: emptyHttp(),
+  success: [],
+  failure: [],
+  intervalSeconds: 30,
+  backoff: 'Fixed',
+  deadlineMinutes: 60,
+  maxAttempts: 200,
+  maxConsecutiveFailures: 5,
+  onExpire: 'Expire',
+});
+
 export interface StepDocument {
   key: string;
   name: string;
@@ -182,6 +221,7 @@ export interface StepDocument {
   links?: LinkDocument[] | null;
   email?: StepEmail | null;
   http?: StepHttp | null;
+  polling?: StepPolling | null;
 }
 
 export interface Schedule {

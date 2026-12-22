@@ -72,7 +72,7 @@ public class AutomationContextFactory
         var ready = !status.IsError && status.Value.Ready;
         var message = status.IsError ? status.FirstError.Description : status.Value.Message;
 
-        var secretNames = (document.Steps ?? []).SelectMany(s => SecretReferences.Extract(s.Instruction).Concat((s.Http?.Texts() ?? []).SelectMany(SecretReferences.Extract))).Distinct().ToList();
+        var secretNames = (document.Steps ?? []).SelectMany(s => SecretReferences.Extract(s.Instruction).Concat((s.Http?.Texts() ?? []).SelectMany(SecretReferences.Extract)).Concat((s.Polling?.Texts() ?? []).SelectMany(SecretReferences.Extract))).Distinct().ToList();
         var existingSecrets = secretNames.Count == 0
             ? new HashSet<string>()
             : (await _unitOfWork.SecretRepository.GetByNamesAsync(secretNames, cancellationToken)).Select(s => s.Name).ToHashSet();

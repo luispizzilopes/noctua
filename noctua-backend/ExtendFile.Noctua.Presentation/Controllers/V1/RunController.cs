@@ -4,6 +4,7 @@ using ExtendFile.Noctua.Application.Modules.Execution.Commands.CancelRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.ExtendApproval;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RejectStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RerunRun;
+using ExtendFile.Noctua.Application.Modules.Execution.Commands.ResumePoll;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.ResumeRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunNow;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RunTest;
@@ -99,6 +100,18 @@ public class RunController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
         => (await _mediator.Send(new CancelRunCommand(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>"Consultar agora": antecipa a próxima consulta de uma etapa de polling em espera; 409 se há consulta em andamento ou a última terminou há menos de 5 s</summary>
+    [HttpPost("runs/{id:guid}/steps/{stepRunId:guid}/poll-now")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> PollNow(Guid id, Guid stepRunId, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new ResumePollCommand(id, Manual: true, StepRunId: stepRunId), cancellationToken);
+        return result.IsError ? result.ToActionResult(this) : NoContent();
+    }
 
     /// <summary>Resumo de efeitos da aprovação pendente: permissões, comandos, sites e espaço de trabalho da etapa que será liberada</summary>
     [HttpGet("runs/{id:guid}/approval/review")]

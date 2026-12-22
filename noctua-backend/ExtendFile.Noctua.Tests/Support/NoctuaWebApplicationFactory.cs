@@ -34,6 +34,9 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
     public bool EnableRecovery { get; init; }
     public bool EnableApprovalExpiration { get; init; }
 
+    /// <summary>Liga o <c>PollDueJob</c> (o tique de 5 s das consultas de polling); os testes o desligam e chamam o command.</summary>
+    public bool EnablePollDue { get; init; }
+
     public NoctuaWebApplicationFactory() : this(new TempDirectory()) { }
 
     internal NoctuaWebApplicationFactory(TempDirectory home)
@@ -78,6 +81,8 @@ public class NoctuaWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jobs:SchedulerEnabled", EnableScheduler.ToString());
         builder.UseSetting("Jobs:RecoveryEnabled", EnableRecovery.ToString());
         builder.UseSetting("Jobs:ApprovalExpirationEnabled", EnableApprovalExpiration.ToString());
+        builder.UseSetting("Jobs:PollDueEnabled", EnablePollDue.ToString());
+        builder.UseSetting("Jobs:PollDueIntervalSeconds", "1");
         builder.UseSetting("Jobs:NotificationDigestEnabled", "False");
         builder.UseSetting("Jobs:RetentionCleanupEnabled", "False");
 

@@ -15,7 +15,8 @@ O sistema protege o limite de uso da conta do usuário e a integridade dos espa�
 
 ## Disponibilidade
 - **RN-L07.** O sistema só executa enquanto está rodando na máquina. Oferece iniciar junto com o sistema operacional (`launchd` no macOS, `systemd` de usuário no Linux, tarefa agendada ao fazer logon no Windows, [[Plataformas]]) e alerta quando não há como garantir execução nos horários.
-- **RN-L08.** Ao iniciar, retoma execuções interrompidas marcando a etapa em curso como falha temporária, sujeita a nova tentativa.
+- **RN-L08.** Ao iniciar, retoma execuções interrompidas marcando a etapa em curso como falha temporária, sujeita a nova tentativa. Em etapa de polling, a consulta em voo conta como falha consecutiva de consulta e a requisição inicial não é reenviada ([[Etapas HTTP]], RN-H23).
+- **Vaga por consulta (polling).** Uma etapa de polling ocupa vaga de execução simultânea só durante cada consulta; entre duas, a execução fica Aguardando, sem vaga, e volta pela fila comum, respeitando a prioridade (RN-L03, RN-H23).
 
 ## Valores padrão
 | Limite | Padrão | Regra |

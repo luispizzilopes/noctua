@@ -49,7 +49,7 @@ public partial class Automation
         var rules = context.Rules;
 
         // Uma automação só de etapas de e-mail e HTTP não usa o Claude Code (RN-D14, RN-H01).
-        if (!context.ClaudeReady && _steps.Any(s => s.ActionType is not (ActionType.Email or ActionType.Http)))
+        if (!context.ClaudeReady && _steps.Any(s => s.ActionType is not (ActionType.Email or ActionType.Http or ActionType.HttpPolling)))
             errors.Add(AutomationErrors.ActivationProblem("claude", context.ClaudeMessage ?? "O Claude Code não está disponível."));
 
         if (!context.ShellReady && _steps.Any(s => s.Permissions.CanRunCommands))
@@ -76,6 +76,8 @@ public partial class Automation
                 CheckEmail(step, path, label, context, errors);
             else if (step.ActionType == ActionType.Http)
                 CheckHttp(step, path, label, context, errors);
+            else if (step.ActionType == ActionType.HttpPolling)
+                CheckPolling(step, path, label, context, errors);
             else if (string.IsNullOrWhiteSpace(step.Instruction))
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} está sem instrução."));
 
@@ -215,8 +217,9 @@ public partial class Automation
         Step step, string path, string label, HashSet<string> variableNames, Dictionary<string, Step> stepKeys,
         Dictionary<Guid, HashSet<Guid>> ancestors, ActivationContext context, List<Error> errors)
     {
-        var isHttp = step is { ActionType: ActionType.Http, Http: not null };
-        var text = isHttp ? string.Join('\n', step.Http!.Texts()) : step.Instruction;
+        var isHttp = step is { ActionType: ActionType.Http, Http: not null } or { ActionType: ActionType.HttpPolling, Polling: not null };
+        var text = step.ActionType == ActionType.HttpPolling && step.Polling is not null ? string.Join('\n', step.Polling.Texts())
+            : isHttp ? string.Join('\n', step.Http!.Texts()) : step.Instruction;
         var field = isHttp ? "http" : "instruction";
         var instruction = new Instruction(text);
 
@@ -239,6 +242,7 @@ public partial class Automation
             else if (reference.Field.Length > 0 && !Defaults.StandardReturnFields.Contains(reference.Field)
                                                 && !(reference.Field == "itens" && source.Repeat is not null)   // lista de resultados de um bloco de repetição (RN-S19)
                                                 && !(source.ActionType == ActionType.Http && StepHttp.OutputFields.Contains(reference.Field))
+                                                && !(source.ActionType == ActionType.HttpPolling && StepPolling.OutputFields.Contains(reference.Field))
                                                 && source.ReturnFields.All(f => f.Name != reference.Field))
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.{field}", $"{label} referencia o campo \"{reference.Field}\", que a etapa \"{source.Name}\" não define."));
         }

@@ -133,7 +133,7 @@ public class AdvanceRunUseCase : IUseCase
         var request = new StepExecutionRequest(
             run.Id, run.AutomationId, run.AutomationName, definition.Value, effectiveStep, itemIndex, stepRun.Value.Attempt,
             EffectiveVariables(definition.Value, run), RunOutputs.Latest(run), run.IsTest, item, stepRun.Value.Id,
-            redo is { } r ? new RedoContext(r.Previous, r.Comment) : null);
+            redo is { } r ? new RedoContext(r.Previous, r.Comment) : null, stepRun.Value.Poll);
 
         var limits = new Limits(
             step.MaxRetries ?? settings.Limits.MaxRetries,
@@ -267,6 +267,24 @@ public class AdvanceRunUseCase : IUseCase
             return;
         }
 
+        // Etapa de polling: a consulta não decidiu, e a execução espera a próxima sem ocupar vaga (RN-H23).
+        if (outcome is { Kind: StepOutcomeKind.Waiting, Poll: { } waiting, NextPollAtUtc: { } nextPoll })
+        {
+            run.WaitForPoll(step.StepRunId, waiting, nextPoll, now);
+            return;
+        }
+
+        if (outcome.Poll is { } polled)
+            run.RecordPoll(step.StepRunId, polled, now);
+
+        // Prazo ou máximo de consultas vencido com a ação "expirar": a execução termina Expirada (RN-H21).
+        if (outcome.Kind == StepOutcomeKind.Expired)
+        {
+            run.CompleteStep(step.StepRunId, StepRunState.Failed, null, outcome.Failure, now, outcome.Details);
+            run.ExpirePoll(outcome.Failure!.Message, now);
+            return;
+        }
+
         var state = outcome.Kind == StepOutcomeKind.NothingFound ? StepRunState.NothingFound : StepRunState.Succeeded;
         run.CompleteStep(step.StepRunId, state, outcome.Output, null, now, outcome.Details);
         run.RecordEvaluations(step.StepRunId, evaluation.Records, now);
@@ -276,6 +294,8 @@ public class AdvanceRunUseCase : IUseCase
     private void ApplyFailure(Run run, StartedStep step, StepOutcome outcome, EvaluationBatch evaluation, DateTime now)
     {
         var failure = outcome.Failure!;
+        if (outcome.Poll is { } polled)
+            run.RecordPoll(step.StepRunId, polled, now);
         run.CompleteStep(step.StepRunId, StepRunState.Failed, null, failure, now, outcome.Details);
         run.AddPartialChanges(outcome.PartialChanges ?? []);
 

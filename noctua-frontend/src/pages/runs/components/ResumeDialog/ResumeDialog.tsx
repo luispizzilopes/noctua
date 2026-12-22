@@ -95,6 +95,13 @@ export function ResumeDialog({
           )}
         </Section>
 
+        {option.warning && (
+          <Section>
+            <h4>Atenção</h4>
+            <p role="alert">{option.warning}</p>
+          </Section>
+        )}
+
         {option.effects.length > 0 && (
           <Section>
             <h4>O que já aconteceu fora do Noctua</h4>

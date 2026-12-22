@@ -26,7 +26,7 @@ import type {
   StepDocument,
   VariableDocument,
 } from '../../../../../types/automation';
-import { emptyHttp, NO_ACCOUNT } from '../../../../../types/automation';
+import { emptyHttp, emptyPolling, NO_ACCOUNT } from '../../../../../types/automation';
 import { KEY_PATTERN } from '../../../../../utils/flowGraph';
 import { effectiveFields, withNewField } from '../../../../../utils/fieldMentions';
 import { buildReferences } from '../../../../../utils/instructionReferences';
@@ -36,6 +36,7 @@ import { PermissionsEditor } from './PermissionsEditor';
 import { ReturnFieldsEditor } from './ReturnFieldsEditor';
 import { StepEmailForm } from './StepEmailForm';
 import { StepHttpForm } from './StepHttpForm';
+import { StepPollingForm } from './StepPollingForm';
 import { Body, PanelBox, WorkspaceAction } from './StepPanel.styles';
 import { UnrestrictedBox } from './UnrestrictedBox';
 
@@ -88,15 +89,16 @@ export function StepPanel({
   const [selectedTab, setTab] = useState('instruction');
   const isEmail = step.actionType === 'Email';
   const isHttp = step.actionType === 'Http';
+  const isPolling = step.actionType === 'HttpPolling';
   // Etapa de e-mail não usa permissões nem retorno do Claude: só a aba da mensagem e as opções gerais. A HTTP também não usa
   // permissões, mas tem retorno (os campos lidos do corpo da resposta).
   const tabs = isEmail
     ? TABS.filter((item) => item.id === 'instruction' || item.id === 'advanced')
-    : isHttp
+    : isHttp || isPolling
       ? TABS.filter((item) => item.id !== 'permissions')
       : TABS;
   // Sem Claude: nenhuma das duas usa perfil de modelo, espaço de trabalho, arquivos de contexto nem o modo "sem restrições".
-  const withoutClaude = isEmail || isHttp;
+  const withoutClaude = isEmail || isHttp || isPolling;
   const tab = tabs.some((item) => item.id === selectedTab) ? selectedTab : 'instruction';
   const [importingWorkspace, setImportingWorkspace] = useState(false);
   const { create: createWorkspace } = useWorkspaceMutations();
@@ -122,6 +124,7 @@ export function StepPanel({
     onChange({
       actionType,
       http: actionType === 'Http' ? (step.http ?? emptyHttp()) : null,
+      polling: actionType === 'HttpPolling' ? (step.polling ?? emptyPolling()) : null,
       email:
         actionType === 'Email'
           ? (step.email ?? {
@@ -189,6 +192,15 @@ export function StepPanel({
           />
           {isEmail ? (
             <StepEmailForm step={step} onChange={onChange} />
+          ) : isPolling ? (
+            <StepPollingForm
+              step={step}
+              steps={steps}
+              variables={variables}
+              errors={fieldErrors}
+              maxRepeatItems={step.repeat?.maxItems ?? undefined}
+              onChange={onChange}
+            />
           ) : isHttp ? (
             <StepHttpForm
               step={step}

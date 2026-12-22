@@ -40,9 +40,13 @@ public sealed record StepHttp(
 
     /// <summary>Os campos numéricos do retorno padrão entram no grafo para as condições da ligação (ex.: <c>status &gt;= 400</c>).</summary>
     public static IReadOnlyList<ReturnField> WithImplicitFields(ActionType type, IReadOnlyList<ReturnField> declared)
-        => type == ActionType.Http
-            ? [new ReturnField("status", ReturnFieldType.Number), new ReturnField("duracao_ms", ReturnFieldType.Number), .. declared]
-            : declared;
+        => type switch
+        {
+            ActionType.Http => [new ReturnField("status", ReturnFieldType.Number), new ReturnField("duracao_ms", ReturnFieldType.Number), .. declared],
+            ActionType.HttpPolling => [new ReturnField("status", ReturnFieldType.Number), new ReturnField("duracao_ms", ReturnFieldType.Number),
+                new ReturnField("consultas", ReturnFieldType.Number), .. declared],
+            _ => declared
+        };
 
     /// <summary>Todos os textos da requisição em que marcadores e segredos valem (RN-H03, RN-H04): URL, query, headers e body.</summary>
     public IEnumerable<string> Texts()

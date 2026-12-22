@@ -40,6 +40,9 @@ export function useRun(id: string) {
   useRealtimeEvent('RunStateChanged', (event) => {
     if (event.runId === id) refresh();
   });
+  useRealtimeEvent('poll-attempt', (event) => {
+    if (event.runId === id) refresh();
+  });
   useOnReconnect(refresh);
 
   return { run: data, loading, error, reload, refresh };
@@ -115,5 +118,8 @@ export function useRunActions() {
   const extendApproval = useMutation(
     useCallback((id: string, minutes: number) => runService.extendApproval(id, minutes), []),
   );
-  return { runNow, runTest, cancel, rerun, resume, approve, reject, extendApproval };
+  const pollNow = useMutation(
+    useCallback((id: string, stepRunId: string) => runService.pollNow(id, stepRunId), []),
+  );
+  return { runNow, runTest, cancel, rerun, resume, approve, reject, extendApproval, pollNow };
 }

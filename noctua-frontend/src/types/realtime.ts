@@ -14,6 +14,18 @@ export interface RunStateChangedPayload {
   to: string;
 }
 
+// Uma consulta de polling terminou (RN-H24); a tela da execução recarrega e a lista cresce sem recarregar a página.
+export interface PollAttemptPayload {
+  runId: string;
+  automationId: string;
+  stepKey: string;
+  stepRunId: string;
+  number: number;
+  httpStatus: number | null;
+  result: string;
+  nextPollAtUtc: string | null;
+}
+
 export interface RunLogEntryPayload {
   timestamp: string;
   attempt: number;
@@ -55,6 +67,7 @@ export interface RealtimeEventMap {
   RunStateChanged: RunStateChangedPayload;
   QueueStatusChanged: QueueStatus;
   RunLogAppended: RunLogAppendedPayload;
+  'poll-attempt': PollAttemptPayload;
   CardChanged: CardChangedPayload;
   TodoItemChanged: TodoItemChangedPayload;
   UsageLimitReached: UsageLimitReachedPayload;
@@ -69,6 +82,7 @@ export const REALTIME_EVENTS: RealtimeEventName[] = [
   'RunStateChanged',
   'QueueStatusChanged',
   'RunLogAppended',
+  'poll-attempt',
   'CardChanged',
   'TodoItemChanged',
   'UsageLimitReached',

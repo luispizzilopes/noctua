@@ -82,6 +82,37 @@ export interface StepRunResponse {
   details: StepRunDetails | null;
   // Numa passagem reaproveitada, a execução de onde a saída veio (RN-E13).
   reusedFromRunId: string | null;
+  // Só nas etapas de polling: a espera entre as consultas (RN-H23).
+  poll?: PollStateResponse | null;
+}
+
+export type PollPhase = 'Initial' | 'Polling';
+export type PollAttemptResult = 'NoDecision' | 'Success' | 'Failure' | 'Error';
+export type WaitReason = 'Delay' | 'Approval' | 'Polling';
+
+export interface PollStateResponse {
+  phase: PollPhase;
+  attempts: number;
+  consecutiveFailures: number;
+  deadlineAtUtc: string | null;
+  nextPollAtUtc: string | null;
+  lastPollEndedAtUtc: string | null;
+  inFlight: boolean;
+  // Consultas já apagadas do histórico por passarem das 50 últimas (RN-H24).
+  attemptsPruned: number;
+}
+
+export interface PollAttemptResponse {
+  id: string;
+  stepRunId: string;
+  number: number;
+  startedAtUtc: string;
+  durationMs: number;
+  httpStatus: number | null;
+  result: PollAttemptResult;
+  manual: boolean;
+  manualBy: string | null;
+  summary: string | null;
 }
 
 export interface ApprovalResponse {
@@ -186,6 +217,8 @@ export interface RunResponse extends RunSummaryResponse {
   originRunId: string | null;
   triggerId: string | null;
   resumeOrigin: ResumeOrigin | null;
+  waitReason?: WaitReason | null;
+  pollAttempts?: PollAttemptResponse[] | null;
 }
 
 // De onde uma execução retomada veio e os ajustes que valeram só para ela (RN-E13, RN-E14).
@@ -217,6 +250,8 @@ export interface ResumeStepOption {
   reusedStepKeys: string[];
   reusedOutputsAtUtc: string | null;
   effects: ResumeEffect[];
+  // Reexecutar uma etapa de polling reenvia a requisição inicial e recomeça as consultas (RN-H26).
+  warning?: string | null;
 }
 
 export interface ResumeOptionsResponse {

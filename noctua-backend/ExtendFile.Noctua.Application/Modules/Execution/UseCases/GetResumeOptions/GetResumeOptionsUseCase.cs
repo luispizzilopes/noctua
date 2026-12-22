@@ -3,6 +3,8 @@ using ExtendFile.Noctua.Application.Interfaces.UseCases;
 using ExtendFile.Noctua.Application.Modules.Execution.Responses;
 using ExtendFile.Noctua.Application.Modules.Execution.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
+using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
 
@@ -53,11 +55,16 @@ public class GetResumeOptionsUseCase : IUseCase
             options.Add(new ResumeStepOptionResponse(
                 key, NameOf(key), last.State, plan.Value.InsideRepeat, plan.Value.StartStepKey, NameOf(plan.Value.StartStepKey),
                 plan.Value.ReusedStepKeys, reused.Count == 0 ? null : reused.Max(r => r.Source.FinishedAtUtc ?? r.Source.StartedAtUtc),
-                Effects(reused, NameOf)));
+                Effects(reused, NameOf), PollingWarning(definition.Value, plan.Value.StartStepKey)));
         }
 
         return new ResumeOptionsResponse(run.Id, run.AutomationVersion, options);
     }
+
+    private static string? PollingWarning(AutomationDocument definition, string startStepKey)
+        => RunFlow.FindStep(definition, startStepKey) is { ActionType: ActionType.HttpPolling, Polling: { } polling }
+            ? (polling.Initial is null ? string.Empty : "A requisição inicial será enviada de novo. ") + "As consultas recomeçam do zero, e a etapa pode esperar até o prazo todo outra vez."
+            : null;
 
     /// <summary>O que as passagens reaproveitadas fizeram fora do Noctua: PR, branch, arquivos e links (RN-E14).</summary>
     private static List<ResumeEffectResponse> Effects(IReadOnlyList<ReusedStepRun> reused, Func<string, string> nameOf)

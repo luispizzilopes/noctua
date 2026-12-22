@@ -24,13 +24,33 @@ public partial class Automation
         return HttpStepRules.Validate(document.Http ?? new StepHttp(HttpVerb.Get, string.Empty, [], []), $"{path}.http", errors);
     }
 
+    /// <summary>Só a etapa do tipo HTTP com polling tem a definição de polling (RN-H16); o resto é conferido por <see cref="StepPollingRules"/>.</summary>
+    private static StepPolling? ValidateStepPolling(StepDocument document, string path, List<Error> errors)
+    {
+        if (document.ActionType != ActionType.HttpPolling)
+        {
+            if (document.Polling is not null)
+                errors.Add(AutomationErrors.Invalid($"{path}.polling", "Só etapas do tipo HTTP com polling têm essa definição."));
+            return null;
+        }
+
+        var source = document.Polling ?? new StepPolling(null, new StepHttp(HttpVerb.Get, string.Empty, [], []), [], []);
+        return StepPollingRules.Validate(source, $"{path}.polling", errors);
+    }
+
     /// <summary>Nomes que o retorno da etapa HTTP já preenche: não podem ser campos declarados (RN-H08).</summary>
     private static void CheckHttpReturnFields(ActionType type, IEnumerable<ReturnField> fields, string path, List<Error> errors)
     {
-        if (type != ActionType.Http)
+        var reserved = type switch
+        {
+            ActionType.Http => StepHttp.OutputFields,
+            ActionType.HttpPolling => StepPolling.OutputFields,
+            _ => null
+        };
+        if (reserved is null)
             return;
 
-        foreach (var (field, index) in fields.Select((f, i) => (f, i)).Where(x => StepHttp.OutputFields.Contains(x.f.Name)))
+        foreach (var (field, index) in fields.Select((f, i) => (f, i)).Where(x => reserved.Contains(x.f.Name)))
             errors.Add(AutomationErrors.Invalid($"{path}.returnFields[{index}].name", $"\"{field.Name}\" já faz parte do retorno da etapa HTTP."));
     }
 
@@ -40,7 +60,9 @@ public partial class Automation
     /// </summary>
     private static void ValidateHttpReferences(List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> steps, List<Error> errors)
     {
-        if (steps.All(s => s.Spec.Http is null))
+        ValidateInitialResponseReferences(steps, errors);
+
+        if (steps.All(s => s.Spec.Http is null && s.Spec.Polling is null))
             return;
 
         var specByKey = steps.GroupBy(s => s.Spec.Key).ToDictionary(g => g.Key, g => g.First().Spec);
@@ -52,7 +74,8 @@ public partial class Automation
         for (var i = 0; i < steps.Count; i++)
         {
             var spec = steps[i].Spec;
-            if (spec.Http is null)
+            var texts = spec.Http?.Texts() ?? spec.Polling?.Texts();
+            if (texts is null)
                 continue;
 
             var ancestors = new HashSet<string>();
@@ -68,7 +91,7 @@ public partial class Automation
 
             var path = $"steps[{i}].http";
             var label = $"A etapa \"{spec.Name}\"";
-            foreach (var reference in new Instruction(string.Join('\n', spec.Http.Texts())).StepReferences())
+            foreach (var reference in new Instruction(string.Join('\n', texts)).StepReferences())
             {
                 if (!specByKey.TryGetValue(reference.StepKey, out var source))
                     errors.Add(AutomationErrors.Invalid(path, $"{label} referencia a etapa \"{reference.StepKey}\", que não existe."));
@@ -81,19 +104,60 @@ public partial class Automation
         }
     }
 
+    /// <summary>
+    /// A resposta da requisição inicial só serve à consulta da própria etapa: nenhuma etapa seguinte a lê (RN-H17). Vale para a
+    /// instrução e para as requisições de qualquer etapa.
+    /// </summary>
+    private static void ValidateInitialResponseReferences(List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> steps, List<Error> errors)
+    {
+        var pollingKeys = steps.Where(s => s.Spec.ActionType == ActionType.HttpPolling).Select(s => s.Spec.Key).ToHashSet();
+        if (pollingKeys.Count == 0)
+            return;
+
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var spec = steps[i].Spec;
+            var text = string.Join('\n', new[] { spec.Instruction }.Concat(spec.Http?.Texts() ?? []).Concat(spec.Polling?.Texts() ?? []));
+            foreach (var reference in new Instruction(text).StepReferences().Where(r => pollingKeys.Contains(r.StepKey) && r.Field == "requisicao"))
+                errors.Add(AutomationErrors.Invalid($"steps[{i}]",
+                    $"A etapa \"{spec.Name}\" lê a resposta da requisição inicial de \"{reference.StepKey}\", que não faz parte do retorno da etapa: use {{requisicao.…}} só na consulta dela."));
+        }
+    }
+
     /// <summary>Campo (primeiro nível de <c>{etapas.chave.campo}</c>) que a etapa produz: o retorno padrão, os do tipo e os declarados.</summary>
     internal static bool ProducesField(StepSpec source, string field)
         => field.Length == 0
            || Defaults.StandardReturnFields.Contains(field)
            || (field == "itens" && source.Repeat is not null)   // lista de resultados de um bloco de repetição (RN-S19)
            || (source.ActionType == ActionType.Http && StepHttp.OutputFields.Contains(field))
+           || (source.ActionType == ActionType.HttpPolling && StepPolling.OutputFields.Contains(field))
            || source.ReturnFields.Any(f => f.Name == field);
 
     private static IEnumerable<string> AvailableFields(StepSpec source)
         => Defaults.StandardReturnFields
-            .Concat(source.ActionType == ActionType.Http ? StepHttp.OutputFields : [])
+            .Concat(source.ActionType == ActionType.Http ? StepHttp.OutputFields : source.ActionType == ActionType.HttpPolling ? StepPolling.OutputFields : [])
             .Concat(source.ReturnFields.Select(f => f.Name))
             .Distinct();
+
+    private static void CheckPolling(Step step, string path, string label, ActivationContext context, List<Error> errors)
+    {
+        var polling = step.Polling;
+        if (polling is null || string.IsNullOrWhiteSpace(polling.Poll.Url))
+        {
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.polling.poll.url", $"{label} precisa da URL da consulta."));
+            return;
+        }
+
+        if (polling.Initial is { } initial && string.IsNullOrWhiteSpace(initial.Url))
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.polling.initial.url", $"{label} tem requisição inicial sem URL."));
+
+        if (polling.Success.Count == 0)
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.polling.success", $"{label} precisa de uma condição de sucesso."));
+
+        foreach (var secret in polling.Texts().SelectMany(t => ExtendFile.Noctua.Domain.Modules.Secret.Services.SecretReferences.Extract(t))
+                     .Distinct().Where(s => !context.SecretNames.Contains(s)))
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.polling", $"{label} usa o segredo {secret}, que não existe no cofre."));
+    }
 
     private static void CheckHttp(Step step, string path, string label, ActivationContext context, List<Error> errors)
     {

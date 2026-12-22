@@ -9,11 +9,30 @@ namespace ExtendFile.Noctua.Application.Modules.Execution.Responses;
 public record StepRunResponse(
     Guid Id, Guid StepId, string StepKey, int? ItemIndex, int Attempt, StepRunState State,
     DateTime StartedAtUtc, DateTime? FinishedAtUtc, StepOutput? Output, StepFailure? Failure, StepRunDetails? Details,
-    Guid? ReusedFromRunId = null)
+    Guid? ReusedFromRunId = null, PollStateResponse? Poll = null)
 {
     public static StepRunResponse From(StepRun stepRun) => new(
         stepRun.Id, stepRun.StepId, stepRun.StepKey, stepRun.ItemIndex, stepRun.Attempt, stepRun.State,
-        stepRun.StartedAtUtc, stepRun.FinishedAtUtc, stepRun.Output, stepRun.Failure, stepRun.Details, stepRun.ReusedFromRunId);
+        stepRun.StartedAtUtc, stepRun.FinishedAtUtc, stepRun.Output, stepRun.Failure, stepRun.Details, stepRun.ReusedFromRunId,
+        stepRun.Poll is { } poll ? PollStateResponse.From(poll) : null);
+}
+
+/// <summary>A espera de consulta de uma etapa de polling (RN-H23 a RN-H25); a resposta inicial fica fora, só o histórico mascarado a mostra.</summary>
+public record PollStateResponse(
+    PollPhase Phase, int Attempts, int ConsecutiveFailures, DateTime? DeadlineAtUtc, DateTime? NextPollAtUtc, DateTime? LastPollEndedAtUtc,
+    bool InFlight, int AttemptsPruned)
+{
+    public static PollStateResponse From(PollState poll) => new(
+        poll.Phase, poll.Attempts, poll.ConsecutiveFailures, poll.DeadlineAtUtc, poll.NextPollAtUtc, poll.LastPollEndedAtUtc,
+        poll.InFlight, poll.AttemptsPruned);
+}
+
+public record PollAttemptResponse(
+    Guid Id, Guid StepRunId, int Number, DateTime StartedAtUtc, long DurationMs, int? HttpStatus, PollAttemptResult Result,
+    bool Manual, string? ManualBy, string? Summary)
+{
+    public static PollAttemptResponse From(StepPollAttempt a) => new(
+        a.Id, a.StepRunId, a.Number, a.StartedAtUtc, a.DurationMs, a.HttpStatus, a.Result, a.Manual, a.ManualBy, a.Summary);
 }
 
 /// <summary>De onde a execução retomada veio e os ajustes que valeram só para ela (RN-E13, RN-E14).</summary>
@@ -38,7 +57,7 @@ public record RunResponse(
     bool CancellationRequested, IReadOnlyList<string> PartialChanges, bool Unrestricted, IReadOnlyList<StepRunResponse> Steps,
     IReadOnlyList<ApprovalResponse> Approvals, IReadOnlyList<ItemRunResponse> Items, IReadOnlyList<OutputVersionResponse> OutputVersions,
     IReadOnlyList<ConditionEvaluationResponse> Evaluations, Guid? OriginRunId = null, Guid? TriggerId = null,
-    ResumeOriginResponse? ResumeOrigin = null)
+    ResumeOriginResponse? ResumeOrigin = null, WaitReason? WaitReason = null, IReadOnlyList<PollAttemptResponse>? PollAttempts = null)
 {
     public static RunResponse From(Run run) => new(
         run.Id, run.AutomationId, run.AutomationName, run.AutomationVersion, run.State, run.Trigger, run.IsTest,
@@ -56,7 +75,9 @@ public record RunResponse(
         run.ConditionEvaluations.OrderBy(e => e.EvaluatedAtUtc).ThenBy(e => e.LinkIndex).Select(e => new ConditionEvaluationResponse(
             e.StepRunId, e.LinkIndex, e.Kind, e.Result, e.Reason)).ToList(),
         run.OriginRunId, run.TriggerId,
-        run.ResumeOrigin is { } origin ? new ResumeOriginResponse(origin.RunId, origin.FromStepKey, origin.InstructionOverride, origin.VariableOverrides) : null);
+        run.ResumeOrigin is { } origin ? new ResumeOriginResponse(origin.RunId, origin.FromStepKey, origin.InstructionOverride, origin.VariableOverrides) : null,
+        run.WaitReason,
+        run.PollAttempts.OrderBy(a => a.StepRunId).ThenBy(a => a.Number).Select(PollAttemptResponse.From).ToList());
 }
 
 /// <summary>Estado da fila e das execuções, também enviado ao vivo e no status da instância.</summary>

@@ -17,7 +17,8 @@ public sealed record RenderContext(
     string? Item,
     IReadOnlyDictionary<string, StepOutput> PreviousOutputs,
     DateTime ExecutionLocalTime,
-    IReadOnlyDictionary<string, string> Secrets);
+    IReadOnlyDictionary<string, string> Secrets,
+    System.Text.Json.Nodes.JsonNode? InitialResponse = null);
 
 /// <summary>
 /// Troca <c>{variavel}</c>, <c>{item}</c>, <c>{etapas.chave.campo}</c>, <c>{execucao.data|hora}</c> e <c>{segredos.NOME}</c>
@@ -26,7 +27,7 @@ public sealed record RenderContext(
 /// </summary>
 public static partial class InstructionRenderer
 {
-    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*(?:\.[A-Za-z0-9_\-]+)*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|([a-z][a-z0-9_]*))\}")]
+    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*(?:\.[A-Za-z0-9_\-]+)*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|(requisicao)\.(status|(?:cabecalhos|corpo)(?:\.[A-Za-z0-9_\-]+)*)|([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
     public static ErrorOr<string> Render(string text, RenderContext context) => Render(text, context, escape: null);
@@ -96,7 +97,10 @@ public static partial class InstructionRenderer
             return match.Value;
         }
 
-        var variable = match.Groups[12].Value;
+        if (match.Groups[12].Success)
+            return InitialValue(match.Groups[13].Value, match.Value, context, errors);
+
+        var variable = match.Groups[14].Value;
         if (variable == "item")
         {
             if (context.Item is not null)
@@ -155,6 +159,35 @@ public static partial class InstructionRenderer
 
         errors.Add(Invalid($"A etapa \"{stepKey}\" não retornou o campo \"{field}\" ({original})."));
         return original;
+    }
+
+    /// <summary><c>{requisicao.corpo.id}</c>: lê a resposta da requisição inicial da etapa de polling, válida só na consulta (RN-H17).</summary>
+    private static string InitialValue(string path, string original, RenderContext context, List<Error> errors)
+    {
+        if (context.InitialResponse is null)
+        {
+            errors.Add(Invalid($"{original} só existe na consulta de uma etapa de polling que tem requisição inicial."));
+            return original;
+        }
+
+        System.Text.Json.Nodes.JsonNode? current = context.InitialResponse;
+        foreach (var segment in path.Split('.'))
+        {
+            current = current switch
+            {
+                System.Text.Json.Nodes.JsonObject obj => obj.FirstOrDefault(p => string.Equals(p.Key, segment, StringComparison.OrdinalIgnoreCase)).Value,
+                System.Text.Json.Nodes.JsonArray array when int.TryParse(segment, out var index) && index >= 0 && index < array.Count => array[index],
+                _ => null
+            };
+
+            if (current is null)
+            {
+                errors.Add(Invalid($"A resposta da requisição inicial não tem o campo \"{path}\" ({original})."));
+                return original;
+            }
+        }
+
+        return current is System.Text.Json.Nodes.JsonValue value && value.TryGetValue<string>(out var text) ? text : current.ToJsonString();
     }
 
     private static JsonElement Descend(JsonElement element, string segment)

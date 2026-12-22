@@ -29,6 +29,7 @@ import { RejectModal } from '../../../../components/forms/RejectModal/RejectModa
 import { ApprovalHistory } from '../ApprovalHistory/ApprovalHistory';
 import { ApprovalPanel } from '../ApprovalPanel/ApprovalPanel';
 import { LiveLog } from '../LiveLog/LiveLog';
+import { PollPanel } from '../PollPanel/PollPanel';
 import { ResultPanel } from '../ResultPanel/ResultPanel';
 import { ResumeDialog } from '../ResumeDialog/ResumeDialog';
 import { StepTimeline } from '../StepTimeline/StepTimeline';
@@ -112,6 +113,12 @@ export function RunDetail({ runId }: { runId: string }) {
       setDialog(null);
       navigate(`/runs/${result.id}`);
     }
+  }
+
+  async function handlePollNow(stepRunId: string) {
+    actions.pollNow.reset();
+    const result = await actions.pollNow.execute(runId, stepRunId);
+    if (result !== null) refresh();
   }
 
   async function handleResume(payload: ResumePayload) {
@@ -268,6 +275,13 @@ export function RunDetail({ runId }: { runId: string }) {
             <ViewBar>
               <TimelineViewSwitch value={timelineView} onChange={setTimelineView} />
             </ViewBar>
+            <PollPanel
+              run={run}
+              stepNames={stepNames}
+              polling={actions.pollNow.loading}
+              error={actions.pollNow.error}
+              onPollNow={handlePollNow}
+            />
             {timelineView === 'detailed' ? (
               <StepTimeline
                 run={run}

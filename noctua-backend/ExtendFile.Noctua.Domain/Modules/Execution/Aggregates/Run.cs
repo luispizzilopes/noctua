@@ -27,6 +27,7 @@ public class Run : AggregateRoot<Guid>
     private readonly List<ItemRun> _itemRuns = [];
     private readonly List<StepOutputVersion> _outputVersions = [];
     private readonly List<ConditionEvaluation> _evaluations = [];
+    private readonly List<StepPollAttempt> _pollAttempts = [];
 
     public Guid AutomationId { get; private set; }
     public string AutomationName { get; private set; } = string.Empty;
@@ -67,6 +68,9 @@ public class Run : AggregateRoot<Guid>
     public Guid? NextWorkspaceId { get; private set; }
     public DateTime? ResumeAtUtc { get; private set; }
 
+    /// <summary>Por que a execução está Aguardando; nulo fora desse estado (RN-H23).</summary>
+    public WaitReason? WaitReason { get; private set; }
+
     public bool CancellationRequested { get; private set; }
     public string? CancellationReason { get; private set; }
     public IReadOnlyList<string> PartialChanges { get; private set; } = [];
@@ -90,6 +94,7 @@ public class Run : AggregateRoot<Guid>
     public IReadOnlyList<ItemRun> ItemRuns => _itemRuns;
     public IReadOnlyList<StepOutputVersion> OutputVersions => _outputVersions;
     public IReadOnlyList<ConditionEvaluation> ConditionEvaluations => _evaluations;
+    public IReadOnlyList<StepPollAttempt> PollAttempts => _pollAttempts;
 
     public Approval? PendingApproval => _approvals.FirstOrDefault(a => a.IsPending);
     public ItemRun? CurrentItem => ActiveRepeatStepKey is null ? null : _itemRuns.FirstOrDefault(i => i.RepeatStepKey == ActiveRepeatStepKey && i.Index == NextItemIndex);
@@ -143,6 +148,7 @@ public class Run : AggregateRoot<Guid>
             return RunErrors.InvalidTransition(State, "colocar na fila");
 
         ResumeAtUtc = null;
+        WaitReason = null;
         ChangeState(RunState.Queued);
         AddEvent(new RunQueued(Id, AutomationId, Priority, ScheduledAtUtc, CreatedAtUtc, NextWorkspaceId));
         return Result.Success;
@@ -169,6 +175,14 @@ public class Run : AggregateRoot<Guid>
     {
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "iniciar uma etapa de");
+
+        // Cada consulta de uma etapa de polling é outra passagem pela fila, mas da mesma passagem pela etapa (RN-H22, RN-H23).
+        var polling = _stepRuns.FirstOrDefault(s => s.IsOpen && s.Poll is not null && s.StepKey == stepKey && s.ItemIndex == itemIndex);
+        if (polling is not null)
+        {
+            polling.SetPoll(polling.Poll! with { InFlight = true, NextPollAtUtc = null });
+            return polling;
+        }
 
         var stepRun = new StepRun(stepId, stepKey, itemIndex, AttemptsFor(stepKey, itemIndex) + 1, nowUtc, CurrentRevision(stepKey, itemIndex));
         _stepRuns.Add(stepRun);
@@ -201,14 +215,91 @@ public class Run : AggregateRoot<Guid>
         return Result.Success;
     }
 
-    public ErrorOr<Success> WaitUntil(DateTime resumeAtUtc, DateTime nowUtc)
+    public ErrorOr<Success> WaitUntil(DateTime resumeAtUtc, DateTime nowUtc, WaitReason reason = Enums.WaitReason.Delay)
     {
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "pôr em espera");
 
         ResumeAtUtc = resumeAtUtc;
+        WaitReason = reason;
         ChangeState(RunState.Waiting);
         return Result.Success;
+    }
+
+    // ---------- polling (RN-H16 a RN-H28)
+
+    /// <summary>A consulta de uma etapa de polling em andamento (a passagem aberta que tem estado de espera).</summary>
+    public StepRun? OpenPollStep => _stepRuns.FirstOrDefault(s => s.IsOpen && s.Poll is not null);
+
+    /// <summary>Grava o estado da etapa de polling e a consulta feita; mantém as 50 últimas mais a que satisfez a condição (RN-H24).</summary>
+    public void RecordPoll(Guid stepRunId, PollReport report, DateTime nowUtc)
+    {
+        var stepRun = _stepRuns.FirstOrDefault(s => s.Id == stepRunId);
+        if (stepRun is null)
+            return;
+
+        var state = report.State with { InFlight = false };
+        if (report.Attempt is { } record)
+        {
+            var manual = stepRun.Poll?.ManualPending == true;
+            var by = stepRun.Poll?.ManualBy;
+            var attempt = new StepPollAttempt(stepRunId, state.Attempts, record, manual, by);
+            _pollAttempts.Add(attempt);
+            state = state with { ManualPending = false, ManualBy = null };
+
+            var keep = _pollAttempts.Where(a => a.StepRunId == stepRunId)
+                .OrderByDescending(a => a.Number).Take(StepPollAttempt.KeepLast).Select(a => a.Id).ToHashSet();
+            var excess = _pollAttempts.Where(a => a.StepRunId == stepRunId && !keep.Contains(a.Id) && a.Result != PollAttemptResult.Success).ToList();
+            foreach (var old in excess)
+                _pollAttempts.Remove(old);
+            state = state with { AttemptsPruned = state.AttemptsPruned + excess.Count };
+
+            AddEvent(new PollAttemptRecorded(Id, AutomationId, stepRun.StepKey, stepRunId, attempt.Number, record.HttpStatus, record.Result, state.NextPollAtUtc));
+        }
+
+        stepRun.SetPoll(state);
+    }
+
+    /// <summary>O prazo da espera (ou o máximo de consultas) venceu com a ação "expirar": a execução termina Expirada (RN-H21).</summary>
+    public ErrorOr<Success> ExpirePoll(string reason, DateTime nowUtc)
+    {
+        if (State != RunState.Running)
+            return RunErrors.InvalidTransition(State, "expirar a espera de");
+
+        Conclude(RunState.Expired, reason, nowUtc);
+        return Result.Success;
+    }
+
+    /// <summary>A consulta não decidiu: grava o estado e estaciona a execução em Aguardando até a próxima (RN-H23).</summary>
+    public ErrorOr<Success> WaitForPoll(Guid stepRunId, PollReport report, DateTime nextPollAtUtc, DateTime nowUtc)
+    {
+        if (State != RunState.Running)
+            return RunErrors.InvalidTransition(State, "pôr em espera de consulta");
+
+        RecordPoll(stepRunId, report with { State = report.State with { NextPollAtUtc = nextPollAtUtc } }, nowUtc);
+        return WaitUntil(nextPollAtUtc, nowUtc, Enums.WaitReason.Polling);
+    }
+
+    /// <summary>
+    /// Devolve à fila a espera de consulta: pelo job, ao vencer, ou pelo usuário ("Consultar agora"). A transição Aguardando →
+    /// Na fila é única, então duas chamadas simultâneas resultam em uma só consulta (RN-H23, RN-H25).
+    /// </summary>
+    /// <param name="manualBy">Quem pediu a consulta; nulo na retomada agendada.</param>
+    public ErrorOr<Success> ResumePoll(DateTime nowUtc, bool manual, string? manualBy, TimeSpan minInterval)
+    {
+        var open = OpenPollStep;
+        if (open?.Poll is null || State is RunState.Running or RunState.Queued || open.Poll.InFlight)
+            return RunErrors.PollInFlight;
+        if (State != RunState.Waiting || WaitReason != Enums.WaitReason.Polling)
+            return RunErrors.NotWaitingForPoll;
+
+        if (manual && open.Poll.LastPollEndedAtUtc is { } ended && ended + minInterval > nowUtc)
+            return RunErrors.PollTooSoon((int)minInterval.TotalSeconds);
+
+        if (manual)
+            open.SetPoll(open.Poll with { ManualPending = true, ManualBy = manualBy });
+
+        return Queue(nowUtc);
     }
 
     /// <summary>
@@ -225,6 +316,7 @@ public class Run : AggregateRoot<Guid>
             return RunErrors.InvalidTransition(State, "pedir aprovação sem uma etapa de origem em");
 
         _approvals.Add(new Approval(source.Id, source.StepKey, source.ItemIndex, nextStepKey, nowUtc, expiresAtUtc, policy));
+        WaitReason = Enums.WaitReason.Approval;
         ChangeState(RunState.AwaitingApproval);
         AddEvent(new ApprovalRequested(Id, AutomationId, source.StepKey, nextStepKey, expiresAtUtc));
         return Result.Success;
@@ -483,6 +575,14 @@ public class Run : AggregateRoot<Guid>
         if (State != RunState.Running)
             return RunErrors.InvalidTransition(State, "marcar como interrompida");
 
+        // Consulta de polling em voo: conta como falha consecutiva e a seguinte é agendada, sem reenviar a inicial (RN-H23).
+        if (OpenPollStep is { Poll: { InFlight: true } poll } polling)
+        {
+            var next = poll with { Attempts = poll.Attempts + 1, ConsecutiveFailures = poll.ConsecutiveFailures + 1, LastPollEndedAtUtc = nowUtc };
+            var interrupted = new PollAttemptRecord(nowUtc, 0, null, PollAttemptResult.Error, "Interrompida: o Noctua foi reiniciado durante a consulta.");
+            return WaitForPoll(polling.Id, new PollReport(next, interrupted), nowUtc, nowUtc);
+        }
+
         foreach (var open in _stepRuns.Where(s => s.IsOpen))
             open.Finish(StepRunState.Failed, null, StepFailure.Interrupted, nowUtc);
 
@@ -495,7 +595,15 @@ public class Run : AggregateRoot<Guid>
 
     public void SetResult(RunResult result) => FinalResult = result;
 
-    public void MarkLogPurged(DateTime nowUtc) => LogPurgedAtUtc ??= nowUtc;
+    /// <summary>O detalhe das consultas de polling vai junto com o log; o contador (<c>PollState.Attempts</c>) e o resultado da etapa ficam (RN-H24, RN-E11).</summary>
+    public void MarkLogPurged(DateTime nowUtc)
+    {
+        LogPurgedAtUtc ??= nowUtc;
+        foreach (var kept in _stepRuns.Where(s => s.Poll is { AttemptsPruned: var pruned } && _pollAttempts.Any(a => a.StepRunId == s.Id)))
+            kept.SetPoll(kept.Poll! with { AttemptsPruned = kept.Poll.Attempts });
+
+        _pollAttempts.Clear();
+    }
 
     public void AddDeliveryWarning(string warning)
     {
@@ -596,6 +704,7 @@ public class Run : AggregateRoot<Guid>
         FinishedAtUtc = nowUtc;
         Reason = reason;
         ResumeAtUtc = null;
+        WaitReason = null;
         ChangeState(finalState);
         AddEvent(new RunFinished(Id, AutomationId, finalState, IsTest));
     }

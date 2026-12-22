@@ -49,6 +49,12 @@ public sealed class RunEngineKit : IDisposable
 
         /// <summary>Mantém o executor de etapas falso (as etapas não chamam o Claude), mas com o CLI falso e o <c>gh</c> falso disponíveis.</summary>
         public bool FakeExecutor { get; init; }
+
+        /// <summary>Liga o <c>RunWorkerJob</c> de verdade (respeita o limite de execuções simultâneas).</summary>
+        public bool Worker { get; init; }
+
+        /// <summary>Liga o <c>PollDueJob</c> de verdade, com tique de 1 s; o tempo continua sendo o do <c>FakeClock</c>.</summary>
+        public bool PollDue { get; init; }
     }
 
     private readonly PipelineOptions? _pipeline;
@@ -72,7 +78,7 @@ public sealed class RunEngineKit : IDisposable
     private NoctuaWebApplicationFactory Build(bool worker, bool recovery, bool scheduler, FakeClaude? fake)
         => new()
         {
-            EnableRunWorker = worker, EnableRecovery = recovery, EnableScheduler = scheduler,
+            EnableRunWorker = worker, EnableRecovery = recovery, EnableScheduler = scheduler, EnablePollDue = _pipeline?.PollDue ?? false,
             ConfigureServices = services => Configure(services, fake)
         };
 
@@ -132,16 +138,16 @@ public sealed class RunEngineKit : IDisposable
     /// <summary>A aplicação com o pipeline real de etapas, o CLI falso (ou um runner roteirizado) e o <c>gh</c> falso.</summary>
     public static async Task<RunEngineKit> CreatePipelineAsync(PipelineOptions? options = null)
     {
-        var kit = new RunEngineKit(worker: false, recovery: false, scheduler: false, null, options ?? new PipelineOptions());
+        var kit = new RunEngineKit(worker: options?.Worker ?? false, recovery: false, scheduler: false, null, options ?? new PipelineOptions());
         kit.Token = await kit.Factory.GetTokenAsync();
         kit.Client = await kit.Factory.CreateAuthenticatedClientAsync(kit.Token);
         return kit;
     }
 
     /// <summary>Simula reiniciar o Noctua: outra aplicação sobre a mesma pasta de dados (e o mesmo token), com memória nova.</summary>
-    public static async Task<RunEngineKit> RestartAsync(RunEngineKit previous, bool worker = false, bool recovery = true)
+    public static async Task<RunEngineKit> RestartAsync(RunEngineKit previous, bool worker = false, bool recovery = true, PipelineOptions? pipeline = null)
     {
-        var kit = new RunEngineKit(worker, recovery, scheduler: false, previous.Factory.Home) { Token = previous.Token };
+        var kit = new RunEngineKit(worker, recovery, scheduler: false, previous.Factory.Home, pipeline) { Token = previous.Token };
         kit.Client = await kit.Factory.CreateAuthenticatedClientAsync(kit.Token);
         return kit;
     }

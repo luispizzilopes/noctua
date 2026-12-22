@@ -569,6 +569,10 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("WaitReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("WasDelayed")
                         .HasColumnType("INTEGER");
 
@@ -579,6 +583,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.HasIndex("ResumeAtUtc");
 
                     b.HasIndex("AutomationId", "State");
+
+                    b.HasIndex("WaitReason", "ResumeAtUtc");
 
                     b.HasIndex("State", "Priority", "ScheduledAtUtc");
 
@@ -1344,6 +1350,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .IsRequired()
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Polling")
+                                .HasColumnType("TEXT");
+
                             b1.Property<int>("Position")
                                 .HasColumnType("INTEGER");
 
@@ -1742,6 +1751,57 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasForeignKey("RunId");
                         });
 
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepPollAttempt", "PollAttempts", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<long>("DurationMs")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("HttpStatus")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<bool>("Manual")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("ManualBy")
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Number")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Result")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime>("StartedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("StepRunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Summary")
+                                .HasMaxLength(500)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.HasIndex("StepRunId", "Number");
+
+                            b1.ToTable("StepPollAttempts", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.StepRun", "StepRuns", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -1763,6 +1823,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasColumnType("INTEGER");
 
                             b1.Property<string>("Output")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Poll")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("ReusedFromRunId")
@@ -1809,6 +1872,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Navigation("ItemRuns");
 
                     b.Navigation("OutputVersions");
+
+                    b.Navigation("PollAttempts");
 
                     b.Navigation("StepRuns");
                 });

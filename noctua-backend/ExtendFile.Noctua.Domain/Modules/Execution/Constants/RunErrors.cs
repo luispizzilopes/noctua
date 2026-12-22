@@ -43,6 +43,15 @@ public static class RunErrors
     public static Error StepMissing(string key) => Error.Failure(
         "Run.StepMissing", $"A etapa \"{key}\" não existe na versão da automação usada pela execução.");
 
+    public static readonly Error PollInFlight = Error.Conflict(
+        "Run.PollInFlight", "Já há uma consulta em andamento para essa espera.");
+
+    public static readonly Error NotWaitingForPoll = Error.Conflict(
+        "Run.NotWaitingForPoll", "Essa execução não está esperando a próxima consulta.");
+
+    public static Error PollTooSoon(int seconds) => Error.Conflict(
+        "Run.PollTooSoon", $"A última consulta terminou há menos de {seconds} segundos. Espere um pouco para consultar de novo.");
+
     public static readonly Error NotAwaitingApproval = Error.Conflict(
         "Run.NotAwaitingApproval", "Essa execução não está aguardando aprovação.");
 

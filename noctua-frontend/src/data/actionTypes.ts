@@ -9,6 +9,7 @@ import {
   Wand2,
   Webhook,
   type LucideIcon,
+  Timer,
 } from 'lucide-react';
 import type { ActionType } from '../types/automation';
 
@@ -45,6 +46,12 @@ export const actionTypes: Record<
     label: 'HTTP',
     description: 'Envia uma requisição a um serviço e entrega a resposta, sem usar o Claude.',
     icon: Webhook,
+  },
+  HttpPolling: {
+    label: 'HTTP com polling',
+    description:
+      'Envia uma requisição e consulta um endpoint de status até concluir, sem usar o Claude.',
+    icon: Timer,
   },
 };
 

@@ -23,6 +23,7 @@ public sealed record ApprovalPolicy(ExpiryAction OnExpire = ExpiryAction.Expire,
         => unrestricted
            || actionType == ActionType.Email
            || actionType == ActionType.Http
+           || actionType == ActionType.HttpPolling
            || permissions.WriteFiles
            || permissions.DeleteFiles
            || permissions.CanRunCommands
