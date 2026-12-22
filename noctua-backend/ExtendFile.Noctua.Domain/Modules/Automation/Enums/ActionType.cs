@@ -12,5 +12,8 @@ public enum ActionType
     Free = 7,
 
     /// <summary>Não chama o Claude: envia um e-mail com o que as etapas anteriores produziram.</summary>
-    Email = 8
+    Email = 8,
+
+    /// <summary>Não chama o Claude: envia uma requisição HTTP e entrega a resposta como retorno da etapa (RN-H01).</summary>
+    Http = 9
 }

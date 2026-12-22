@@ -57,6 +57,7 @@ public sealed record EntryColumnDocument(TaskRunState State, Guid ColumnId);
 /// <param name="ReturnFields">Ausente: o retorno esperado do tipo de ação.</param>
 /// <param name="Unrestricted">Modo "sem restrições" (RN-P04): exige <paramref name="UnrestrictedConfirmation"/>.</param>
 /// <param name="Email">Só nas etapas do tipo E-mail: conta, destinatários e modelo; a mensagem simples é a <paramref name="Instruction"/>.</param>
+/// <param name="Http">Só nas etapas do tipo HTTP: a requisição (RN-H02).</param>
 /// <param name="Links">Saídas da etapa, na ordem em que as condições são avaliadas (RN-S15).</param>
 public sealed record StepDocument(
     string Key,
@@ -77,7 +78,8 @@ public sealed record StepDocument(
     bool Unrestricted = false,
     UnrestrictedConfirmation? UnrestrictedConfirmation = null,
     IReadOnlyList<LinkDocument>? Links = null,
-    StepEmail? Email = null);
+    StepEmail? Email = null,
+    StepHttp? Http = null);
 
 /// <summary>Confirmação dupla do modo "sem restrições": o aceite e o nome da etapa digitado pelo usuário (RN-P04).</summary>
 public sealed record UnrestrictedConfirmation(bool Confirmed, string StepName);

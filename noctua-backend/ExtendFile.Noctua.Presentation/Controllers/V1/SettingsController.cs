@@ -1,6 +1,9 @@
 using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Settings.Commands.UpdateHttpHosts;
 using ExtendFile.Noctua.Application.Modules.Settings.Commands.UpdateSettings;
+using ExtendFile.Noctua.Application.Modules.Settings.Queries.GetHttpHosts;
 using ExtendFile.Noctua.Application.Modules.Settings.Queries.GetSettings;
+using ExtendFile.Noctua.Application.Modules.Settings.Requests.UpdateHttpHosts;
 using ExtendFile.Noctua.Application.Modules.Settings.Requests.UpdateSettings;
 using ExtendFile.Noctua.Application.Modules.Settings.Responses;
 using ExtendFile.Noctua.Presentation.Extensions;
@@ -36,6 +39,27 @@ public class SettingsController : ControllerBase
     public async Task<IActionResult> Update([FromBody] UpdateSettingsRequest request, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new UpdateSettingsCommand(request), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>Hosts de rede interna que as etapas HTTP podem alcançar (RN-H11)</summary>
+    [HttpGet("http-hosts")]
+    [ProducesResponseType(typeof(HttpHostsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetHttpHosts(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetHttpHostsQuery(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>Substitui a lista de hosts permitidos às etapas HTTP: só host e porta opcional, sem esquema nem caminho</summary>
+    [HttpPut("http-hosts")]
+    [ProducesResponseType(typeof(HttpHostsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UpdateHttpHosts([FromBody] UpdateHttpHostsRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new UpdateHttpHostsCommand(request), cancellationToken);
         return result.ToActionResult(this);
     }
 }

@@ -1,4 +1,6 @@
+using ExtendFile.Noctua.Application.Modules.Execution.Responses;
 using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
+using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 using ExtendFile.Noctua.Domain.Modules.Automation.Services;
 using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 
@@ -10,6 +12,27 @@ public static class ApprovalEffects
     /// <summary>Permissões da etapa; sem permissões próprias valem os padrões do tipo de ação.</summary>
     public static PermissionSet PermissionsOf(StepDocument step)
         => step.Permissions ?? ActionTypeCatalog.Get(step.ActionType).Permissions;
+
+    /// <summary>Método e host da requisição de uma etapa HTTP (RN-H13). O host vem do texto da URL; se for definido por um marcador, avisa isso.</summary>
+    public static ReviewHttpResponse? HttpOf(StepDocument step)
+    {
+        if (step.ActionType != ActionType.Http || step.Http is not { } http)
+            return null;
+
+        var url = http.Url.Trim();
+        var scheme = url.IndexOf("://", StringComparison.Ordinal);
+        var authority = scheme < 0 ? url : url[(scheme + 3)..];
+        authority = authority.Split('/', '?', '#')[0];
+        var at = authority.LastIndexOf('@');
+        if (at >= 0)
+            authority = authority[(at + 1)..];
+
+        var host = authority.Length == 0 ? "(sem URL)"
+            : authority.Contains('{') ? "(definido por marcador na execução)"
+            : authority;
+
+        return new ReviewHttpResponse(http.Method.ToString().ToUpperInvariant(), host, !http.VerifyTls);
+    }
 
     public static bool HasExternalEffect(StepDocument step)
         => ApprovalPolicy.HasExternalEffect(step.ActionType, PermissionsOf(step), step.Unrestricted);

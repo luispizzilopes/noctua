@@ -167,7 +167,8 @@ public partial class Automation : AggregateRoot<Guid>
             Links: _links.Where(l => l.FromStepId == step.Id).OrderBy(l => l.Order)
                 .Select(l => new LinkDocument(keyById[l.ToStepId], l.Condition, l.Timing, l.RequiresApproval,
                     l.ApprovalPolicy.IsDefault ? null : l.ApprovalPolicy)).ToList(),
-            Email: step.Email)).ToList();
+            Email: step.Email,
+            Http: step.Http)).ToList();
 
         var triggers = _triggers.OrderBy(t => t.Position).Select(t =>
             new TriggerDocument(t.Schedule, t.Id, t.StartsAtUtc, t.EndsAtUtc, t.MaxRuns, t.TimeZoneId)).ToList();

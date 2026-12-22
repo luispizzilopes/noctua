@@ -4,6 +4,7 @@ using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 using ExtendFile.Noctua.Application.Modules.Email.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Conditions;
 using ExtendFile.Noctua.Application.Modules.Execution.Delivery;
+using ExtendFile.Noctua.Application.Modules.Execution.Http;
 using ExtendFile.Noctua.Application.Modules.Notification.Services;
 using ExtendFile.Noctua.Application.Modules.Organization.Services;
 using ExtendFile.Noctua.Application.Modules.Execution.Tasks;
@@ -68,6 +69,8 @@ public static class ApplicationDependencyInjection
         services.AddScoped<ClaudeStepRunner>();
         // O e-mail vem antes de tudo: encerra a etapa do tipo E-mail sem modelo, espaço nem Claude.
         services.AddScoped<IStepPipelineStep, SendEmailStep>();
+        services.AddScoped<IStepPipelineStep, SendHttpStep>();
+        services.AddScoped<HttpRequestBuilder>();
         services.AddScoped<IStepPipelineStep, ResolveModelProfileStep>();
         services.AddScoped<IStepPipelineStep, PrepareWorkspaceStep>();
         services.AddScoped<IStepPipelineStep, RenderInstructionStep>();

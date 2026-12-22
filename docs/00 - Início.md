@@ -27,6 +27,7 @@ Orquestrador local e open source de automações com o **Claude Code**. Cada pes
 11. [[Limites e concorrência]]
 12. [[E-mail]]
 13. [[Plataformas]]
+14. [[Etapas HTTP]]
 
 ## Exemplos
 - [[Exemplo - Novas features do Kerdos]]
@@ -59,4 +60,5 @@ Orquestrador local e open source de automações com o **Claude Code**. Cada pes
 | RN-I | [[Assistente de automações]] |
 | RN-L | [[Limites e concorrência]] |
 | RN-D | [[E-mail]] |
+| RN-H | [[Etapas HTTP]] |
 | RN-O | [[Plataformas]] |

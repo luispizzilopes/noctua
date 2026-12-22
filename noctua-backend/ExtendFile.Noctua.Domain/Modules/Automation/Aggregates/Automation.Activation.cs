@@ -48,8 +48,8 @@ public partial class Automation
         var errors = new List<Error>();
         var rules = context.Rules;
 
-        // Uma automação só de etapas de e-mail não usa o Claude Code.
-        if (!context.ClaudeReady && _steps.Any(s => s.ActionType != ActionType.Email))
+        // Uma automação só de etapas de e-mail e HTTP não usa o Claude Code (RN-D14, RN-H01).
+        if (!context.ClaudeReady && _steps.Any(s => s.ActionType is not (ActionType.Email or ActionType.Http)))
             errors.Add(AutomationErrors.ActivationProblem("claude", context.ClaudeMessage ?? "O Claude Code não está disponível."));
 
         if (!context.ShellReady && _steps.Any(s => s.Permissions.CanRunCommands))
@@ -74,6 +74,8 @@ public partial class Automation
 
             if (step.ActionType == ActionType.Email)
                 CheckEmail(step, path, label, context, errors);
+            else if (step.ActionType == ActionType.Http)
+                CheckHttp(step, path, label, context, errors);
             else if (string.IsNullOrWhiteSpace(step.Instruction))
                 errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} está sem instrução."));
 
@@ -213,28 +215,32 @@ public partial class Automation
         Step step, string path, string label, HashSet<string> variableNames, Dictionary<string, Step> stepKeys,
         Dictionary<Guid, HashSet<Guid>> ancestors, ActivationContext context, List<Error> errors)
     {
-        var instruction = new Instruction(step.Instruction);
+        var isHttp = step is { ActionType: ActionType.Http, Http: not null };
+        var text = isHttp ? string.Join('\n', step.Http!.Texts()) : step.Instruction;
+        var field = isHttp ? "http" : "instruction";
+        var instruction = new Instruction(text);
 
         foreach (var variable in instruction.Variables().Where(v => !variableNames.Contains(v)))
-            errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} usa a variável {{{variable}}}, que a automação não define."));
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.{field}", $"{label} usa a variável {{{variable}}}, que a automação não define."));
 
-        foreach (var secret in SecretReferences.Extract(step.Instruction).Where(s => !context.SecretNames.Contains(s)))
+        foreach (var secret in SecretReferences.Extract(isHttp ? string.Empty : step.Instruction).Where(s => !context.SecretNames.Contains(s)))
             errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} usa o segredo {secret}, que não existe no cofre."));
 
         foreach (var reference in instruction.StepReferences())
         {
             if (!stepKeys.TryGetValue(reference.StepKey, out var source))
             {
-                errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} referencia a etapa \"{reference.StepKey}\", que não existe."));
+                errors.Add(AutomationErrors.ActivationProblem($"{path}.{field}", $"{label} referencia a etapa \"{reference.StepKey}\", que não existe."));
                 continue;
             }
 
             if (!ancestors[step.Id].Contains(source.Id))
-                errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} referencia o resultado de \"{source.Name}\", que não vem antes dela no fluxo."));
+                errors.Add(AutomationErrors.ActivationProblem($"{path}.{field}", $"{label} referencia o resultado de \"{source.Name}\", que não vem antes dela no fluxo."));
             else if (reference.Field.Length > 0 && !Defaults.StandardReturnFields.Contains(reference.Field)
                                                 && !(reference.Field == "itens" && source.Repeat is not null)   // lista de resultados de um bloco de repetição (RN-S19)
+                                                && !(source.ActionType == ActionType.Http && StepHttp.OutputFields.Contains(reference.Field))
                                                 && source.ReturnFields.All(f => f.Name != reference.Field))
-                errors.Add(AutomationErrors.ActivationProblem($"{path}.instruction", $"{label} referencia o campo \"{reference.Field}\", que a etapa \"{source.Name}\" não define."));
+                errors.Add(AutomationErrors.ActivationProblem($"{path}.{field}", $"{label} referencia o campo \"{reference.Field}\", que a etapa \"{source.Name}\" não define."));
         }
     }
 
@@ -269,7 +275,7 @@ public partial class Automation
     {
         var keyById = _steps.ToDictionary(s => s.Id, s => s.Key);
         return _steps.OrderBy(s => s.Position).Select(step => new GraphStep(
-            step.Key, step.Name, step.ReturnFields, step.Repeat,
+            step.Key, step.Name, StepHttp.WithImplicitFields(step.ActionType, step.ReturnFields), step.Repeat,
             _links.Where(l => l.FromStepId == step.Id).OrderBy(l => l.Order)
                 .Select(l => new GraphLink(keyById[l.ToStepId], l.Condition)).ToList())).ToList();
     }

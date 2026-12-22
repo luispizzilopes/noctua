@@ -201,6 +201,8 @@ public class AssistantServicesTests
         foreach (var name in Enum.GetNames<ActionType>().Concat(Enum.GetNames<TriggerType>()).Concat(Enum.GetNames<ConditionKind>()))
             Assert.Contains(name, prompt);
 
+        Assert.Contains("actionType\": \"Http\"", prompt);
+        Assert.Contains("<segredos_cadastrados>", prompt);
         Assert.Contains("NUNCA invente", prompt);
         Assert.Contains("{execucao.data}", prompt);
         Assert.Contains("unrestricted", prompt);

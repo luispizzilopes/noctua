@@ -23,6 +23,8 @@ Cada etapa é uma instrução livre para o Claude Code; o tipo de ação só def
 | Planejamento | Produz um documento de plano a partir de uma entrada | Leitura; escrita só do arquivo de plano | Plano em texto ou arquivo |
 | Script | Roda um script definido pelo usuário, com o Claude interpretando a saída | Execução somente dos comandos listados | Saída do script e interpretação |
 | Livre | Qualquer instrução | Nenhuma até o usuário liberar | Resumo em texto |
+| E-mail | Envia uma mensagem com o que as etapas anteriores produziram, sem Claude ([[E-mail]], RN-D14) | Nenhuma | Assunto e destinatários |
+| HTTP | Envia uma requisição a um serviço externo, sem Claude ([[Etapas HTTP]], RN-H01) | Nenhuma (destino sujeito à allowlist da instância) | `status`, `cabecalhos`, `corpo`, `duracao_ms` |
 
 ## Cascata entre etapas
 1. **RN-S04.** As etapas formam um fluxo ordenado, que pode ter ramificações (RN-S14) e repetições (RN-S17); a saída de cada etapa fica disponível para todas as seguintes.

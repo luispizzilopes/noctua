@@ -37,6 +37,9 @@ public class InstanceSettings : AggregateRoot<Guid>
     /// <summary>Alertas nativos do sistema operacional da máquina quando nenhuma tela está aberta (RN-N11). Desligado por padrão.</summary>
     public bool OsAlertsEnabled { get; private set; }
 
+    /// <summary>Allowlist de destinos das etapas HTTP (RN-H11): "host" ou "host:porta", já normalizados. Só quem tem o token local altera.</summary>
+    public IReadOnlyList<string> HttpHostAllowlist { get; private set; } = [];
+
     private InstanceSettings() : base(SingletonId) { }
 
     public static InstanceSettings CreateDefault() => new();
@@ -97,6 +100,33 @@ public class InstanceSettings : AggregateRoot<Guid>
         AddEvent(new InstanceSettingsUpdated());
     }
 
+    public const int MaxHttpHosts = 100;
+
+    /// <summary>Substitui a allowlist. Só host (e porta opcional) é aceito: nada de esquema, caminho ou curinga (RN-H11).</summary>
+    public ErrorOr<Success> SetHttpHostAllowlist(IEnumerable<string>? hosts)
+    {
+        var entries = new List<string>();
+        var errors = new List<Error>();
+        foreach (var raw in hosts ?? [])
+        {
+            var (entry, error) = ExtendFile.Noctua.Domain.Modules.Automation.Services.DestinationRules.ParseAllowedHost(raw);
+            if (entry is null)
+                errors.Add(Error.Validation("httpHosts", $"\"{raw}\": {error}"));
+            else if (!entries.Contains(entry.ToString()))
+                entries.Add(entry.ToString());
+        }
+
+        if (entries.Count > MaxHttpHosts)
+            errors.Add(Error.Validation("httpHosts", $"Use no máximo {MaxHttpHosts} hosts."));
+
+        if (errors.Count > 0)
+            return errors;
+
+        HttpHostAllowlist = entries;
+        AddEvent(new InstanceSettingsUpdated());
+        return Result.Success;
+    }
+
     public InstanceSettingsSnapshot ToSnapshot()
-        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName, OsAlertsEnabled);
+        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName, OsAlertsEnabled, HttpHostAllowlist);
 }

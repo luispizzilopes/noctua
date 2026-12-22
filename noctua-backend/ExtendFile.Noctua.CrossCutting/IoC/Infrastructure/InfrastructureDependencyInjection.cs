@@ -10,6 +10,7 @@ using ExtendFile.Noctua.Infrastructure.Services.Email;
 using ExtendFile.Noctua.Infrastructure.Services.Execution;
 using ExtendFile.Noctua.Infrastructure.Services.Clock;
 using ExtendFile.Noctua.Infrastructure.Services.Git;
+using ExtendFile.Noctua.Infrastructure.Services.Http;
 using ExtendFile.Noctua.Infrastructure.Services.Paths;
 using ExtendFile.Noctua.Infrastructure.Services.Secrets;
 using ExtendFile.Noctua.Infrastructure.Services.Security;
@@ -69,6 +70,9 @@ public static class InfrastructureDependencyInjection
         services.AddSingleton<IRunCancellationRegistry, RunCancellationRegistry>();
         services.AddSingleton<INextStepResolver, NextStepResolver>();
         services.AddSingleton<IRunScratch, RunScratch>();
+        // Destino decidido na conexão (RN-H10): o cliente é singleton e consulta o guarda a cada endereço resolvido.
+        services.AddSingleton<IDestinationGuard, DestinationGuard>();
+        services.AddSingleton<IHttpStepClient, HttpStepClient>();
         services.AddSingleton<IRunLogStore, FileRunLogStore>();
         services.AddSingleton<IServiceRegistrationDetector>(_ => new ExtendFile.Noctua.Infrastructure.Services.Notifications.ServiceRegistrationDetector());
         services.AddSingleton<IOsNotifier>(_ => ExtendFile.Noctua.Infrastructure.Services.Notifications.OsNotifierFactory.ForCurrentSystem());

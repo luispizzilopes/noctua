@@ -23,7 +23,15 @@ export type AutomationPriority = 'High' | 'Normal' | 'Low';
 export type TaskRunState =
   'Running' | 'Succeeded' | 'Failed' | 'AwaitingApproval' | 'CompletedWithoutAction' | 'Cancelled';
 export type ActionType =
-  'WebResearch' | 'DataCollection' | 'Files' | 'Code' | 'Planning' | 'Script' | 'Free' | 'Email';
+  | 'WebResearch'
+  | 'DataCollection'
+  | 'Files'
+  | 'Code'
+  | 'Planning'
+  | 'Script'
+  | 'Free'
+  | 'Email'
+  | 'Http';
 export type AutomationStatus = 'Draft' | 'Active' | 'Paused' | 'Suspended' | 'Archived';
 export type PendencyKind = 'Workspace' | 'Secret';
 export type WorkspaceKind = 'Folder' | 'Repository';
@@ -110,6 +118,49 @@ export interface StepEmail {
   format?: EmailFormat;
 }
 
+export type HttpVerb = 'Get' | 'Post' | 'Put' | 'Patch' | 'Delete';
+export type HttpBodyKind = 'Json' | 'Text' | 'Form';
+
+export interface HttpPair {
+  name: string;
+  value: string;
+}
+
+// JSON e texto vão em `text`; formulário (x-www-form-urlencoded), em `form`.
+export interface HttpBody {
+  kind: HttpBodyKind;
+  text?: string | null;
+  form?: HttpPair[] | null;
+}
+
+// Só nas etapas do tipo HTTP (RN-H02). URL vazia salva como rascunho, mas bloqueia a ativação.
+export interface StepHttp {
+  method: HttpVerb;
+  url: string;
+  headers: HttpPair[];
+  query: HttpPair[];
+  body?: HttpBody | null;
+  /** Vazio: qualquer 2xx (RN-H06). */
+  acceptedStatuses?: number[] | null;
+  timeoutSeconds: number;
+  verifyTls: boolean;
+  storeBody: boolean;
+  retryNonIdempotent: boolean;
+}
+
+export const emptyHttp = (): StepHttp => ({
+  method: 'Get',
+  url: '',
+  headers: [],
+  query: [],
+  body: null,
+  acceptedStatuses: [],
+  timeoutSeconds: 30,
+  verifyTls: true,
+  storeBody: false,
+  retryNonIdempotent: false,
+});
+
 export interface StepDocument {
   key: string;
   name: string;
@@ -130,6 +181,7 @@ export interface StepDocument {
   unrestrictedConfirmation?: UnrestrictedConfirmation | null;
   links?: LinkDocument[] | null;
   email?: StepEmail | null;
+  http?: StepHttp | null;
 }
 
 export interface Schedule {

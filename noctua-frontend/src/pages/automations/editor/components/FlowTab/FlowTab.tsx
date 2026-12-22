@@ -32,13 +32,28 @@ interface FlowTabProps {
   automationKey: string;
   draft: AutomationDocument;
   onChange: (patch: Partial<AutomationDocument>) => void;
+  /** Erros da última gravação por caminho do campo ("steps[1].http.url"). */
+  fieldErrors?: Record<string, string>;
 }
 
 type Selection = { type: 'step'; key: string } | { type: 'link'; from: string; to: string } | null;
 
 const HISTORY_LIMIT = 50;
 
-export function FlowTab({ automationKey, draft, onChange }: FlowTabProps) {
+// Só os erros da etapa aberta, sem o prefixo ("steps[1].http.url" → "http.url").
+function stepFieldErrors(
+  errors: Record<string, string> | undefined,
+  index: number,
+): Record<string, string> {
+  const prefix = `steps[${index}].`;
+  return Object.fromEntries(
+    Object.entries(errors ?? {})
+      .filter(([path]) => index >= 0 && path.startsWith(prefix))
+      .map(([path, message]) => [path.slice(prefix.length), message]),
+  );
+}
+
+export function FlowTab({ automationKey, draft, onChange, fieldErrors }: FlowTabProps) {
   const steps = draft.steps ?? [];
   const { positions, move, commit, reset, rename } = useFlowPositions(automationKey);
   const { profiles } = useModelProfiles();
@@ -206,6 +221,7 @@ export function FlowTab({ automationKey, draft, onChange }: FlowTabProps) {
               destinations={destinations}
               isStart={starts.length === 1 && starts[0] === selectedStep.key}
               variables={draft.variables ?? []}
+              fieldErrors={stepFieldErrors(fieldErrors, steps.indexOf(selectedStep))}
               onWorkspacesChanged={reloadWorkspaces}
               onChange={(patch) => apply(updateStep(steps, selectedStep.key, patch), false)}
               onRename={(newKey) => handleRename(selectedStep.key, newKey)}

@@ -7,6 +7,7 @@ import {
   ListTree,
   SquareTerminal,
   Wand2,
+  Webhook,
   type LucideIcon,
 } from 'lucide-react';
 import type { ActionType } from '../types/automation';
@@ -39,6 +40,11 @@ export const actionTypes: Record<
     label: 'E-mail',
     description: 'Envia um e-mail com o que as etapas anteriores produziram, sem usar o Claude.',
     icon: Mail,
+  },
+  Http: {
+    label: 'HTTP',
+    description: 'Envia uma requisição a um serviço e entrega a resposta, sem usar o Claude.',
+    icon: Webhook,
   },
 };
 

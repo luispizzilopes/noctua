@@ -50,6 +50,7 @@ public class GetApprovalReviewUseCase : IUseCase
             ApprovalEffects.HasExternalEffect(step),
             new ReviewPermissionsResponse(permissions.ReadFiles, permissions.WriteFiles, permissions.DeleteFiles, permissions.WebAccess,
                 permissions.AllowedSites, permissions.AllowedCommands, permissions.AllowedMcpServers, permissions.PushCode),
-            workspace, approval.ExpiresAtUtc, approval.OnExpire, approval.ExtensionCount, approval.MaxExtensions);
+            workspace, approval.ExpiresAtUtc, approval.OnExpire, approval.ExtensionCount, approval.MaxExtensions,
+            ApprovalEffects.HttpOf(step));
     }
 }

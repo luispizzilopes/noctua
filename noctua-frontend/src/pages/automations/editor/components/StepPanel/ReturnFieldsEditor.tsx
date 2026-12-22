@@ -60,6 +60,8 @@ export function ReturnFieldsEditor({ step, onChange }: ReturnFieldsEditorProps) 
     return null;
   };
 
+  if (step.actionType === 'Http') return <HttpReturnFields step={step} onChange={onChange} />;
+
   return (
     <Stack $gap={12}>
       <Muted>
@@ -210,6 +212,102 @@ export function ReturnFieldsEditor({ step, onChange }: ReturnFieldsEditorProps) 
           </pre>
         </Stack>
       </details>
+    </Stack>
+  );
+}
+
+// Na etapa HTTP não há Claude: os campos são lidos do corpo JSON da resposta e conferidos (tipo e faixa); campo ausente ou de
+// tipo errado falha a etapa com "retorno inválido" e o caminho do erro (RN-H08).
+function HttpReturnFields({ step, onChange }: ReturnFieldsEditorProps) {
+  const list = step.returnFields ?? [];
+  const setFields = (returnFields: ReturnField[]) => onChange({ returnFields });
+  const set = (index: number, patch: Partial<ReturnField>) =>
+    setFields(list.map((field, i) => (i === index ? { ...field, ...patch } : field)));
+  const reserved = [
+    'status',
+    'cabecalhos',
+    'corpo',
+    'duracao_ms',
+    'resumo',
+    'conteudo',
+    'artefatos',
+  ];
+
+  const nameError = (field: ReturnField, index: number) => {
+    if (!field.name) return null;
+    if (!KEY_PATTERN.test(field.name))
+      return 'Letra minúscula inicial; só minúsculas, números e _.';
+    if (reserved.includes(field.name)) return 'Este nome já faz parte do retorno da etapa HTTP.';
+    if (list.some((other, i) => i !== index && other.name === field.name))
+      return 'Já existe um campo com esse nome.';
+    return null;
+  };
+
+  return (
+    <Stack $gap={12}>
+      <Muted>
+        Sempre disponíveis: <MentionChip>status</MentionChip> <MentionChip>cabecalhos</MentionChip>{' '}
+        <MentionChip>corpo</MentionChip> <MentionChip>duracao_ms</MentionChip>. Use{' '}
+        <code>{'{etapas.chave.corpo.campo}'}</code> para descer no JSON da resposta. Os campos
+        abaixo são lidos do corpo (<code>corpo.nome</code>) e conferidos; um campo ausente ou de
+        tipo errado falha a etapa com "retorno inválido". Só eles ficam no histórico, além de um
+        resumo.
+      </Muted>
+      {list.map((field, index) => (
+        <FieldCard key={index}>
+          <FieldHead>
+            <MentionChip>corpo.{field.name || 'sem_nome'}</MentionChip>
+            <Button
+              size="sm"
+              variant="danger"
+              aria-label="Remover campo"
+              onClick={() => setFields(list.filter((_, i) => i !== index))}
+            >
+              <Trash2 size={13} />
+            </Button>
+          </FieldHead>
+          <FieldGrid>
+            <Input
+              label="Nome"
+              placeholder="id"
+              value={field.name}
+              error={nameError(field, index)}
+              onChange={(e) => set(index, { name: e.target.value })}
+            />
+            <Select
+              label="Tipo"
+              value={field.type}
+              onChange={(e) => set(index, { type: e.target.value as ReturnFieldType })}
+              options={TYPE_OPTIONS}
+            />
+            {field.type === 'Number' && (
+              <>
+                <Input
+                  label="Mínimo"
+                  type="number"
+                  value={field.min ?? ''}
+                  onChange={(e) =>
+                    set(index, { min: e.target.value === '' ? null : Number(e.target.value) })
+                  }
+                />
+                <Input
+                  label="Máximo"
+                  type="number"
+                  value={field.max ?? ''}
+                  onChange={(e) =>
+                    set(index, { max: e.target.value === '' ? null : Number(e.target.value) })
+                  }
+                />
+              </>
+            )}
+          </FieldGrid>
+        </FieldCard>
+      ))}
+      <div>
+        <Button size="sm" onClick={() => setFields([...list, { name: '', type: 'Text' }])}>
+          <Plus size={13} /> Adicionar campo
+        </Button>
+      </div>
     </Stack>
   );
 }

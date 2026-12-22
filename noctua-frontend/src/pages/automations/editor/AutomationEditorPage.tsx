@@ -221,7 +221,12 @@ export function AutomationEditorPage() {
       <TabBody>
         {tab === 'general' && <GeneralTab draft={draft} onChange={editor.update} />}
         {tab === 'flow' && (
-          <FlowTab automationKey={id ?? 'new'} draft={draft} onChange={editor.update} />
+          <FlowTab
+            automationKey={id ?? 'new'}
+            draft={draft}
+            onChange={editor.update}
+            fieldErrors={editor.saveFieldErrors}
+          />
         )}
         {tab === 'triggers' && (
           <TriggersTab

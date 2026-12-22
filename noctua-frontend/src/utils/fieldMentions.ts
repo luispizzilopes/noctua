@@ -110,6 +110,8 @@ export const defaultReturnFields: Record<ActionType, ReturnField[]> = {
     { name: 'assunto', type: 'Text' },
     { name: 'destinatarios', type: 'TextList' },
   ],
+  // Os campos declarados são lidos do corpo JSON da resposta; status, cabeçalhos, corpo e duração são sempre devolvidos (RN-H08).
+  Http: [],
 };
 
 /** Os campos que a etapa devolve de fato: os dela ou, sem nenhum definido, os do tipo de ação. */

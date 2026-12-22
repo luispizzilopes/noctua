@@ -57,6 +57,31 @@ export function buildReferences(
         detail: `texto completo de ${name}`,
       },
     );
+    if (ancestor.actionType === 'Http') {
+      references.push(
+        {
+          insert: `{etapas.${ancestor.key}.status}`,
+          group: 'Etapas anteriores',
+          detail: `status HTTP de ${name} (número)`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.corpo}`,
+          group: 'Etapas anteriores',
+          detail: `corpo da resposta de ${name}; use .campo para descer no JSON`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.cabecalhos}`,
+          group: 'Etapas anteriores',
+          detail: `cabeçalhos da resposta de ${name}`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.duracao_ms}`,
+          group: 'Etapas anteriores',
+          detail: `duração da requisição de ${name} (ms)`,
+        },
+      );
+    }
+
     for (const field of effectiveFields(ancestor).filter((f) => f.name)) {
       references.push({
         insert: `{etapas.${ancestor.key}.${field.name}}`,

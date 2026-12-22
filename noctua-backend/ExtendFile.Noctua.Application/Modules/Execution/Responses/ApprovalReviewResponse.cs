@@ -3,11 +3,14 @@ using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
 namespace ExtendFile.Noctua.Application.Modules.Execution.Responses;
 
 /// <summary>O que o usuário libera ao aprovar: as permissões da etapa que vai rodar e onde ela roda (RN-S29, RN-P10).</summary>
-/// <param name="ExternalEffect">A etapa escreve, apaga, roda comandos, abre PR, usa integrações, envia e-mail ou está sem restrições.</param>
+/// <param name="ExternalEffect">A etapa escreve, apaga, roda comandos, abre PR, usa integrações, envia e-mail, faz uma requisição HTTP ou está sem restrições.</param>
 public record ApprovalReviewResponse(
     Guid RunId, Guid ApprovalId, string SourceStepKey, string NextStepKey, string NextStepName, ActionType ActionType,
     bool Unrestricted, bool RepeatsPerItem, bool ExternalEffect, ReviewPermissionsResponse Permissions, ReviewWorkspaceResponse? Workspace,
-    DateTime ExpiresAtUtc, ExpiryAction OnExpire, int ExtensionCount, int MaxExtensions);
+    DateTime ExpiresAtUtc, ExpiryAction OnExpire, int ExtensionCount, int MaxExtensions, ReviewHttpResponse? Http = null);
+
+/// <summary>O efeito de uma etapa HTTP: método e host de destino, e o aviso quando a validação de TLS está desligada (RN-H13).</summary>
+public record ReviewHttpResponse(string Method, string Host, bool TlsVerificationDisabled);
 
 public record ReviewPermissionsResponse(
     bool ReadFiles, bool WriteFiles, bool DeleteFiles, bool WebAccess, IReadOnlyList<string> AllowedSites,

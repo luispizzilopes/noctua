@@ -22,7 +22,13 @@ export type ApprovalDecision =
   'Pending' | 'Approved' | 'RejectedEnd' | 'RejectedRedo' | 'Expired' | 'AutoApproved';
 export type ItemRunState = 'Pending' | 'Running' | 'Succeeded' | 'Failed' | 'NotProcessed';
 export type FailureKind =
-  'Temporary' | 'Configuration' | 'UsageLimit' | 'Interrupted' | 'Timeout' | 'InvalidOutput';
+  | 'Temporary'
+  | 'Configuration'
+  | 'UsageLimit'
+  | 'Interrupted'
+  | 'Timeout'
+  | 'InvalidOutput'
+  | 'Permanent';
 export type ResultArtifactKind = 'File' | 'Link' | 'Branch' | 'PullRequest';
 
 export interface StepOutput {

@@ -251,6 +251,54 @@ public class ApprovalPolicyFlowTests : IAsyncLifetime
         Assert.Equal(3, review.GetProperty("maxExtensions").GetInt32());
     }
 
+    private static Dictionary<string, object?> HttpStep(string key, string method = "Post", string url = "https://api.exemplo.com/deploy", bool verifyTls = true)
+    {
+        var step = Step(key, instruction: "", type: "Http");
+        step["http"] = new { method, url, headers = Array.Empty<object>(), query = Array.Empty<object>(), verifyTls };
+        return step;
+    }
+
+    [Fact]
+    public async Task The_review_of_an_http_step_shows_the_method_and_host_and_flags_it_as_an_external_effect()
+    {
+        var runId = await AwaitingAtAsync(HttpStep("deploy"));
+
+        var review = await ReadAsync(await _kit.Client.GetAsync($"/api/v1/runs/{runId}/approval/review"));
+
+        Assert.True(review.GetProperty("externalEffect").GetBoolean());
+        var http = review.GetProperty("http");
+        Assert.Equal("POST", http.GetProperty("method").GetString());
+        Assert.Equal("api.exemplo.com", http.GetProperty("host").GetString());
+        Assert.False(http.GetProperty("tlsVerificationDisabled").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_review_warns_when_tls_verification_is_off_and_other_steps_have_no_http_summary()
+    {
+        var insecure = await ReadAsync(await _kit.Client.GetAsync(
+            $"/api/v1/runs/{await AwaitingAtAsync(HttpStep("deploy", "Get", "https://interno.exemplo.com:8443/x?y=1", verifyTls: false))}/approval/review"));
+        Assert.True(insecure.GetProperty("http").GetProperty("tlsVerificationDisabled").GetBoolean());
+        Assert.Equal("interno.exemplo.com:8443", insecure.GetProperty("http").GetProperty("host").GetString());
+
+        var plain = await ReadAsync(await _kit.Client.GetAsync($"/api/v1/runs/{await AwaitingAtAsync(Step("busca", type: "WebResearch"))}/approval/review"));
+        Assert.Equal(JsonValueKind.Null, plain.GetProperty("http").ValueKind);
+    }
+
+    [Fact]
+    public async Task Following_automatically_to_an_http_step_is_refused_on_save_with_a_400()
+    {
+        var response = await _kit.Client.PostAsJsonAsync("/api/v1/automations", new
+        {
+            name = "Deploy " + Guid.NewGuid().ToString("N")[..6],
+            steps = new object[] { WithLinks(Step("pesquisa"), ApprovalLink("deploy", "Continue")), HttpStep("deploy") },
+            triggers = new object[] { new { schedule = new { type = "Manual" } } },
+            destination = new { kind = "Board", id = await _kit.CreateBoardAsync() }
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("efeito externo", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task The_review_needs_a_pending_approval_and_an_existing_run()
     {

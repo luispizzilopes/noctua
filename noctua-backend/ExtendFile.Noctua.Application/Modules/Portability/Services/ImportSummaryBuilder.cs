@@ -30,7 +30,8 @@ public static class ImportSummaryBuilder
         var steps = (definition.Steps ?? []).Select(step => new ImportStepSummary(
             step.Key, step.Name, step.ActionType, step.Instruction ?? string.Empty, step.ModelProfile, step.Workspace,
             step.Permissions ?? ActionTypeCatalog.Get(step.ActionType).Permissions,
-            step.Unrestricted, step.Optional, step.Repeat is not null, step.Links?.Count ?? 0)).ToList();
+            step.Unrestricted, step.Optional, step.Repeat is not null, step.Links?.Count ?? 0,
+            step.ActionType == ActionType.Http ? step.Http : null)).ToList();
 
         return new ImportAutomationSummary(
             planned.Source.Name.Trim(),

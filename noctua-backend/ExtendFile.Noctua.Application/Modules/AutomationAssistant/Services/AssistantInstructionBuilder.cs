@@ -8,7 +8,7 @@ namespace ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 /// <summary>Monta a instrução de um turno: a conversa e os fatos dos caminhos, tudo delimitado como dados.</summary>
 public static partial class AssistantInstructionBuilder
 {
-    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|automacao_atual|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|segredos_cadastrados|hosts_http_permitidos|automacao_atual|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
     private static partial Regex Delimiters();
 
     // O que vem do usuário, do Claude ou do disco não pode fechar nem abrir os blocos de dados.
@@ -65,6 +65,19 @@ public static partial class AssistantInstructionBuilder
             ? "Modelos: " + string.Join("; ", emails.Templates.Select(t => $"\"{Clean(t)}\""))
             : "Modelos: (nenhum modelo cadastrado)");
         text.AppendLine("</emails_cadastrados>");
+
+        // Só nomes de segredos (nunca valores) e os hosts internos liberados: para citar {segredos.NOME} e avisar de destinos bloqueados.
+        text.AppendLine("<segredos_cadastrados>");
+        text.AppendLine(emails?.Secrets is { Count: > 0 }
+            ? string.Join("; ", emails.Secrets.Select(s => $"\"{Clean(s)}\""))
+            : "(nenhum segredo cadastrado)");
+        text.AppendLine("</segredos_cadastrados>");
+
+        text.AppendLine("<hosts_http_permitidos>");
+        text.AppendLine(emails?.HttpHosts is { Count: > 0 }
+            ? string.Join("; ", emails.HttpHosts.Select(h => $"\"{Clean(h)}\""))
+            : "(nenhum host de rede interna liberado)");
+        text.AppendLine("</hosts_http_permitidos>");
 
         if (!string.IsNullOrWhiteSpace(correction))
         {

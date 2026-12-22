@@ -18,10 +18,11 @@ public sealed record ApprovalPolicy(ExpiryAction OnExpire = ExpiryAction.Expire,
     public bool IsDefault => this == Default;
 
     /// <summary>Só uma etapa sem efeito externo pode seguir sozinha (RN-S27): nada de escrita, exclusão, comandos, PR, integrações,
-    /// e-mail nem modo "sem restrições". Pesquisa e leitura na web continuam permitidas.</summary>
+    /// e-mail, requisição HTTP (RN-H13) nem modo "sem restrições". Pesquisa e leitura na web continuam permitidas.</summary>
     public static bool HasExternalEffect(ActionType actionType, PermissionSet permissions, bool unrestricted)
         => unrestricted
            || actionType == ActionType.Email
+           || actionType == ActionType.Http
            || permissions.WriteFiles
            || permissions.DeleteFiles
            || permissions.CanRunCommands
@@ -41,7 +42,7 @@ public sealed record ApprovalPolicy(ExpiryAction OnExpire = ExpiryAction.Expire,
 
         if (OnExpire == ExpiryAction.Continue && HasExternalEffect(actionType, permissions, unrestricted))
             errors.Add(AutomationErrors.Invalid($"{path}.onExpire",
-                $"A etapa \"{targetName}\" tem efeito externo (escreve, roda comandos, abre PR, usa integrações ou envia e-mail) e não pode seguir sozinha: use \"expirar\"."));
+                $"A etapa \"{targetName}\" tem efeito externo (escreve, roda comandos, abre PR, usa integrações, envia e-mail ou faz uma requisição HTTP) e não pode seguir sozinha: use \"expirar\"."));
 
         return errors;
     }

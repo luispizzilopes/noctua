@@ -920,6 +920,10 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<Guid?>("DefaultModelProfileId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("HttpHostAllowlist")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("OsAlertsEnabled")
                         .HasColumnType("INTEGER");
 
@@ -1305,6 +1309,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasColumnType("TEXT");
 
                             b1.Property<string>("Email")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Http")
                                 .HasColumnType("TEXT");
 
                             b1.Property<string>("Instruction")

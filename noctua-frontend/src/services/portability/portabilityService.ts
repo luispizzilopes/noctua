@@ -7,6 +7,7 @@ import type {
   VariableDocument,
   WorkspaceKind,
 } from '../../types/automation';
+import type { StepHttp } from '../../types/automation';
 import api from '../api/api';
 
 export type ImportItemKind = 'Automation' | 'ModelProfile' | 'Board';
@@ -36,6 +37,8 @@ export interface ImportStepSummary {
   optional: boolean;
   repeats: boolean;
   links: number;
+  /** Só na etapa HTTP: a requisição inteira, com segredos por nome (nunca valores). */
+  http?: StepHttp | null;
 }
 
 export interface ImportTriggerSummary {

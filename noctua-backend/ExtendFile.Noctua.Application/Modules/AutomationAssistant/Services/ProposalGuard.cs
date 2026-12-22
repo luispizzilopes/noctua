@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Constants;
+using ExtendFile.Noctua.Application.Modules.Execution.Http;
+using ExtendFile.Noctua.Domain.Modules.Secret.Services;
 
 namespace ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 
@@ -64,6 +66,8 @@ public static partial class ProposalGuard
                 {
                     var stepName = Text(step, "name") ?? Text(step, "key") ?? "etapa";
 
+                    CheckHttp(step, stepName, emails, problems, informedPaths);
+
                     if (string.Equals(Text(step, "actionType"), "Email", StringComparison.OrdinalIgnoreCase))
                     {
                         if (step.TryGetProperty("email", out var stepEmail) && stepEmail.ValueKind == JsonValueKind.Object)
@@ -95,6 +99,70 @@ public static partial class ProposalGuard
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// Etapa HTTP: precisa do objeto "http"; todo segredo citado precisa estar no cofre (pelo nome exato) e credenciais nunca vão
+    /// escritas na URL, nos headers sensíveis, na query nem no body (RN-H04, RN-P10). A estrutura da requisição o Noctua valida ao importar.
+    /// </summary>
+    private static void CheckHttp(JsonElement step, string stepName, AssistantEmailCatalog? catalog, List<string> problems, IReadOnlyCollection<string> informedPaths)
+    {
+        var isHttp = string.Equals(Text(step, "actionType"), "Http", StringComparison.OrdinalIgnoreCase);
+        var hasHttp = step.TryGetProperty("http", out var http) && http.ValueKind == JsonValueKind.Object;
+        if (!isHttp)
+        {
+            if (hasHttp)
+                problems.Add($"A etapa \"{stepName}\" tem o objeto \"http\" mas não é do tipo Http. Use \"actionType\": \"Http\".");
+            return;
+        }
+
+        if (!hasHttp)
+        {
+            problems.Add($"A etapa \"{stepName}\" é do tipo Http e precisa do objeto \"http\" (method, url, headers, query, body).");
+            return;
+        }
+
+        var where = $"a requisição da etapa \"{stepName}\"";
+        if (string.IsNullOrWhiteSpace(Text(http, "url")))
+            problems.Add($"{Capitalize(where)} está sem URL. Peça a URL à pessoa em vez de inventá-la.");
+
+        // Cada texto que o Noctua resolve na hora do envio, com a marca de "valor sensível" (header ou parâmetro de nome sensível).
+        var texts = new List<(string Text, bool Sensitive, string Label)> { (Text(http, "url") ?? string.Empty, false, "a URL") };
+        foreach (var (list, noun) in new[] { ("headers", "o header"), ("query", "o parâmetro"), ("form", "o campo") })
+        {
+            var source = list == "form" ? (http.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.Object ? body : default) : http;
+            if (source.ValueKind != JsonValueKind.Object || !source.TryGetProperty(list, out var pairs) || pairs.ValueKind != JsonValueKind.Array)
+                continue;
+
+            foreach (var pair in pairs.EnumerateArray())
+            {
+                var name = Text(pair, "name") ?? string.Empty;
+                texts.Add((name, false, $"o nome {noun} \"{name}\""));
+                texts.Add((Text(pair, "value") ?? string.Empty, HttpHeaderPolicy.IsSensitive(name), $"{noun} \"{name}\""));
+            }
+        }
+
+        if (http.TryGetProperty("body", out var bodyElement) && bodyElement.ValueKind == JsonValueKind.Object)
+            texts.Add((Text(bodyElement, "text") ?? string.Empty, false, "o body"));
+
+        var known = catalog?.Secrets;
+        foreach (var (text, sensitive, label) in texts)
+        {
+            CheckText(text, $"{label}, em {where},", problems, informedPaths);
+
+            if (sensitive && text.Length > 0 && !text.Contains("{segredos.", StringComparison.Ordinal))
+                problems.Add($"{Capitalize(label)}, em {where}, leva uma credencial escrita no valor. Use {{segredos.NOME}} (um segredo de <segredos_cadastrados>) em vez do valor.");
+
+            foreach (var secret in SecretReferences.Extract(text))
+            {
+                if (known is null || known.Contains(secret, StringComparer.Ordinal))
+                    continue;
+
+                problems.Add($"{Capitalize(where)} usa o segredo \"{secret}\", que não está cadastrado. " + (known.Count == 0
+                    ? "Não há nenhum segredo: faça uma pergunta (kind question) pedindo para a pessoa cadastrá-lo no menu Segredos e avisar."
+                    : $"Use exatamente um destes: {string.Join(", ", known.Select(k => $"\"{k}\""))}, ou peça que a pessoa cadastre o que falta."));
+            }
+        }
     }
 
     /// <summary>Conta e modelo precisam ser os cadastrados (pelo nome exato); o resto o Noctua valida ao importar.</summary>

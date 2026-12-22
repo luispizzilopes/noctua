@@ -17,7 +17,10 @@ public static class PortabilityReader
     private static readonly IReadOnlyDictionary<int, Func<JsonObject, JsonObject>> Migrations = new Dictionary<int, Func<JsonObject, JsonObject>>
     {
         // v1 → v2: o formato só ganhou a pasta da automação (opcional); nada a converter. O arquivo segue declarando a versão em que foi gerado.
-        [1] = root => root
+        [1] = root => root,
+
+        // v2 → v3: o formato só ganhou a requisição da etapa HTTP (definition.steps[].http); nada a converter.
+        [2] = root => root
     };
 
     /// <summary>Caminho do primeiro <c>null</c> dentro de uma lista do arquivo, se houver (itens vazios não fazem sentido em nenhuma lista).</summary>

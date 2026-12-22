@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Modules.Settings.Aggregates;
+using ExtendFile.Noctua.Infrastructure.Configuration.Automation;
 using ExtendFile.Noctua.Domain.Modules.Settings.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,6 +20,7 @@ public class InstanceSettingsConfiguration : IEntityTypeConfiguration<InstanceSe
         builder.Property(x => x.AuthorName).HasMaxLength(SettingsRanges.AuthorNameMaxLength);
         builder.Property(x => x.OsAlertsEnabled).IsRequired();
         builder.Property(x => x.DefaultModelProfileId);
+        builder.Property(x => x.HttpHostAllowlist).IsRequired().HasJsonConversion();
 
         // Value objects viram colunas da própria tabela. Complex properties (e não owned types)
         // para que alterar um deles marque o agregado como modificado e some na versão otimista.

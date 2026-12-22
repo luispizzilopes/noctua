@@ -26,7 +26,7 @@ import type {
   StepDocument,
   VariableDocument,
 } from '../../../../../types/automation';
-import { NO_ACCOUNT } from '../../../../../types/automation';
+import { emptyHttp, NO_ACCOUNT } from '../../../../../types/automation';
 import { KEY_PATTERN } from '../../../../../utils/flowGraph';
 import { effectiveFields, withNewField } from '../../../../../utils/fieldMentions';
 import { buildReferences } from '../../../../../utils/instructionReferences';
@@ -35,6 +35,7 @@ import { ListEditor } from './ListEditor';
 import { PermissionsEditor } from './PermissionsEditor';
 import { ReturnFieldsEditor } from './ReturnFieldsEditor';
 import { StepEmailForm } from './StepEmailForm';
+import { StepHttpForm } from './StepHttpForm';
 import { Body, PanelBox, WorkspaceAction } from './StepPanel.styles';
 import { UnrestrictedBox } from './UnrestrictedBox';
 
@@ -52,6 +53,8 @@ interface StepPanelProps {
   isStart: boolean;
   /** Variáveis da automação, para citar na instrução com {nome}. */
   variables: VariableDocument[];
+  /** Erros da última gravação desta etapa por caminho ("http.url"…), para mostrar junto ao campo. */
+  fieldErrors?: Record<string, string>;
   /** Depois de cadastrar um espaço de trabalho aqui mesmo: recarrega a lista da aba. */
   onWorkspacesChanged: () => void;
   onChange: (patch: Partial<StepDocument>) => void;
@@ -76,6 +79,7 @@ export function StepPanel({
   destinations,
   isStart,
   variables,
+  fieldErrors,
   onWorkspacesChanged,
   onChange,
   onRename,
@@ -83,10 +87,16 @@ export function StepPanel({
 }: StepPanelProps) {
   const [selectedTab, setTab] = useState('instruction');
   const isEmail = step.actionType === 'Email';
-  // Etapa de e-mail não usa permissões nem retorno do Claude: só a aba da mensagem e as opções gerais.
+  const isHttp = step.actionType === 'Http';
+  // Etapa de e-mail não usa permissões nem retorno do Claude: só a aba da mensagem e as opções gerais. A HTTP também não usa
+  // permissões, mas tem retorno (os campos lidos do corpo da resposta).
   const tabs = isEmail
     ? TABS.filter((item) => item.id === 'instruction' || item.id === 'advanced')
-    : TABS;
+    : isHttp
+      ? TABS.filter((item) => item.id !== 'permissions')
+      : TABS;
+  // Sem Claude: nenhuma das duas usa perfil de modelo, espaço de trabalho, arquivos de contexto nem o modo "sem restrições".
+  const withoutClaude = isEmail || isHttp;
   const tab = tabs.some((item) => item.id === selectedTab) ? selectedTab : 'instruction';
   const [importingWorkspace, setImportingWorkspace] = useState(false);
   const { create: createWorkspace } = useWorkspaceMutations();
@@ -106,10 +116,12 @@ export function StepPanel({
     ? `${step.destinationOverride.kind}:${step.destinationOverride.id}`
     : '';
 
-  // Só a etapa de e-mail tem envio: ao entrar no tipo nasce o formulário vazio; ao sair, some (o backend recusa o resto).
+  // Só a etapa de e-mail tem envio e só a HTTP tem requisição: ao entrar no tipo nasce o formulário vazio; ao sair, some
+  // (o backend recusa o resto).
   function changeType(actionType: ActionType) {
     onChange({
       actionType,
+      http: actionType === 'Http' ? (step.http ?? emptyHttp()) : null,
       email:
         actionType === 'Email'
           ? (step.email ?? {
@@ -177,6 +189,14 @@ export function StepPanel({
           />
           {isEmail ? (
             <StepEmailForm step={step} onChange={onChange} />
+          ) : isHttp ? (
+            <StepHttpForm
+              step={step}
+              steps={steps}
+              variables={variables}
+              errors={fieldErrors}
+              onChange={onChange}
+            />
           ) : (
             <InstructionEditor
               value={step.instruction}
@@ -186,7 +206,7 @@ export function StepPanel({
               onCreateField={(name) => onChange({ returnFields: withNewField(step, name) })}
             />
           )}
-          {!isEmail && (
+          {!withoutClaude && (
             <FormGrid $min={200}>
               <Select
                 label="Perfil de modelo"
@@ -214,7 +234,7 @@ export function StepPanel({
               />
             </FormGrid>
           )}
-          {!isEmail && (
+          {!withoutClaude && (
             <WorkspaceAction>
               <span aria-hidden="true" />
               <Button
@@ -292,7 +312,7 @@ export function StepPanel({
             }}
             options={[{ value: '', label: 'Usar o destino da automação' }, ...destinations]}
           />
-          {!isEmail && (
+          {!withoutClaude && (
             <ListEditor
               label="Arquivos de contexto"
               hint="Caminhos relativos ao espaço de trabalho, enviados junto com a instrução (RN-S03)."
@@ -358,7 +378,7 @@ export function StepPanel({
               </FormGrid>
             )}
           </Stack>
-          {!isEmail && <UnrestrictedBox step={step} onChange={onChange} />}
+          {!withoutClaude && <UnrestrictedBox step={step} onChange={onChange} />}
         </Body>
       )}
       {importingWorkspace && (

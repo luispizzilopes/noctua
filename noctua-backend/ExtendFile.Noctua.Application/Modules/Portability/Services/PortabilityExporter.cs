@@ -117,7 +117,7 @@ public class PortabilityExporter
     {
         var document = automation.ToDocument();
         var steps = document.Steps ?? [];
-        var secrets = steps.SelectMany(s => SecretReferences.Extract(s.Instruction)).Distinct().Order().ToList();
+        var secrets = steps.SelectMany(PortabilitySecrets.Of).Distinct().Order().ToList();
 
         // Espaços de trabalho: o nome vira a chave da pendência; os caminhos ficam de fora.
         var pendencies = automation.Pendencies
@@ -143,7 +143,7 @@ public class PortabilityExporter
 
         foreach (var secret in secrets)
         {
-            foreach (var step in steps.Where(s => SecretReferences.Extract(s.Instruction).Contains(secret)))
+            foreach (var step in steps.Where(s => PortabilitySecrets.Of(s).Contains(secret)))
                 Merge(pendencies, PendencyKind.Secret, secret, null, step.Key);
         }
 
@@ -164,7 +164,8 @@ public class PortabilityExporter
                 Repeat: step.Repeat,
                 Unrestricted: step.Unrestricted,
                 Links: step.Links,
-                Email: await lookups.StepEmailAsync(step.Email)));
+                Email: await lookups.StepEmailAsync(step.Email),
+                Http: step.ActionType == ActionType.Http ? step.Http : null));
         }
 
         var triggers = new List<PortableTrigger>();

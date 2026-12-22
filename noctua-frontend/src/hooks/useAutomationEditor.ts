@@ -43,6 +43,7 @@ export function useAutomationEditor(id: string | undefined) {
     loadError: error,
     saving: save.loading,
     saveErrors: save.errors,
+    saveFieldErrors: save.fieldErrors,
     saveDraft,
     reload,
     setAutomation,

@@ -15,5 +15,6 @@ tags: [noctua, adr]
 - [[ADR-09 Formato de exportação e importação]]
 - [[ADR-10 Assistente de automações sem estado e sem ferramentas]]
 - [[ADR-11 Iniciar com o sistema no Windows por tarefa agendada]]
+- [[ADR-12 Etapa HTTP sem LLM e política de destino]]
 
 Decisões de produto: [[Registro de decisões]].

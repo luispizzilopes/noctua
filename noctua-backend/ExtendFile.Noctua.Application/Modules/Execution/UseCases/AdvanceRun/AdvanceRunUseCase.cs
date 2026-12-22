@@ -288,7 +288,11 @@ public class AdvanceRunUseCase : IUseCase
             if (failure.Kind == FailureKind.UsageLimit)
                 run.Queue(now);
             else
-                run.WaitUntil(now + RunBackoff.After(attempts), now);
+            {
+                // Retry-After do servidor (RN-H07) só alonga a espera; nunca a encurta abaixo da crescente.
+                var until = now + RunBackoff.After(attempts);
+                run.WaitUntil(failure.RetryAfterUtc is { } requested && requested > until ? requested : until, now);
+            }
             return;
         }
 

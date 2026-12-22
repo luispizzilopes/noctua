@@ -23,7 +23,8 @@ public record ImportStepSummary(
     bool Unrestricted,
     bool Optional,
     bool Repeats,
-    int Links);
+    int Links,
+    StepHttp? Http = null);
 
 public record ImportTriggerSummary(TriggerType Type, string Description);
 

@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { automationService } from '../services/automation/automationService';
 import type { AutomationDocument } from '../types/automation';
+import { extractFieldErrors } from '../utils/apiError';
 import { useFetch } from './useFetch';
 import { useMutation } from './useMutation';
 
@@ -13,14 +14,23 @@ export function useAutomation(id: string | undefined) {
   return { automation: data, loading: id ? loading : false, error, reload, setAutomation: setData };
 }
 
+// `fieldErrors`: o que a API recusou, por caminho do campo (ex.: "steps[1].http.url"), para ligar a mensagem ao campo na tela.
 export function useSaveAutomation() {
-  return useMutation(
-    useCallback(
-      (id: string | undefined, document: AutomationDocument) =>
-        id ? automationService.update(id, document) : automationService.create(document),
-      [],
-    ),
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const mutation = useMutation(
+    useCallback(async (id: string | undefined, document: AutomationDocument) => {
+      setFieldErrors({});
+      try {
+        return await (id
+          ? automationService.update(id, document)
+          : automationService.create(document));
+      } catch (err) {
+        setFieldErrors(extractFieldErrors(err));
+        throw err;
+      }
+    }, []),
   );
+  return { ...mutation, fieldErrors };
 }
 
 export function useResolvePendency() {

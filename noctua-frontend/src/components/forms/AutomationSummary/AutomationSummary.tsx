@@ -1,8 +1,22 @@
 import { type ReactNode } from 'react';
 import { Chip, Muted, Row } from '../../common';
 import { actionTypes } from '../../../data/actionTypes';
+import type { StepHttp } from '../../../types/automation';
 import type { ImportAutomationSummary } from '../../../services/portability/portabilityService';
 import { Block, Danger, Instruction, Warning } from './AutomationSummary.styles';
+
+// A requisição por inteiro, para a pessoa revisar antes de criar: método, URL, headers, query e body. Segredos aparecem como
+// {segredos.NOME}; o valor nunca chega aqui.
+function describeHttp(http: StepHttp): string {
+  const lines = [`${http.method.toUpperCase()} ${http.url}`];
+  for (const pair of http.query) lines.push(`?${pair.name}=${pair.value}`);
+  for (const pair of http.headers) lines.push(`${pair.name}: ${pair.value}`);
+  if (http.body?.kind === 'Form')
+    for (const pair of http.body.form ?? []) lines.push(`${pair.name}=${pair.value}`);
+  else if (http.body?.text) lines.push('', http.body.text);
+  if (!http.verifyTls) lines.push('', 'ATENÇÃO: a validação do certificado TLS está desligada.');
+  return lines.join('\n');
+}
 
 interface AutomationSummaryProps {
   automation: ImportAutomationSummary;
@@ -44,7 +58,13 @@ export function AutomationSummary({ automation, children }: AutomationSummaryPro
             {step.permissions.pushCode && <Chip tone="warn">Envia código</Chip>}
             {step.unrestricted && <Chip tone="err">Sem restrições</Chip>}
           </Row>
-          <Instruction>{step.instruction}</Instruction>
+          {step.http ? (
+            <Instruction aria-label={`Requisição de ${step.name}`}>
+              {describeHttp(step.http)}
+            </Instruction>
+          ) : (
+            <Instruction>{step.instruction}</Instruction>
+          )}
         </div>
       ))}
       {automation.allowedCommands.length > 0 && (

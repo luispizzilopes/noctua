@@ -31,7 +31,7 @@ Toda execução termina em um estado final e entrega ao usuário o retorno do Cl
 
 ## Falhas e novas tentativas
 - **RN-E05.** Cada etapa tem tempo máximo (padrão: 30 min; código: 90 min). Ao estourar, a etapa é interrompida e conta como falha.
-- **RN-E06.** Falhas temporárias (limite de uso, rede, modelo indisponível) geram nova tentativa com espera crescente, até o máximo configurado (padrão: 3). Falhas de configuração não geram nova tentativa.
+- **RN-E06.** Falhas temporárias (limite de uso, rede, modelo indisponível) geram nova tentativa com espera crescente, até o máximo configurado (padrão: 3). Falhas de configuração não geram nova tentativa. A etapa HTTP segue a mesma política, com POST e PATCH sem repetição por padrão ([[Etapas HTTP]], RN-H07).
 - **RN-E07.** Depois de 5 execuções seguidas com "Falhou", a automação passa para "Suspensa por erro" e o usuário é avisado.
 - **RN-E08.** O usuário pode **reexecutar** uma execução terminada, em qualquer estado final (exceto "Pulada"): do início, a partir da etapa que falhou ou a partir de qualquer etapa que ela percorreu (RN-E12). A nova execução usa a mesma versão da automação da original, mesmo que exista uma mais nova, e referencia a original. Uma execução ainda em andamento precisa ser cancelada antes.
 

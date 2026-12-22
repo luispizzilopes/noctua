@@ -58,7 +58,13 @@ public static class ActionTypeCatalog
         new ActionTypeProfile(ActionType.Email, "E-mail",
             PermissionSet.Blocked,
             [new("assunto", ReturnFieldType.Text), new("destinatarios", ReturnFieldType.TextList)],
-            Defaults.DefaultStepDurationMinutes, false)
+            Defaults.DefaultStepDurationMinutes, false),
+
+        // Sem permissões, modelo nem espaço; o retorno (status, cabecalhos, corpo, duracao_ms) é padrão, e os campos declarados são do usuário.
+        new ActionTypeProfile(ActionType.Http, "HTTP",
+            PermissionSet.Blocked,
+            [],
+            Defaults.DefaultHttpStepDurationMinutes, false)
     }.ToDictionary(p => p.Type);
 
     public static IReadOnlyCollection<ActionTypeProfile> All => Profiles.Values.ToList();

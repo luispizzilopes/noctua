@@ -515,7 +515,7 @@ public partial class PortabilityImporter
                 keys.Add(step.Key);
             }
 
-            foreach (var secret in SecretReferences.Extract(step.Instruction))
+            foreach (var secret in PortabilitySecrets.Of(step.Instruction, step.ActionType == ActionType.Http ? step.Http : null))
             {
                 if (!secretSteps.TryGetValue(secret, out var keys))
                     secretSteps[secret] = keys = [];
@@ -544,7 +544,8 @@ public partial class PortabilityImporter
                 Unrestricted: false,
                 UnrestrictedConfirmation: null,
                 Links: step.Links,
-                Email: await ResolveStepEmailAsync(step, label, warnings, cancellationToken)));
+                Email: await ResolveStepEmailAsync(step, label, warnings, cancellationToken),
+                Http: await ResolveStepHttpAsync(step, label, warnings, cancellationToken)));
         }
 
         var existingTriggers = replacing?.Triggers.ToList() ?? [];
@@ -679,6 +680,34 @@ public partial class PortabilityImporter
 
         var format = templateId is null && email?.Format is { } f && Enum.IsDefined(f) ? f : EmailFormat.PlainText;
         return new StepEmail(accountId, email?.Recipients ?? [], templateId, email?.Subject, format);
+    }
+
+    /// <summary>
+    /// A requisição vai como veio: segredos ficam por nome (RN-H15) e a allowlist da instância nunca é ampliada pelo arquivo (RN-H11).
+    /// Avisa quando o destino é de rede interna e não está liberada aqui, o que faz a execução falhar até a pessoa liberá-lo.
+    /// </summary>
+    private async Task<StepHttp?> ResolveStepHttpAsync(PortableStep step, string label, List<string> warnings, CancellationToken cancellationToken)
+    {
+        if (step.ActionType != ActionType.Http)
+            return null;
+
+        var http = step.Http;
+        if (http is null || string.IsNullOrWhiteSpace(http.Url) || http.Url.Contains('{')
+            || !Uri.TryCreate(http.Url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+            return http;
+
+        var host = uri.Host.Trim('[', ']');
+        var internalHost = host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                           || (System.Net.IPAddress.TryParse(host, out var address) && DestinationRules.IsInternal(address));
+        if (!internalHost)
+            return http;
+
+        var settings = await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken);
+        var allowed = settings.HttpHosts.Select(h => DestinationRules.ParseAllowedHost(h).Entry).OfType<AllowedHost>();
+        if (!DestinationRules.IsAllowed(allowed, host, uri.Port))
+            warnings.Add($"{label} chama {host}:{uri.Port}, que é de rede interna e não está na lista de hosts permitidos desta instância: a execução falha até você liberar o host em Configurações (o arquivo não altera essa lista).");
+
+        return http;
     }
 
     private async Task<Guid?> ResolveProfileAsync(string? name, string label, LocalNames names, List<string> warnings, CancellationToken cancellationToken)

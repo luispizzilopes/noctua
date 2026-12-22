@@ -12,5 +12,8 @@ public enum FailureKind
     Timeout = 5,
 
     /// <summary>O retorno não seguiu o formato pedido, mesmo depois das correções (RN-S13).</summary>
-    InvalidOutput = 6
+    InvalidOutput = 6,
+
+    /// <summary>Falha que repetir não resolve (ex.: HTTP 403, resposta grande demais), mas que não é de configuração (RN-H06).</summary>
+    Permanent = 7
 }

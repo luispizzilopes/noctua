@@ -84,7 +84,7 @@ public class PortabilityExportTests : IDisposable
         Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);
         Assert.Equal("novas-features-do-kerdos.noctua.json", response.Content.Headers.ContentDisposition.FileName?.Trim('"') ?? response.Content.Headers.ContentDisposition.FileNameStar);
         Assert.Equal("application/json", response.Content.Headers.ContentType!.MediaType);
-        Assert.Equal(2, root.GetProperty("formatVersion").GetInt32());
+        Assert.Equal(3, root.GetProperty("formatVersion").GetInt32());
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("noctuaVersion").GetString()));
         Assert.Equal(DateTimeKind.Utc, root.GetProperty("exportedAt").GetDateTime().Kind);
         Assert.Equal(1, root.GetProperty("automations").GetArrayLength());

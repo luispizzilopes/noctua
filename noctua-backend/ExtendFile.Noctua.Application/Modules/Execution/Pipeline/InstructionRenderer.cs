@@ -26,7 +26,7 @@ public sealed record RenderContext(
 /// </summary>
 public static partial class InstructionRenderer
 {
-    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|([a-z][a-z0-9_]*))\}")]
+    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*(?:\.[A-Za-z0-9_\-]+)*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
     public static ErrorOr<string> Render(string text, RenderContext context) => Render(text, context, escape: null);
@@ -134,11 +134,19 @@ public static partial class InstructionRenderer
         if (field.Length == 0 || field == "resumo")
             return output.Summary;
 
+        // "corpo.id" ou "corpo.itens.0.nome": o primeiro trecho é o campo; o resto desce pelo JSON (RN-H08).
+        var path = field.Split('.');
         try
         {
             using var fields = JsonDocument.Parse(string.IsNullOrWhiteSpace(output.FieldsJson) ? "{}" : output.FieldsJson);
-            if (fields.RootElement.TryGetProperty(field, out var value))
-                return value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
+            if (fields.RootElement.TryGetProperty(path[0], out var value))
+            {
+                for (var i = 1; i < path.Length && value.ValueKind != JsonValueKind.Undefined; i++)
+                    value = Descend(value, path[i]);
+
+                if (value.ValueKind != JsonValueKind.Undefined)
+                    return value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
+            }
         }
         catch (JsonException)
         {
@@ -147,6 +155,17 @@ public static partial class InstructionRenderer
 
         errors.Add(Invalid($"A etapa \"{stepKey}\" não retornou o campo \"{field}\" ({original})."));
         return original;
+    }
+
+    private static JsonElement Descend(JsonElement element, string segment)
+    {
+        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(segment, out var property))
+            return property;
+
+        if (element.ValueKind == JsonValueKind.Array && int.TryParse(segment, out var index) && index >= 0 && index < element.GetArrayLength())
+            return element[index];
+
+        return default;
     }
 
     private static Error Invalid(string description) => Error.Validation("Step.Instruction", description);

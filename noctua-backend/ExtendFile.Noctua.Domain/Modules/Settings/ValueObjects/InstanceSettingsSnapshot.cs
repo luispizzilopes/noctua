@@ -11,4 +11,9 @@ public sealed record InstanceSettingsSnapshot(
     DailyDigest DailyDigest,
     Guid? DefaultModelProfileId = null,
     string? AuthorName = null,
-    bool OsAlertsEnabled = false);
+    bool OsAlertsEnabled = false,
+    IReadOnlyList<string>? HttpHostAllowlist = null)
+{
+    /// <summary>Hosts (e porta opcional) que as etapas HTTP podem alcançar mesmo sendo de rede interna (RN-H11).</summary>
+    public IReadOnlyList<string> HttpHosts => HttpHostAllowlist ?? [];
+}

@@ -139,7 +139,8 @@ public static partial class StepResultContract
         => "O bloco noctua-result da sua resposta tem problemas:\n- " + string.Join("\n- ", problems)
            + "\nResponda apenas com o bloco noctua-result corrigido, sem refazer o trabalho.";
 
-    private static string? Check(ReturnField field, JsonNode value)
+    /// <summary>Confere o valor contra o tipo e a faixa do campo; o problema em português, ou nulo se estiver certo.</summary>
+    public static string? Check(ReturnField field, JsonNode value)
     {
         var kind = value.GetValueKind();
         switch (field.Type)

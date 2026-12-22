@@ -322,18 +322,23 @@ public partial class Automation
             var links = (document.Links ?? []).Select(l => l with { To = Rename(l.To?.Trim() ?? string.Empty, renames) }).ToList();
 
             var email = ValidateStepEmail(document, instruction, path, errors);
+            var http = ValidateStepHttp(document, path, errors);
+            CheckHttpReturnFields(document.ActionType, document.ReturnFields ?? [], path, errors);
 
             if (permissions.IsError || schema.IsError)
                 continue;
 
             result.Add((id, new StepSpec(key, name, instruction, document.ActionType, document.ModelProfileId, document.WorkspaceId,
                 permissions.Value, duration, document.MaxRetries, schema.Value.Fields, contextFiles, document.DestinationOverride,
-                document.Optional, repeat, unrestricted, i, email), links));
+                document.Optional, repeat, unrestricted, i, email, http), links));
         }
 
         // Ligações e grafo: só com as etapas básicas válidas, para os caminhos não se perderem.
         if (result.Count == list.Count)
+        {
             ValidateGraph(result, errors);
+            ValidateHttpReferences(result, errors);
+        }
 
         return result;
     }
@@ -473,7 +478,7 @@ public partial class Automation
                 graphLinks.Add(new GraphLink(link.To, link.Condition));
             }
 
-            graph.Add(new GraphStep(spec.Key, spec.Name, spec.ReturnFields, spec.Repeat, graphLinks));
+            graph.Add(new GraphStep(spec.Key, spec.Name, StepHttp.WithImplicitFields(spec.ActionType, spec.ReturnFields), spec.Repeat, graphLinks));
         }
 
         errors.AddRange(FlowGraphValidator.Validate(graph));

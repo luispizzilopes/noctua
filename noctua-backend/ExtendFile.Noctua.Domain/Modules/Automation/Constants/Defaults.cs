@@ -29,6 +29,7 @@ public static class Defaults
     public const int MaxStepDurationMinutes = 60 * 24;
     public const int DefaultStepDurationMinutes = 30;       // todos os tipos, exceto Código
     public const int DefaultCodeStepDurationMinutes = 90;
+    public const int DefaultHttpStepDurationMinutes = 10;
     public const int MaxRetriesMin = 0;
     public const int MaxRetriesMax = 10;
     public const int MaxRunsLimit = 1_000_000;

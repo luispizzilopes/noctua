@@ -81,7 +81,7 @@ ExtendFile.Noctua.Application/
 ```
 
 Pontos de `Execution`:
-- `Pipeline/`: `StepExecutionPipeline` e seus passos em `Steps/` (`ResolveModelProfileStep`, `ResolvePermissionsStep`, `PrepareWorkspaceStep`, `RenderInstructionStep`, `SendEmailStep`, `InvokeClaudeStep`, `ValidateOutputStep`, `CollectArtifactsStep`). Ver [[Motor de Execução]].
+- `Pipeline/`: `StepExecutionPipeline` e seus passos em `Steps/` (`ResolveModelProfileStep`, `ResolvePermissionsStep`, `PrepareWorkspaceStep`, `RenderInstructionStep`, `SendEmailStep`, `SendHttpStep`, `InvokeClaudeStep`, `ValidateOutputStep`, `CollectArtifactsStep`). Ver [[Motor de Execução]].
 - `Conditions/`: avaliação de condições, inclusive em linguagem natural.
 - `Delivery/`: entrega do resultado como tarefas (`TaskDestinations`, `TaskCreationStrategies`, `TaskDeliveryService`).
 - `Services/`: `RunAdmissionService`, `RunDefinitionLoader`, `RunCancellationService`, `QueueStatusProvider`.

@@ -12,7 +12,7 @@ tags: [adr]
 Automações, perfis de modelo e estruturas de quadros precisam ser compartilhados e levados para outra máquina (RN-A12). Cada instância é local e as automações pedem permissões amplas; por isso o arquivo não pode carregar segredos, histórico nem dados da máquina (RN-A13) e a importação precisa ser transparente (RN-A14). Este ADR fecha o item "Definir formato do arquivo de exportação" do [[Registro de decisões]].
 
 ## Decisão
-Arquivo JSON UTF-8 com extensão `.noctua.json`, até **5 MB**, nomes em camelCase e enums como texto. A `formatVersion` da instância é **2** (RN-A16); a versão 2 acrescentou `definition.folder` (caminho relativo da pasta, até 3 níveis, RN-A17) e a versão 1 continua sendo lida sem conversão.
+Arquivo JSON UTF-8 com extensão `.noctua.json`, até **5 MB**, nomes em camelCase e enums como texto. A `formatVersion` da instância é **3** (RN-A16); a versão 2 acrescentou `definition.folder` (caminho relativo da pasta, até 3 níveis, RN-A17) e a versão 3 acrescentou `definition.steps[].http` (a requisição da etapa HTTP, com as referências `{segredos.NOME}` por nome e nunca valores, RN-H15). As versões 1 e 2 continuam sendo lidas sem conversão.
 
 ```json
 {

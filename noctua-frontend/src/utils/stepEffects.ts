@@ -9,7 +9,7 @@ const COMMANDS_BY_DEFAULT: ActionType[] = ['Code'];
 export function stepHasExternalEffect(
   step: Pick<StepDocument, 'actionType' | 'permissions' | 'unrestricted'>,
 ): boolean {
-  if (step.unrestricted || step.actionType === 'Email') return true;
+  if (step.unrestricted || step.actionType === 'Email' || step.actionType === 'Http') return true;
 
   const permissions = step.permissions;
   if (!permissions) {
