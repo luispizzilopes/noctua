@@ -40,9 +40,9 @@ noctua/
 │   │   ├── build.sh           ← build do frontend → copia para wwwroot → dotnet publish (--runtime, --self-contained, --zip)
 │   │   ├── dev.sh             ← sobe backend (dotnet watch) e frontend (vite) juntos
 │   │   ├── install-service.sh · uninstall-service.sh   ← launchd (macOS) / systemd de usuário (Linux)
-│   │   └── lib/common.sh      ← mensagens, confirmação, detecção de sistema, apelido no /etc/hosts
+│   │   └── lib/common.sh · owl.sh   ← mensagens, confirmação, detecção de sistema, apelido no /etc/hosts · a coruja que enche enquanto instala
 │   └── windows/               ← os mesmos, em PowerShell (.ps1), com tarefa agendada no lugar do serviço
-│       └── lib/common.ps1
+│       └── lib/common.ps1 · owl.ps1
 ├── .github/workflows/ci.yml   ← build e testes de backend e frontend (Windows, macOS e Linux), instaladores em --dry-run e pacote win-x64
 ├── CLAUDE.md                  ← visão do monorepo e links para os CLAUDE.md de cada lado
 ├── README.md

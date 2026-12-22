@@ -12,6 +12,7 @@
 #   --linger       Linux: inicia no boot, mesmo sem login
 #   --skip-build   usa o dist/noctua já gerado
 #   --dry-run      só mostra o que seria feito
+#   NOCTUA_OWL=0   (variável de ambiente) desliga a coruja que enche enquanto instala; ela só aparece num terminal
 #
 # O Noctua escuta só em 127.0.0.1:15000 e usa o `claude` instalado e autenticado por você.
 set -euo pipefail
@@ -33,7 +34,7 @@ parse_args() {
       --linger) linger=1; shift ;;
       --skip-build) skip_build=1; shift ;;
       --dry-run) dry=1; shift ;;
-      -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) echo "Opção desconhecida: $1 (use --help)" >&2; exit 2 ;;
     esac
   done
@@ -64,13 +65,14 @@ ensure_dotnet() {
   confirm "Instalar o .NET 10 em ~/.dotnet (instalador oficial da Microsoft, sem sudo)?" s \
     || die "Instale o SDK do .NET 10 (https://dot.net) e rode de novo."
   local installer; installer="$(mktemp -t dotnet-install.XXXXXX)"
+  say "Instalando o .NET 10"
   run curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$installer"
   run bash "$installer" --channel 10.0
   rm -f "$installer"
 }
 
 check_requirements() {
-  say "Conferindo requisitos"
+  step "Conferindo requisitos" 0 10 20
   if (( ! skip_build )); then
     check_node
     ensure_dotnet
@@ -90,19 +92,19 @@ build_app() {
     [[ -d "$ROOT/dist/noctua" ]] || die "--skip-build, mas dist/noctua não existe. Rode sem --skip-build."
     return 0
   fi
-  say "Compilando (interface e servidor; leva alguns minutos na primeira vez)"
+  step "Compilando (leva alguns minutos na primeira vez)" 10 75 90
   run "$UNIX_SCRIPTS/build.sh" --runtime "$rid" --self-contained
 }
 
 # ---------- 3. copiar para a pasta fixa (troca atômica: nunca fica meio instalado)
 
 copy_app() {
-  say "Copiando para $app"
-  if (( dry )); then echo "[dry-run] parar o serviço e copiar dist/noctua para $app"; return 0; fi
+  step "Copiando para $app" 75 82 6
+  if (( dry )); then info "[dry-run] parar o serviço e copiar dist/noctua para $app"; return 0; fi
   stop_service
   mkdir -p "$prefix"
   rm -rf "$prefix/app.new" "$prefix/app.old"
-  cp -R "$ROOT/dist/noctua" "$prefix/app.new"
+  run cp -R "$ROOT/dist/noctua" "$prefix/app.new"
   if [[ -d "$app" ]]; then mv "$app" "$prefix/app.old"; fi
   mv "$prefix/app.new" "$app"
   rm -rf "$prefix/app.old"
@@ -112,28 +114,38 @@ copy_app() {
 # ---------- 4. iniciar com o sistema
 
 register_service() {
-  say "Registrando para iniciar com o sistema"
+  step "Registrando para iniciar com o sistema" 82 88 5
   local args=(--dir "$app" --home "$data_home")
   (( linger )) && args+=(--linger)
   (( start )) || args+=(--no-start)
-  if (( dry )); then echo "[dry-run] scripts/unix/install-service.sh ${args[*]}"; return 0; fi
-  "$UNIX_SCRIPTS/install-service.sh" "${args[@]}"
+  if (( dry )); then info "[dry-run] scripts/unix/install-service.sh ${args[*]}"; return 0; fi
+  if (( linger )); then
+    # --linger pode pedir a senha de administrador: a coruja espera, e o que o script disser aparece normalmente.
+    owl_pause
+    "$UNIX_SCRIPTS/install-service.sh" "${args[@]}"
+    owl_resume
+  else
+    run "$UNIX_SCRIPTS/install-service.sh" "${args[@]}"
+  fi
 }
 
 # ---------- 5. nome local
 
 setup_hosts() {
   (( hosts )) || return 0
-  say "Nome local $NOCTUA_NAME"
+  step "Nome local $NOCTUA_NAME" 88 92 3
   if hosts_has_entry; then
-    echo "  $HOSTS_FILE já tem o apelido."
+    info "  $HOSTS_FILE já tem o apelido."
   elif (( dry )); then
-    echo "[dry-run] gravar '127.0.0.1 $NOCTUA_NAME $HOSTS_TAG' no $HOSTS_FILE (sudo)"
+    info "[dry-run] gravar '127.0.0.1 $NOCTUA_NAME $HOSTS_TAG' no $HOSTS_FILE (sudo)"
   elif confirm "Gravar '$NOCTUA_NAME' no $HOSTS_FILE (pede a senha de administrador; só aponta para esta máquina)?" s; then
-    if hosts_add_entry; then echo "  Apelido gravado."
+    # O sudo pede a senha no terminal: a coruja fica parada até ele terminar.
+    owl_pause
+    if hosts_add_entry; then info "  Apelido gravado."
     else warn "Não consegui gravar no $HOSTS_FILE. Adicione a linha '127.0.0.1 $NOCTUA_NAME' à mão para usar o nome; até lá, use http://127.0.0.1:$NOCTUA_PORT."; fi
+    owl_resume
   else
-    echo "  Pulado. Use http://127.0.0.1:$NOCTUA_PORT."
+    info "  Pulado. Use http://127.0.0.1:$NOCTUA_PORT."
   fi
 }
 
@@ -142,16 +154,17 @@ setup_hosts() {
 wait_for_start() {
   (( start && ! dry )) || return 0
   command -v curl >/dev/null 2>&1 || return 0
-  say "Aguardando o Noctua subir"
+  step "Aguardando o Noctua subir" 92 100 20
   local _
   for _ in $(seq 1 60); do
     curl -fsS -o /dev/null "http://127.0.0.1:$NOCTUA_PORT/api/v1/instance/status/public" 2>/dev/null && return 0
-    sleep 1
+    owl_sleep 1
   done
   warn "O Noctua não respondeu em 60 s. Veja os registros em $data_home/logs (service.err.log)."
 }
 
 print_summary() {
+  owl_done   # a coruja fica inteira na tela; o resumo vem logo abaixo
   echo
   say "Pronto"
   echo "  Acesse:       $(access_url)   (também http://127.0.0.1:$NOCTUA_PORT)"
@@ -169,6 +182,7 @@ open_in_browser() {
 
 main() {
   parse_args "$@"
+  owl_init
   detect_platform
   [[ -n "$prefix" ]] || prefix="$default_prefix"
   app="$prefix/app"
@@ -178,6 +192,7 @@ main() {
   echo "  dados:      $data_home"
   echo "  endereço:   $(access_url)"
 
+  owl_start
   check_requirements
   build_app
   copy_app

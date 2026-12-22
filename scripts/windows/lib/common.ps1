@@ -14,16 +14,31 @@ $HostsAnyPattern = '^\s*127\.0\.0\.1\s+([^#]*\s)?noctua\.internal(\s|$)'
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $WindowsScripts = Join-Path $Root 'scripts\windows'
 
-function Say([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
-function Warn([string]$Text) { Write-Warning $Text }
-function Fail([string]$Text) { throw $Text }
+# A coruja do instalador (lib\owl.ps1): com ela na tela, cada mensagem a pausa, aparece limpa e a coruja volta a carregar.
+. (Join-Path $PSScriptRoot 'owl.ps1')
+
+function Say([string]$Text) {
+    if ($script:OwlActive) { Set-OwlLabel $Text; return }
+    Write-Host "==> $Text" -ForegroundColor Cyan
+}
+# Título de uma etapa: com a coruja, vira o texto dela e a faixa de progresso (DE e ATE em %, SEGUNDOS é o tempo típico).
+function Start-Step([string]$Text, [int]$From, [int]$To, [int]$Seconds = 5) {
+    if ($script:OwlActive) { Set-OwlStep $Text $From $To $Seconds; return }
+    Say $Text
+}
+function Write-Info([string]$Text) { Suspend-Owl; Write-Host $Text; Resume-Owl }
+function Warn([string]$Text) { Suspend-Owl; Write-Warning $Text; Resume-Owl }
+function Fail([string]$Text) { Stop-Owl; throw $Text }
 
 # Pergunta sim/não. Com -Yes responde sim; sem terminal interativo, vale o padrão.
+# Com a coruja na tela, ela para enquanto a pergunta está aberta.
 function Confirm-Step([string]$Question, [bool]$Default = $true) {
     if ($Yes) { return $true }
     if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) { return $Default }
     $hint = if ($Default) { 'S/n' } else { 's/N' }
-    $answer = Read-Host "$Question [$hint]"
+    Suspend-Owl
+    try { $answer = Read-Host "$Question [$hint]" }
+    finally { Resume-Owl }
     if ([string]::IsNullOrWhiteSpace($answer)) { return $Default }
     return $answer -match '^[sSyY]'
 }

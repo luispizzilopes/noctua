@@ -30,6 +30,9 @@ Usa o dist\noctua já gerado.
 
 .PARAMETER DryRun
 Só mostra o que seria feito.
+
+.NOTES
+A coruja que enche enquanto instala só aparece num console; `$env:NOCTUA_OWL = '0'` a desliga.
 #>
 [CmdletBinding()]
 param(
@@ -67,15 +70,18 @@ function Install-Dotnet {
     if (-not (Confirm-Step 'Instalar o .NET 10 em ~\.dotnet (instalador oficial da Microsoft, sem administrador)?')) {
         Fail 'Instale o SDK do .NET 10 (https://dot.net) e rode de novo.'
     }
-    if ($DryRun) { Write-Output '[dry-run] baixar https://dot.net/v1/dotnet-install.ps1 e rodar com -Channel 10.0'; return }
-    $installer = Join-Path ([IO.Path]::GetTempPath()) 'dotnet-install.ps1'
-    Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $installer
-    & $installer -Channel 10.0
-    Remove-Item -Force $installer
+    if ($DryRun) { Write-Info '[dry-run] baixar https://dot.net/v1/dotnet-install.ps1 e rodar com -Channel 10.0'; return }
+    Say 'Instalando o .NET 10'
+    Invoke-Owl -Description 'a instalação do .NET 10' -ArgumentList @() -Block {
+        $installer = Join-Path ([IO.Path]::GetTempPath()) 'dotnet-install.ps1'
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $installer
+        & $installer -Channel 10.0
+        Remove-Item -Force $installer
+    }
 }
 
 function Assert-Requirements {
-    Say 'Conferindo requisitos'
+    Start-Step 'Conferindo requisitos' 0 10 20
     if (-not $SkipBuild) {
         if (-not (Test-NodeVersion)) { Fail 'Falta o Node.js 22.12 ou superior (para compilar a interface). Instale em https://nodejs.org e rode de novo.' }
         if (-not (Test-DotnetSdk10)) { Install-Dotnet }
@@ -101,16 +107,19 @@ function Invoke-Build {
         if (-not (Test-Path (Join-Path $Root 'dist\noctua'))) { Fail '-SkipBuild, mas dist\noctua não existe. Rode sem -SkipBuild.' }
         return
     }
-    Say 'Compilando (interface e servidor; leva alguns minutos na primeira vez)'
-    if ($DryRun) { Write-Output "[dry-run] scripts\windows\build.ps1 -Runtime $Rid -SelfContained"; return }
-    & (Join-Path $WindowsScripts 'build.ps1') -Runtime $Rid -SelfContained
+    Start-Step 'Compilando (leva alguns minutos na primeira vez)' 10 75 90
+    if ($DryRun) { Write-Info "[dry-run] scripts\windows\build.ps1 -Runtime $Rid -SelfContained"; return }
+    Invoke-Owl -Description 'a compilação' -ArgumentList @((Join-Path $WindowsScripts 'build.ps1'), $Rid) -Block {
+        param($Build, $Runtime)
+        & $Build -Runtime $Runtime -SelfContained
+    }
 }
 
 # ---------- 3. copiar para a pasta fixa (troca em duas etapas: nunca fica meio instalado)
 
 function Copy-App {
-    Say "Copiando para $App"
-    if ($DryRun) { Write-Output "[dry-run] parar a tarefa e o processo, copiar dist\noctua para $App"; return }
+    Start-Step "Copiando para $App" 75 82 6
+    if ($DryRun) { Write-Info "[dry-run] parar a tarefa e o processo, copiar dist\noctua para $App"; return }
 
     if (Get-ScheduledTask -TaskName 'Noctua' -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName 'Noctua' -ErrorAction SilentlyContinue }
     Stop-NoctuaProcess $App
@@ -119,7 +128,10 @@ function Copy-App {
     $new = Join-Path $Prefix 'app.new'
     $old = Join-Path $Prefix 'app.old'
     foreach ($leftover in $new, $old) { if (Test-Path $leftover) { Remove-Item -Recurse -Force $leftover } }
-    Copy-Item -Recurse (Join-Path $Root 'dist\noctua') $new
+    Invoke-Owl -Description 'a cópia dos arquivos' -ArgumentList @((Join-Path $Root 'dist\noctua'), $new) -Block {
+        param($Source, $Target)
+        Copy-Item -Recurse $Source $Target
+    }
     if (Test-Path $App) { Move-Item $App $old }
     Move-Item $new $App
     if (Test-Path $old) { Remove-Item -Recurse -Force $old }
@@ -128,45 +140,52 @@ function Copy-App {
 # ---------- 4. iniciar com o sistema
 
 function Register-Autostart {
-    Say 'Registrando para iniciar com o Windows'
+    Start-Step 'Registrando para iniciar com o Windows' 82 88 5
     $serviceArgs = @{ Dir = $App; DataHome = $DataHome }
     if ($NoStart) { $serviceArgs.NoStart = $true }
-    if ($DryRun) { Write-Output "[dry-run] scripts\windows\install-service.ps1 -Dir $App -DataHome $DataHome"; return }
-    & (Join-Path $WindowsScripts 'install-service.ps1') @serviceArgs
+    if ($DryRun) { Write-Info "[dry-run] scripts\windows\install-service.ps1 -Dir $App -DataHome $DataHome"; return }
+    Invoke-Owl -Description 'o registro para iniciar com o Windows' -ArgumentList @((Join-Path $WindowsScripts 'install-service.ps1'), $serviceArgs) -Block {
+        param($Service, $Splat)
+        & $Service @Splat
+    }
 }
 
 # ---------- 5. nome local
 
 function Enable-LocalName {
     if ($NoHosts) { return }
-    Say "Nome local $NoctuaName"
-    if (Test-HostsEntry) { Write-Output '  O arquivo hosts já tem o apelido.'; return }
-    if ($DryRun) { Write-Output "[dry-run] gravar '127.0.0.1 $NoctuaName $HostsTag' no arquivo hosts (pede confirmação do administrador)"; return }
+    Start-Step "Nome local $NoctuaName" 88 92 3
+    if (Test-HostsEntry) { Write-Info '  O arquivo hosts já tem o apelido.'; return }
+    if ($DryRun) { Write-Info "[dry-run] gravar '127.0.0.1 $NoctuaName $HostsTag' no arquivo hosts (pede confirmação do administrador)"; return }
     if (-not (Confirm-Step "Gravar '$NoctuaName' no arquivo hosts (o Windows pede confirmação de administrador; só aponta para esta máquina)?")) {
-        Write-Output "  Pulado. Use http://127.0.0.1:$NoctuaPort."
+        Write-Info "  Pulado. Use http://127.0.0.1:$NoctuaPort."
         return
     }
+    # O Windows pede a confirmação do administrador (UAC) numa janela à parte: a coruja fica parada até ela voltar.
+    Suspend-Owl
     try { Add-HostsEntry } catch { Warn "Não consegui gravar no arquivo hosts: $($_.Exception.Message)" }
-    if (Test-HostsEntry) { Write-Output '  Apelido gravado.' }
+    if (Test-HostsEntry) { Write-Info '  Apelido gravado.' }
     else { Warn "O apelido não foi gravado. Adicione a linha '127.0.0.1 $NoctuaName' ao arquivo hosts para usar o nome; até lá, use http://127.0.0.1:$NoctuaPort." }
+    Resume-Owl
 }
 
 # ---------- 6. conferir que subiu, resumir e abrir
 
 function Wait-ForStart {
     if ($NoStart -or $DryRun) { return }
-    Say 'Aguardando o Noctua subir'
+    Start-Step 'Aguardando o Noctua subir' 92 100 20
     for ($i = 0; $i -lt 60; $i++) {
         try {
             $response = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$NoctuaPort/api/v1/instance/status/public" -TimeoutSec 2
             if ($response.StatusCode -eq 200) { return }
         }
-        catch { Start-Sleep -Seconds 1 }
+        catch { Wait-Owl 1 }
     }
     Warn "O Noctua não respondeu em 60 s. Veja os registros em $DataHome\logs."
 }
 
 function Write-Summary {
+    Complete-Owl   # a coruja fica inteira na tela; o resumo vem logo abaixo
     Write-Output ''
     Say 'Pronto'
     Write-Output "  Acesse:       $(Get-AccessUrl)   (também http://127.0.0.1:$NoctuaPort)"
@@ -177,6 +196,7 @@ function Write-Summary {
 
 function Main {
     Get-Platform
+    Initialize-Owl
     if (-not $Prefix) { $script:Prefix = Get-DefaultPrefix }
     if (-not $DataHome) { $script:DataHome = Get-DefaultDataHome }
     $script:App = Join-Path $Prefix 'app'
@@ -186,12 +206,17 @@ function Main {
     Write-Output "  dados:      $DataHome"
     Write-Output "  endereço:   $(Get-AccessUrl)"
 
-    Assert-Requirements
-    Invoke-Build
-    Copy-App
-    Register-Autostart
-    Enable-LocalName
-    Wait-ForStart
+    Start-Owl
+    try {
+        Assert-Requirements
+        Invoke-Build
+        Copy-App
+        Register-Autostart
+        Enable-LocalName
+        Wait-ForStart
+    }
+    catch { Stop-Owl; throw }   # o erro aparece limpo, sem a coruja por cima
+    finally { try { [Console]::CursorVisible = $true } catch { } }
     Write-Summary
 
     if (-not $NoOpen -and -not $NoStart -and -not $DryRun) { Start-Process (Get-AccessUrl) }

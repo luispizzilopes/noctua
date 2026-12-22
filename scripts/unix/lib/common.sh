@@ -16,10 +16,16 @@ UNIX_SCRIPTS="$ROOT/scripts/unix"
 yes="${yes:-0}"
 dry="${dry:-0}"
 
-say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
-warn() { printf '\033[33maviso:\033[0m %s\n' "$*" >&2; }
-die()  { printf '\033[31merro:\033[0m %s\n' "$*" >&2; exit 1; }
-run()  { if (( dry )); then printf '[dry-run] %s\n' "$*"; else "$@"; fi; }
+# A coruja do instalador (lib/owl.sh): com ela na tela, cada mensagem a pausa, aparece limpa e a coruja volta a carregar.
+source "$(dirname "${BASH_SOURCE[0]}")/owl.sh"
+
+say()  { if (( OWL_ACTIVE )); then owl_label "$*"; else printf '\033[1m==> %s\033[0m\n' "$*"; fi; }
+# Título de uma etapa: com a coruja, vira o texto dela e a faixa de progresso (DE e ATÉ em %, SEGUNDOS é o tempo típico).
+step() { if (( OWL_ACTIVE )); then owl_step "$@"; else say "$1"; fi; }
+info() { owl_pause; printf '%s\n' "$*"; owl_resume; }
+warn() { owl_pause; printf '\033[33maviso:\033[0m %s\n' "$*" >&2; owl_resume; }
+die()  { owl_pause; printf '\033[31merro:\033[0m %s\n' "$*" >&2; exit 1; }
+run()  { if (( dry )); then info "[dry-run] $*"; else owl_run "$@"; fi; }
 
 # Lê UMA tecla (sem precisar de Enter) e a devolve; teclas especiais viram vazio. Alguns terminais mandam o Enter do teclado
 # numérico como uma sequência de escape (ESC O M): ler a linha inteira travaria; aqui a sequência é descartada.
@@ -34,9 +40,17 @@ read_key() {
 }
 
 # Pergunta sim/não com uma tecla. Com --yes responde sim; sem terminal, vale o padrão ($2: s ou n); Enter e teclas
-# desconhecidas também valem o padrão.
+# desconhecidas também valem o padrão. Com a coruja na tela, ela para enquanto a pergunta está aberta.
 confirm() {
   (( yes )) && return 0
+  local status=0
+  owl_pause
+  ask_yes_no "$@" || status=$?
+  owl_resume
+  return "$status"
+}
+
+ask_yes_no() {
   local default="${2:-s}" answer
   if [[ ! -t 0 ]]; then [[ "$default" == "s" ]]; return; fi
   printf '%s [%s] ' "$1" "$([[ $default == s ]] && echo 'S/n' || echo 's/N')"

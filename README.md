@@ -115,6 +115,8 @@ O instalador executa, nesta ordem:
 | 6 | Conferência | Espera até 60 s a instância responder e imprime o resumo. |
 | 7 | Navegador | Abre `http://noctua.internal:15000` (ou `http://127.0.0.1:15000`, se o nome não foi gravado). |
 
+Num terminal, o instalador mostra uma **coruja que vai sendo preenchida** conforme as etapas avançam. Quando há um aviso ou uma pergunta (por exemplo, a do arquivo hosts), a coruja para e some, a mensagem aparece, e ela volta a carregar de onde estava. A saída dos comandos longos (compilação, cópia) fica escondida e só aparece se algum falhar. Sem terminal (CI, redirecionamento) ou com `NOCTUA_OWL=0`, a saída é só o texto de cada etapa.
+
 Nada roda como administrador, exceto a gravação opcional no arquivo hosts, que só acontece com a sua confirmação. Recusar essa etapa não impede o uso, mas `noctua.internal` não é resolvido por nenhum navegador sem a entrada no hosts; sem ela, use `http://127.0.0.1:15000`.
 
 ### Passo 5. Onde cada coisa fica
