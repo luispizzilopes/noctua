@@ -17,3 +17,27 @@ export const Checkbox = styled.input`
   accent-color: var(--accent);
   cursor: pointer;
 `;
+
+export const Description = styled.div`
+  margin-top: 2px;
+`;
+
+export const FolderLabel = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;

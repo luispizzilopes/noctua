@@ -3,6 +3,7 @@ import {
   ArchiveRestore,
   Copy,
   Download,
+  Folder,
   Pause,
   Play,
   RotateCw,
@@ -22,7 +23,7 @@ import { automationStatuses } from '../../../../data/automationStatus';
 import type { AutomationSummaryResponse } from '../../../../services/automation/automationService';
 import { formatDateTime } from '../../../../utils/formatters';
 import { AUTOMATIONS_MIME } from '../FolderTree/FolderTree';
-import { Checkbox, Name, Tags } from './AutomationsTable.styles';
+import { Checkbox, Description, FolderLabel, Name, Tags } from './AutomationsTable.styles';
 
 export type AutomationAction =
   'activate' | 'pause' | 'resume' | 'unarchive' | 'duplicate' | 'export' | 'archive' | 'delete';
@@ -128,8 +129,17 @@ export function AutomationsTable({
               )}
               <td>
                 <Name>{automation.name}</Name>
-                {automation.description && <Muted>{automation.description}</Muted>}
-                {folderPath?.(automation) && <Muted>Pasta: {folderPath(automation)}</Muted>}
+                {automation.description && (
+                  <Description>
+                    <Muted>{automation.description}</Muted>
+                  </Description>
+                )}
+                {folderPath?.(automation) && (
+                  <FolderLabel title={`Pasta: ${folderPath(automation)}`}>
+                    <Folder size={13} aria-hidden="true" />
+                    <span>{folderPath(automation)}</span>
+                  </FolderLabel>
+                )}
                 {automation.tags.length > 0 && (
                   <Tags>
                     {automation.tags.map((tag) => (
