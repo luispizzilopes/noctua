@@ -1,5 +1,8 @@
 using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Settings.Commands.UpdateCallbackSettings;
 using ExtendFile.Noctua.Application.Modules.Settings.Commands.UpdateHttpHosts;
+using ExtendFile.Noctua.Application.Modules.Settings.Queries.GetCallbackSettings;
+using ExtendFile.Noctua.Application.Modules.Settings.Requests.UpdateCallbackSettings;
 using ExtendFile.Noctua.Application.Modules.Settings.Commands.UpdateSettings;
 using ExtendFile.Noctua.Application.Modules.Settings.Queries.GetHttpHosts;
 using ExtendFile.Noctua.Application.Modules.Settings.Queries.GetSettings;
@@ -60,6 +63,27 @@ public class SettingsController : ControllerBase
     public async Task<IActionResult> UpdateHttpHosts([FromBody] UpdateHttpHostsRequest request, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new UpdateHttpHostsCommand(request), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>URL pública base e limites do callback das etapas HTTP (RN-H36, RN-H37)</summary>
+    [HttpGet("callback")]
+    [ProducesResponseType(typeof(CallbackSettingsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetCallbackSettings(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetCallbackSettingsQuery(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    /// <summary>Atualiza a URL pública base (só esquema, host e porta; https salvo host local) e os limites do callback, dentro das faixas seguras</summary>
+    [HttpPut("callback")]
+    [ProducesResponseType(typeof(CallbackSettingsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UpdateCallbackSettings([FromBody] UpdateCallbackSettingsRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new UpdateCallbackSettingsCommand(request), cancellationToken);
         return result.ToActionResult(this);
     }
 }

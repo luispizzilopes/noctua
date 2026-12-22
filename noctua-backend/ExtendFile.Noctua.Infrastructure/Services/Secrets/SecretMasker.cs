@@ -15,20 +15,41 @@ public sealed class SecretMasker : ISecretMasker
     private static readonly JsonSerializerOptions RelaxedJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // Do maior para o menor: um valor que contém outro tem de ser trocado inteiro antes.
-    private readonly string[] _needles;
+    private readonly HashSet<string> _values = new(StringComparer.Ordinal);
+    private volatile string[] _needles;
 
     public SecretMasker(IEnumerable<string> values)
     {
-        var needles = new HashSet<string>(StringComparer.Ordinal);
-
         foreach (var value in values.Where(v => !string.IsNullOrEmpty(v)))
+            _values.Add(value);
+
+        _needles = Build(_values);
+    }
+
+    /// <summary>Acrescenta um valor que só passa a existir durante a execução, como o token de callback (RN-H44).</summary>
+    public void Register(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return;
+
+        lock (_values)
+        {
+            if (_values.Add(value))
+                _needles = Build(_values);
+        }
+    }
+
+    private static string[] Build(IEnumerable<string> values)
+    {
+        var needles = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var value in values)
         {
             needles.Add(value);
             needles.Add(JsonEscaped(value, StrictJson));
             needles.Add(JsonEscaped(value, RelaxedJson));
         }
 
-        _needles = needles
+        return needles
             .OrderByDescending(n => n.Length)
             .ThenBy(n => n, StringComparer.Ordinal)
             .ToArray();

@@ -26,6 +26,12 @@ public static class ConfigurationExtension
 
         services.Configure<HostSettings>(builder.Configuration.GetSection(HostSettings.SectionName));
 
+        // O callback (RN-H36): o endereço local da instância e o limitador de chamadas da rota pública.
+        services.AddSingleton<ExtendFile.Noctua.Domain.Interfaces.Services.ILocalEndpoint>(provider =>
+            new ExtendFile.Noctua.Presentation.Callbacks.LocalEndpoint(
+                provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<HostSettings>>().Value.Port));
+        services.AddSingleton<ExtendFile.Noctua.Presentation.Callbacks.CallbackRateLimiter>();
+
         // Toda rota da API exige o token local; as exceções usam [AllowAnonymous] de forma explícita.
         // Não há CORS: sem AddCors/UseCors nenhuma resposta libera outra origem (RN-P09).
         services

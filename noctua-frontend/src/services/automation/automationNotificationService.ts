@@ -13,6 +13,7 @@ export type NotificationType =
   | 'RunCompleted'
   | 'RunCompletedWithoutAction'
   | 'BudgetReached'
+  | 'CallbackExpiring'
   | 'QuietSummary'
   | 'DailySummary';
 export type NotificationPriority = 'High' | 'Medium' | 'Low';

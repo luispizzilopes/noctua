@@ -2,6 +2,8 @@ using ErrorOr;
 using ExtendFile.Noctua.Application.Common;
 using ExtendFile.Noctua.Application.Interfaces.Realtime;
 using ExtendFile.Noctua.Application.Modules.Automation.Commands.ResumeAutomation;
+using ExtendFile.Noctua.Application.Modules.Callback.Commands;
+using ExtendFile.Noctua.Application.Modules.Callback.Requests;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.ApproveStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RejectStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.RerunRun;
@@ -175,6 +177,13 @@ public class NotificationCommandHandlers :
                     _ => await _mediator.Send(new RerunRunCommand(runId, new RerunRequest()), cancellationToken)
                 };
                 return run.IsError ? run.Errors : Result.Success;
+
+            case NotificationAction.ExtendCallback:
+                if (notification.RunId is not { } callbackRun)
+                    return NotificationErrors.NoRun;
+                // O padrão da ação na notificação é mais 24 h; prazos diferentes a tela da execução permite (RN-H32).
+                var extended = await _mediator.Send(new ExtendCallbackCommand(callbackRun, new ExtendCallbackRequest(24 * 60)), cancellationToken);
+                return extended.IsError ? extended.Errors : Result.Success;
 
             case NotificationAction.Reactivate:
                 if (notification.AutomationId is not { } toResume)

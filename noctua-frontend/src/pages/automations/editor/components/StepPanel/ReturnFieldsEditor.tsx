@@ -60,7 +60,11 @@ export function ReturnFieldsEditor({ step, onChange }: ReturnFieldsEditorProps) 
     return null;
   };
 
-  if (step.actionType === 'Http' || step.actionType === 'HttpPolling')
+  if (
+    step.actionType === 'Http' ||
+    step.actionType === 'HttpPolling' ||
+    step.actionType === 'HttpCallback'
+  )
     return <HttpReturnFields step={step} onChange={onChange} />;
 
   return (
@@ -230,6 +234,8 @@ function HttpReturnFields({ step, onChange }: ReturnFieldsEditorProps) {
     'corpo',
     'duracao_ms',
     'consultas',
+    'query',
+    'recebido_em',
     'sem_resposta',
     'resumo',
     'conteudo',

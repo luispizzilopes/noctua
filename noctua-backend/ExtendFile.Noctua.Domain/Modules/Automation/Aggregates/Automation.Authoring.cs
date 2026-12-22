@@ -324,6 +324,7 @@ public partial class Automation
             var email = ValidateStepEmail(document, instruction, path, errors);
             var http = ValidateStepHttp(document, path, errors);
             var polling = ValidateStepPolling(document, path, errors);
+            var callback = ValidateStepCallback(document, path, errors);
             CheckHttpReturnFields(document.ActionType, document.ReturnFields ?? [], path, errors);
 
             if (permissions.IsError || schema.IsError)
@@ -331,7 +332,7 @@ public partial class Automation
 
             result.Add((id, new StepSpec(key, name, instruction, document.ActionType, document.ModelProfileId, document.WorkspaceId,
                 permissions.Value, duration, document.MaxRetries, schema.Value.Fields, contextFiles, document.DestinationOverride,
-                document.Optional, repeat, unrestricted, i, email, http, polling), links));
+                document.Optional, repeat, unrestricted, i, email, http, polling, callback), links));
         }
 
         // Ligações e grafo: só com as etapas básicas válidas, para os caminhos não se perderem.

@@ -7,7 +7,14 @@ import type {
 import api from '../api/api';
 
 export type NotificationAction =
-  'Approve' | 'Reject' | 'Rerun' | 'Reactivate' | 'RunNow' | 'OpenSettings' | 'GrantPermission';
+  | 'Approve'
+  | 'Reject'
+  | 'Rerun'
+  | 'Reactivate'
+  | 'RunNow'
+  | 'OpenSettings'
+  | 'GrantPermission'
+  | 'ExtendCallback';
 export type NotificationLinkKind = 'None' | 'Run' | 'RunLog' | 'Automation';
 
 export interface NotificationResponse {

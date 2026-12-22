@@ -162,6 +162,7 @@ public class BuildDigestCommandHandler : IRequestHandler<BuildDigestCommand, Err
         NotificationType.MissedRuns => "perda(s) de horário",
         NotificationType.PullRequestOpened => "PR(s) aberto(s)",
         NotificationType.ApprovalExpiring => "aprovação(ões) expirando",
+        NotificationType.CallbackExpiring => "callback(s) expirando ou vencido(s)",
         NotificationType.RunCompleted => "conclusão(ões)",
         NotificationType.RunCompletedWithoutAction => "conclusão(ões) sem ação",
         NotificationType.BudgetReached => "orçamento(s) atingido(s)",

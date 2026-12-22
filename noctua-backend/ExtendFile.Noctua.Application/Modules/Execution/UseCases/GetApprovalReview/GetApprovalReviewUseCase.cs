@@ -51,6 +51,6 @@ public class GetApprovalReviewUseCase : IUseCase
             new ReviewPermissionsResponse(permissions.ReadFiles, permissions.WriteFiles, permissions.DeleteFiles, permissions.WebAccess,
                 permissions.AllowedSites, permissions.AllowedCommands, permissions.AllowedMcpServers, permissions.PushCode),
             workspace, approval.ExpiresAtUtc, approval.OnExpire, approval.ExtensionCount, approval.MaxExtensions,
-            ApprovalEffects.HttpOf(step));
+            ApprovalEffects.HttpOf(step, (await _unitOfWork.InstanceSettingsRepository.GetSnapshotAsync(cancellationToken)).CallbackConfig.PublicBaseUrl is not null));
     }
 }

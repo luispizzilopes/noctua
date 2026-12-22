@@ -22,6 +22,7 @@ tags: [noctua, decisoes]
 | 2026-12-22 | Pastas, etiquetas e lote | Pastas de até 3 níveis (excluir sobe o conteúdo, nunca apaga automações); etiquetas cadastradas sem diferenciar caixa, com cor, renomear e mesclar; ações em lote por seleção, pasta ou etiqueta com resultado por automação; formato de exportação passa à versão 2 (pasta e etiquetas por nome) | RN-A04, RN-A17 a RN-A22 |
 | 2026-12-22 | Etapa HTTP sem LLM | Tipo de ação que envia requisição sem o Claude; destino decidido na conexão (anti-SSRF) com allowlist da instância; POST/PATCH sem repetição por padrão; corpo bruto não guardado | RN-H01 a RN-H15, [[ADR-12 Etapa HTTP sem LLM e política de destino]] |
 | 2026-12-22 | Polling como espera agendada pela fila | Cada consulta é uma passagem pela fila; entre consultas a execução fica Aguardando, sem vaga; `PollDueJob` com tick de 5 s; falha de consulta fora de RN-E06 | RN-H16 a RN-H28, [[ADR-13 Polling como espera agendada pela fila]] |
+| 2026-12-22 | Callback de uso único com rota pública mínima | Única rota fora do Bearer, token derivado e guardado como hash, consumo atômico, `Host` público só nessa rota; webhook como gatilho continua fora | RN-H29 a RN-H44, [[ADR-14 Callback de uso único com rota pública mínima]] |
 
 ## Próximos passos
 - [ ] Revisar o protótipo e ajustar regras que surgirem

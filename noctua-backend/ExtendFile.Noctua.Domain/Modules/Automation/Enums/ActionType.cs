@@ -18,5 +18,8 @@ public enum ActionType
     Http = 9,
 
     /// <summary>Não chama o Claude: envia uma requisição inicial opcional e consulta um endpoint até uma condição de término (RN-H16).</summary>
-    HttpPolling = 10
+    HttpPolling = 10,
+
+    /// <summary>Não chama o Claude: envia uma requisição e espera o serviço chamar de volta uma rota de uso único (RN-H29).</summary>
+    HttpCallback = 11
 }

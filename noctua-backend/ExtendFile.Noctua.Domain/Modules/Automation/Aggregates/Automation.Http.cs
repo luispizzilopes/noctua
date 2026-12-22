@@ -38,6 +38,20 @@ public partial class Automation
         return StepPollingRules.Validate(source, $"{path}.polling", errors, document.ReturnFields);
     }
 
+    /// <summary>Só a etapa do tipo HTTP com callback tem a definição de callback (RN-H29); o resto é conferido por <see cref="StepCallbackRules"/>.</summary>
+    private static StepCallback? ValidateStepCallback(StepDocument document, string path, List<Error> errors)
+    {
+        if (document.ActionType != ActionType.HttpCallback)
+        {
+            if (document.Callback is not null)
+                errors.Add(AutomationErrors.Invalid($"{path}.callback", "Só etapas do tipo HTTP com callback têm essa definição."));
+            return null;
+        }
+
+        var source = document.Callback ?? new StepCallback(new StepHttp(HttpVerb.Post, string.Empty, [], []));
+        return StepCallbackRules.Validate(source, $"{path}.callback", errors, document.ReturnFields);
+    }
+
     /// <summary>Nomes que o retorno da etapa HTTP já preenche: não podem ser campos declarados (RN-H08).</summary>
     private static void CheckHttpReturnFields(ActionType type, IEnumerable<ReturnField> fields, string path, List<Error> errors)
     {
@@ -45,6 +59,7 @@ public partial class Automation
         {
             ActionType.Http => StepHttp.OutputFields,
             ActionType.HttpPolling => StepPolling.OutputFields,
+            ActionType.HttpCallback => StepCallback.OutputFields,
             _ => null
         };
         if (reserved is null)
@@ -62,7 +77,9 @@ public partial class Automation
     {
         ValidateInitialResponseReferences(steps, errors);
 
-        if (steps.All(s => s.Spec.Http is null && s.Spec.Polling is null))
+        ValidateCallbackMarkers(steps, errors);
+
+        if (steps.All(s => s.Spec.Http is null && s.Spec.Polling is null && s.Spec.Callback is null))
             return;
 
         var specByKey = steps.GroupBy(s => s.Spec.Key).ToDictionary(g => g.Key, g => g.First().Spec);
@@ -74,7 +91,7 @@ public partial class Automation
         for (var i = 0; i < steps.Count; i++)
         {
             var spec = steps[i].Spec;
-            var texts = spec.Http?.Texts() ?? spec.Polling?.Texts();
+            var texts = spec.Http?.Texts() ?? spec.Polling?.Texts() ?? spec.Callback?.Texts();
             if (texts is null)
                 continue;
 
@@ -131,13 +148,47 @@ public partial class Automation
            || (field == "itens" && source.Repeat is not null)   // lista de resultados de um bloco de repetição (RN-S19)
            || (source.ActionType == ActionType.Http && StepHttp.OutputFields.Contains(field))
            || (source.ActionType == ActionType.HttpPolling && StepPolling.OutputFields.Contains(field))
+           || (source.ActionType == ActionType.HttpCallback && StepCallback.OutputFields.Contains(field))
            || source.ReturnFields.Any(f => f.Name == field);
 
     private static IEnumerable<string> AvailableFields(StepSpec source)
         => Defaults.StandardReturnFields
-            .Concat(source.ActionType == ActionType.Http ? StepHttp.OutputFields : source.ActionType == ActionType.HttpPolling ? StepPolling.OutputFields : [])
+            .Concat(source.ActionType == ActionType.Http ? StepHttp.OutputFields : source.ActionType == ActionType.HttpPolling ? StepPolling.OutputFields : source.ActionType == ActionType.HttpCallback ? StepCallback.OutputFields : [])
             .Concat(source.ReturnFields.Select(f => f.Name))
             .Distinct();
+
+    /// <summary>
+    /// <c>{callback.url}</c> e <c>{callback.token}</c> só existem na requisição da própria etapa de callback (RN-H30): em qualquer
+    /// outra etapa, ou na instrução, salvar é recusado.
+    /// </summary>
+    private static void ValidateCallbackMarkers(List<(Guid Id, StepSpec Spec, IReadOnlyList<LinkDocument> Links)> steps, List<Error> errors)
+    {
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var spec = steps[i].Spec;
+            var texts = new List<string> { spec.Instruction };
+            texts.AddRange(spec.Http?.Texts() ?? []);
+            texts.AddRange(spec.Polling?.Texts() ?? []);
+
+            if (spec.ActionType != ActionType.HttpCallback && texts.Any(t => t.Contains("{callback.", StringComparison.Ordinal)))
+                errors.Add(AutomationErrors.Invalid($"steps[{i}]",
+                    $"A etapa \"{spec.Name}\" usa {{callback.…}}, que só existe na requisição de uma etapa HTTP com callback."));
+        }
+    }
+
+    private static void CheckCallback(Step step, string path, string label, ActivationContext context, List<Error> errors)
+    {
+        var callback = step.Callback;
+        if (callback is null || string.IsNullOrWhiteSpace(callback.Request.Url))
+        {
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.callback.request.url", $"{label} precisa da URL da requisição."));
+            return;
+        }
+
+        foreach (var secret in callback.Texts().SelectMany(t => ExtendFile.Noctua.Domain.Modules.Secret.Services.SecretReferences.Extract(t))
+                     .Distinct().Where(s => !context.SecretNames.Contains(s)))
+            errors.Add(AutomationErrors.ActivationProblem($"{path}.callback", $"{label} usa o segredo {secret}, que não existe no cofre."));
+    }
 
     private static void CheckPolling(Step step, string path, string label, ActivationContext context, List<Error> errors)
     {

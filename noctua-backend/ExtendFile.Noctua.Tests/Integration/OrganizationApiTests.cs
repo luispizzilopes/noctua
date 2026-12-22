@@ -421,7 +421,7 @@ public class OrganizationApiTests : IAsyncLifetime
         var (root, _) = await ExportAsync(Client, automation);
 
         var definition = root.GetProperty("automations")[0].GetProperty("definition");
-        Assert.Equal(4, root.GetProperty("formatVersion").GetInt32());
+        Assert.Equal(5, root.GetProperty("formatVersion").GetInt32());
         Assert.Equal("Projetos/Kerdos", definition.GetProperty("folder").GetString());
         Assert.Equal(["ia", "Kerdos"], definition.GetProperty("tags").EnumerateArray().Select(t => t.GetString()!).ToArray());
     }

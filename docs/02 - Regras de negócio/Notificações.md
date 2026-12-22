@@ -25,6 +25,7 @@ Todas as notificações são geradas e exibidas pelo próprio Noctua, na interfa
 | Execuções perdidas por máquina desligada | Média | Ligada | Executar agora |
 | PR aberto | Média | Ligada | Abrir PR |
 | Aprovação expirando em 1 h | Média | Ligada | Aprovar ou rejeitar |
+| Callback expirando em 1 h ou vencido sem resposta | Média | Ligada | Prorrogar (RN-H43) |
 | Execução concluída | Baixa | Desligada | Abrir resultado |
 | Execução concluída sem ação | Baixa | Desligada | Abrir resultado |
 | Orçamento da automação atingido | Baixa | Ligada | Abrir configuração |

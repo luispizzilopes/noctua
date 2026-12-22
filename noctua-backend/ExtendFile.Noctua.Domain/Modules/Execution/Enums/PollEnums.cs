@@ -8,7 +8,10 @@ public enum WaitReason
     Approval = 2,
 
     /// <summary>Entre duas consultas de uma etapa de polling (RN-H23).</summary>
-    Polling = 3
+    Polling = 3,
+
+    /// <summary>Esperando o serviço chamar de volta o endereço de uma etapa HTTP com callback (RN-H32).</summary>
+    Callback = 4
 }
 
 public enum PollPhase
@@ -24,4 +27,13 @@ public enum PollAttemptResult
     Success = 2,
     Failure = 3,
     Error = 4
+}
+
+/// <summary>Em que pé está a espera de um callback (RN-H30, RN-H38).</summary>
+public enum CallbackStatus
+{
+    Pending = 1,
+    Consumed = 2,
+    Expired = 3,
+    Cancelled = 4
 }

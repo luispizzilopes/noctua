@@ -32,7 +32,8 @@ export type ActionType =
   | 'Free'
   | 'Email'
   | 'Http'
-  | 'HttpPolling';
+  | 'HttpPolling'
+  | 'HttpCallback';
 export type AutomationStatus = 'Draft' | 'Active' | 'Paused' | 'Suspended' | 'Archived';
 export type PendencyKind = 'Workspace' | 'Secret';
 export type WorkspaceKind = 'Folder' | 'Repository';
@@ -200,6 +201,47 @@ export const emptyPolling = (): StepPolling => ({
   onExpire: 'Expire',
 });
 
+export type CallbackOnExpire = 'Expire' | 'Continue';
+export type CallbackSenderKind = 'SharedSecret' | 'HmacSha256';
+
+// Validação do remetente do callback (RN-H35): o NOME do segredo no cofre, nunca o valor (RN-P10).
+export interface CallbackSender {
+  kind: CallbackSenderKind;
+  header: string;
+  secretName: string;
+}
+
+// Só nas etapas do tipo HTTP com callback (RN-H29 a RN-H35): a requisição inicial aceita {callback.url} e {callback.token};
+// o serviço chama de volta e o corpo recebido vira o retorno da etapa. A condição de falha usa `corpo.campo`, `cabecalhos.nome` e `query.nome`.
+export interface StepCallback {
+  request: StepHttp;
+  deadlineMinutes: number;
+  onExpire: CallbackOnExpire;
+  maxExtensions: number;
+  failure: Condition[];
+  sender?: CallbackSender | null;
+  storeBody: boolean;
+}
+
+export const CALLBACK_LIMITS = {
+  defaultDeadlineMinutes: 24 * 60,
+  maxDeadlineMinutes: 30 * 24 * 60,
+  defaultMaxExtensions: 3,
+  maxExtensions: 10,
+};
+
+export const CALLBACK_PATH = '/api/v1/callbacks/';
+
+export const emptyCallback = (): StepCallback => ({
+  request: { ...emptyHttp(), method: 'Post' },
+  deadlineMinutes: CALLBACK_LIMITS.defaultDeadlineMinutes,
+  onExpire: 'Expire',
+  maxExtensions: CALLBACK_LIMITS.defaultMaxExtensions,
+  failure: [],
+  sender: null,
+  storeBody: false,
+});
+
 export interface StepDocument {
   key: string;
   name: string;
@@ -222,6 +264,7 @@ export interface StepDocument {
   email?: StepEmail | null;
   http?: StepHttp | null;
   polling?: StepPolling | null;
+  callback?: StepCallback | null;
 }
 
 export interface Schedule {

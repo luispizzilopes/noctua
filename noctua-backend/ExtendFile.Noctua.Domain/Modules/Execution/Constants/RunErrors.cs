@@ -52,6 +52,18 @@ public static class RunErrors
     public static Error PollTooSoon(int seconds) => Error.Conflict(
         "Run.PollTooSoon", $"A última consulta terminou há menos de {seconds} segundos. Espere um pouco para consultar de novo.");
 
+    /// <summary>A resposta única e genérica da rota de callback: nunca diz se o token existe, expirou ou foi consumido (RN-H36).</summary>
+    public static readonly Error CallbackRejected = Error.NotFound("Callback.Rejected", "Não encontrado.");
+
+    public static readonly Error NotWaitingForCallback = Error.Conflict(
+        "Run.NotWaitingForCallback", "Essa execução não está esperando um callback.");
+
+    public static Error CallbackExtensionLimitReached(int limit) => Error.Conflict(
+        "Run.CallbackExtensionLimitReached", $"A espera já foi prorrogada {limit} vez(es), o limite da etapa.");
+
+    public static readonly Error InvalidCallbackExtension = Error.Validation(
+        "extension", "Informe uma prorrogação de 1 minuto a 30 dias.");
+
     public static readonly Error NotAwaitingApproval = Error.Conflict(
         "Run.NotAwaitingApproval", "Essa execução não está aguardando aprovação.");
 

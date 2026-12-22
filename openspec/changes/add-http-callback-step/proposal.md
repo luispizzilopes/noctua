@@ -18,6 +18,7 @@ Esta é a terceira de três changes (`add-http-sync-step`, `add-http-polling-ste
 - **Consumo atômico** do token: duas chamadas simultâneas retomam a execução uma única vez.
 - **Callback manual** na tela da execução, para depuração, registrado com o usuário.
 - Notificações para espera prestes a vencer, vencida e recebida; eventos em tempo real.
+- O **assistente de automações** cria e edita a etapa de callback (RN-I13): prompt, guarda da proposta e catálogo com a presença da URL pública.
 - Regras **RN-H29 a RN-H44**, mudança em `Fora de escopo.md` (webhook como gatilho continua fora; aguardar callback entra) e ADR.
 
 ## Capabilities

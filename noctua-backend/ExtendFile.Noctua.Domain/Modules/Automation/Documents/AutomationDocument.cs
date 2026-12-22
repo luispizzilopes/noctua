@@ -59,6 +59,7 @@ public sealed record EntryColumnDocument(TaskRunState State, Guid ColumnId);
 /// <param name="Email">Só nas etapas do tipo E-mail: conta, destinatários e modelo; a mensagem simples é a <paramref name="Instruction"/>.</param>
 /// <param name="Http">Só nas etapas do tipo HTTP: a requisição (RN-H02).</param>
 /// <param name="Polling">Só nas etapas do tipo HTTP com polling: requisições, condições e limites (RN-H16).</param>
+/// <param name="Callback">Só nas etapas do tipo HTTP com callback: requisição, prazo, remetente e condição de falha (RN-H29).</param>
 /// <param name="Links">Saídas da etapa, na ordem em que as condições são avaliadas (RN-S15).</param>
 public sealed record StepDocument(
     string Key,
@@ -81,7 +82,8 @@ public sealed record StepDocument(
     IReadOnlyList<LinkDocument>? Links = null,
     StepEmail? Email = null,
     StepHttp? Http = null,
-    StepPolling? Polling = null);
+    StepPolling? Polling = null,
+    StepCallback? Callback = null);
 
 /// <summary>Confirmação dupla do modo "sem restrições": o aceite e o nome da etapa digitado pelo usuário (RN-P04).</summary>
 public sealed record UnrestrictedConfirmation(bool Confirmed, string StepName);

@@ -22,7 +22,9 @@ public static class RequestPipelineConfigurationExtension
 
     public static void AddRequestPipelineConfigurations(this WebApplication app)
     {
-        // O guarda de Host vem antes de tudo (inclusive arquivos estáticos e Swagger).
+        // O roteamento só escolhe o endpoint: o guarda de Host precisa dele para aceitar o Host público apenas na rota de callback
+        // (RN-H36), e vem antes de tudo o que responde (arquivos estáticos, Swagger, autenticação e a API).
+        app.UseRouting();
         app.UseMiddleware<HostGuardMiddleware>();
         app.UseMiddleware<ErrorMiddleware>();
 
@@ -30,7 +32,6 @@ public static class RequestPipelineConfigurationExtension
         app.UseStaticFiles();
         app.UseSwaggerConfiguration();
 
-        app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
 

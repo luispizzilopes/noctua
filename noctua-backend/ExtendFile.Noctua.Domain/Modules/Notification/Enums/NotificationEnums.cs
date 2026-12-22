@@ -16,6 +16,9 @@ public enum NotificationType
     RunCompletedWithoutAction = 11,
     BudgetReached = 12,
 
+    /// <summary>A espera de um callback vence em 1 h ou venceu sem chamada (RN-H43).</summary>
+    CallbackExpiring = 13,
+
     /// <summary>Resumo do que chegou durante o horário de silêncio (RN-N08).</summary>
     QuietSummary = 20,
 
@@ -44,7 +47,10 @@ public enum NotificationAction
     OpenSettings = 6,
 
     /// <summary>Só navega: a permissão da etapa que teve a ação bloqueada.</summary>
-    GrantPermission = 7
+    GrantPermission = 7,
+
+    /// <summary>Prorroga a espera de um callback (RN-H43, RN-S28).</summary>
+    ExtendCallback = 8
 }
 
 /// <summary>Para onde o atalho da notificação leva.</summary>

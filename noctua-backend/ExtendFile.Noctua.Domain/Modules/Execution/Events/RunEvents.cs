@@ -63,3 +63,17 @@ public record BudgetReached(Guid AutomationId, ExtendFile.Noctua.Domain.Modules.
 /// <summary>Uma consulta de uma etapa de polling terminou (RN-H24); alimenta o tempo real, depois do commit.</summary>
 public record PollAttemptRecorded(
     Guid RunId, Guid AutomationId, string StepKey, Guid StepRunId, int Number, int? HttpStatus, PollAttemptResult Result, DateTime? NextPollAtUtc) : IDomainEvent;
+
+/// <summary>A execução parou esperando o callback de uma etapa (RN-H32); alimenta o tempo real.</summary>
+public record CallbackWaiting(Guid RunId, Guid AutomationId, string StepKey, Guid StepRunId, DateTime ExpiresAtUtc) : IDomainEvent;
+
+/// <summary>O callback chegou e consumiu o token (RN-H38); alimenta o tempo real, nunca leva o token.</summary>
+public record CallbackReceived(Guid RunId, Guid AutomationId, string StepKey, Guid StepRunId, bool Manual) : IDomainEvent;
+
+/// <summary>Falta até 1 h para o prazo da espera de callback vencer (RN-H43); emitido uma vez por prazo.</summary>
+public record CallbackExpiringSoon(Guid RunId, Guid AutomationId, string StepKey, DateTime ExpiresAtUtc) : IDomainEvent;
+
+/// <summary>O prazo da espera de callback venceu sem chamada (RN-H32); <paramref name="Followed"/> diz se a execução segue com <c>sem_resposta</c>.</summary>
+public record CallbackExpired(Guid RunId, Guid AutomationId, string StepKey, bool Followed) : IDomainEvent;
+
+public record CallbackExtended(Guid RunId, Guid AutomationId, string StepKey, DateTime ExpiresAtUtc) : IDomainEvent;

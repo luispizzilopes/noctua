@@ -93,6 +93,22 @@ export const runService = {
     await api.post(`/api/v1/runs/${id}/steps/${stepRunId}/poll-now`);
   },
 
+  // Prorroga a espera de um callback pendente, de 1 minuto a 30 dias por vez, até o limite da etapa (RN-H32); 409 se já concluiu.
+  async extendCallback(id: string, minutes: number): Promise<{ expiresAtUtc: string }> {
+    const { data } = await api.post<{ expiresAtUtc: string }>(
+      `/api/v1/runs/${id}/callback/extend`,
+      {
+        minutes,
+      },
+    );
+    return data;
+  },
+
+  // Callback manual (RN-H40): consome o token de verdade e fica registrado com o usuário; dispensa a validação do remetente.
+  async simulateCallback(id: string, stepRunId: string, body: string): Promise<void> {
+    await api.post(`/api/v1/runs/${id}/steps/${stepRunId}/callback/simulate`, { body });
+  },
+
   async rerun(id: string, fromFailedStep: boolean): Promise<RunResponse> {
     const { data } = await api.post<RunResponse>(`/api/v1/runs/${id}/rerun`, { fromFailedStep });
     return data;

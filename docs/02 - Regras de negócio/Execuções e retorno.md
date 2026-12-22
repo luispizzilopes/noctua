@@ -12,7 +12,7 @@ Toda execução termina em um estado final e entrega ao usuário o retorno do Cl
 | Agendada | Gatilho previsto, ainda não chegou a hora | Não |
 | Na fila | Hora chegou, aguardando vaga | Não |
 | Em andamento | Alguma etapa está rodando | Não |
-| Aguardando | Entre etapas, por atraso ou horário configurado, ou entre consultas de uma etapa de polling (motivo "consultando", com a próxima consulta prevista; [[Etapas HTTP]], RN-H23) | Não |
+| Aguardando | Entre etapas, por atraso ou horário configurado, ou entre consultas de uma etapa de polling (motivo "consultando", com a próxima consulta prevista; [[Etapas HTTP]], RN-H23) ou esperando o callback de uma etapa HTTP com callback (motivo "chamada", com o prazo; RN-H32) | Não |
 | Aguardando aprovação | Ligação exige aprovação manual | Não |
 | Concluída | Todas as etapas terminaram com sucesso | Sim |
 | Concluída sem ação | Uma condição de cascata foi falsa | Sim |

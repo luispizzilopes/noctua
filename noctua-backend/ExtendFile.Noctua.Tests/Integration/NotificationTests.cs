@@ -314,7 +314,7 @@ public class NotificationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_preferences_list_the_twelve_types_with_priority_and_what_can_be_turned_off()
+    public async Task The_preferences_list_the_thirteen_types_with_priority_and_what_can_be_turned_off()
     {
         var id = await _kit.CreateAutomationAsync(steps: [Step("pesquisa")]);
         await ReadAsync(await _kit.Client.PutAsJsonAsync($"/api/v1/automations/{id}/notification-preferences",
@@ -323,7 +323,7 @@ public class NotificationTests : IAsyncLifetime
         var settings = await ReadAsync(await _kit.Client.GetAsync($"/api/v1/automations/{id}/notification-preferences"));
 
         var preferences = settings.GetProperty("preferences").EnumerateArray().ToDictionary(p => p.GetProperty("type").GetString()!);
-        Assert.Equal(12, preferences.Count);
+        Assert.Equal(13, preferences.Count);
         Assert.False(preferences["PullRequestOpened"].GetProperty("enabled").GetBoolean());
         Assert.True(preferences["RunCompleted"].GetProperty("enabled").GetBoolean());
         Assert.False(preferences["RunFailed"].GetProperty("configurable").GetBoolean());

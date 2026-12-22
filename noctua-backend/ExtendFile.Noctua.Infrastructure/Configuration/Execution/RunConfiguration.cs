@@ -45,6 +45,7 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(x => x.NextWorkspaceId);
         builder.Property(x => x.ResumeAtUtc);
         builder.Property(x => x.WaitReason).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.LastCallbackAtUtc);
         builder.Property(x => x.CancellationRequested).IsRequired();
         builder.Property(x => x.CancellationReason);
         builder.Property(x => x.PartialChanges).IsRequired().HasJsonConversion();
@@ -155,6 +156,34 @@ public class RunConfiguration : IEntityTypeConfiguration<Run>
             attempt.Property(a => a.ManualBy).HasMaxLength(100);
             attempt.Property(a => a.Summary).HasMaxLength(StepPollAttempt.SummaryMaxLength);
             attempt.HasIndex(a => new { a.StepRunId, a.Number });
+        });
+
+        // A espera de um callback guarda só o hash do token (RN-H30): o índice único é a busca da rota pública (RN-H36); o composto, o job de vencimento.
+        builder.OwnsMany(x => x.CallbackWaits, wait =>
+        {
+            wait.ToTable("CallbackWaits");
+            wait.WithOwner().HasForeignKey("RunId");
+            wait.HasKey(w => w.Id);
+            wait.Property(w => w.Id).ValueGeneratedNever();
+            wait.Property(w => w.StepRunId).IsRequired();
+            wait.Property(w => w.StepKey).IsRequired().HasMaxLength(100);
+            wait.Property(w => w.ItemIndex);
+            wait.Property(w => w.Revision).IsRequired();
+            wait.Property(w => w.TokenHash).IsRequired().HasMaxLength(64);
+            wait.Property(w => w.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
+            wait.Property(w => w.CreatedAtUtc).IsRequired();
+            wait.Property(w => w.ExpiresAtUtc).IsRequired();
+            wait.Property(w => w.Extensions).IsRequired();
+            wait.Property(w => w.MaxExtensions).IsRequired();
+            wait.Property(w => w.FollowOnExpire).IsRequired();
+            wait.Property(w => w.WarnedAtUtc);
+            wait.Property(w => w.Accepted).IsRequired();
+            wait.Property(w => w.ConsumedAtUtc);
+            wait.Property(w => w.PayloadJson);
+            wait.Property(w => w.ReceivedManually).IsRequired();
+            wait.Property(w => w.ReceivedBy).HasMaxLength(100);
+            wait.HasIndex(w => w.TokenHash).IsUnique();
+            wait.HasIndex(w => new { w.Status, w.ExpiresAtUtc });
         });
 
         builder.OwnsMany(x => x.ConditionEvaluations, evaluation =>

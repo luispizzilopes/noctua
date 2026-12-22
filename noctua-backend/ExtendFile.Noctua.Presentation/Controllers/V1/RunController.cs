@@ -1,4 +1,6 @@
 using Asp.Versioning;
+using ExtendFile.Noctua.Application.Modules.Callback.Commands;
+using ExtendFile.Noctua.Application.Modules.Callback.Requests;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.ApproveStep;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.CancelRun;
 using ExtendFile.Noctua.Application.Modules.Execution.Commands.ExtendApproval;
@@ -111,6 +113,32 @@ public class RunController : ControllerBase
     {
         var result = await _mediator.Send(new ResumePollCommand(id, Manual: true, StepRunId: stepRunId), cancellationToken);
         return result.IsError ? result.ToActionResult(this) : NoContent();
+    }
+
+    /// <summary>Callback manual (RN-H40): entrega à espera um corpo e headers escolhidos, dispensa a validação do remetente e consome o token como um callback real; 409 sem espera pendente</summary>
+    [HttpPost("runs/{id:guid}/steps/{stepRunId:guid}/callback/simulate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> SimulateCallback(Guid id, Guid stepRunId, [FromBody] SimulateCallbackRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new SimulateCallbackCommand(id, stepRunId, request), cancellationToken);
+        return result.IsError ? result.ToActionResult(this) : NoContent();
+    }
+
+    /// <summary>Prorroga a espera de callback pendente, de 1 minuto a 30 dias por vez, até o limite da etapa (RN-H32); 409 com a espera concluída ou no limite</summary>
+    [HttpPost("runs/{id:guid}/callback/extend")]
+    [ProducesResponseType(typeof(ExtendedCallbackResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ExtendCallback(Guid id, [FromBody] ExtendCallbackRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new ExtendCallbackCommand(id, request), cancellationToken);
+        return result.IsError ? result.ToActionResult(this) : Ok(new ExtendedCallbackResponse(result.Value));
     }
 
     /// <summary>Resumo de efeitos da aprovação pendente: permissões, comandos, sites e espaço de trabalho da etapa que será liberada</summary>

@@ -12,8 +12,12 @@ public sealed record InstanceSettingsSnapshot(
     Guid? DefaultModelProfileId = null,
     string? AuthorName = null,
     bool OsAlertsEnabled = false,
-    IReadOnlyList<string>? HttpHostAllowlist = null)
+    IReadOnlyList<string>? HttpHostAllowlist = null,
+    CallbackSettings? Callback = null)
 {
     /// <summary>Hosts (e porta opcional) que as etapas HTTP podem alcançar mesmo sendo de rede interna (RN-H11).</summary>
     public IReadOnlyList<string> HttpHosts => HttpHostAllowlist ?? [];
+
+    /// <summary>URL pública base e limites do callback (RN-H36, RN-H37).</summary>
+    public CallbackSettings CallbackConfig => Callback ?? CallbackSettings.Default;
 }

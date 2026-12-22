@@ -12,6 +12,8 @@ tags: [noctua, arquitetura, seguranca]
 | Vazamento de segredos | Cofre com Data Protection; segredos substituídos só no momento da execução; mascarados em logs | RN-P10 |
 | Etapa fora do escopo | Diretório de trabalho fixo + `--allowedTools` + bloqueio de pastas sensíveis | RN-P01 a RN-P03 |
 | Credenciais da conta Claude | Nunca lidas nem guardadas | Princípio 2 |
+| Rota de entrada do callback | Única rota fora do Bearer; token de uso único derivado e guardado como hash, resposta genérica idêntica, 202 sem eco, limite de corpo, rate limit por token e por origem, sem CORS, validação opcional do remetente | RN-H30, RN-H35 a RN-H38 |
+| Token de callback em logs | Caminho mascarado (`/api/v1/callbacks/••••`), token no mascarador da execução | RN-H44 |
 
 ## Token local
 - Gerado na primeira execução, mostrado uma vez na tela de configuração inicial e guardado só como hash (mesmo padrão do PAT `kdp_` do Kerdos, aqui `nct_`).
@@ -23,3 +25,10 @@ tags: [noctua, arquitetura, seguranca]
 - Consequência assumida: quem alcança `127.0.0.1:15000` consegue um token. Ele protege contra sites (checagem de `Origin`, `Host` e CORS fechado), não contra outro processo ou usuário da mesma máquina, que já alcança o banco e o `--reset-token`.
 - `ExtendFile.Noctua.Presentation --reset-token` continua existindo: apaga todos os tokens e libera a configuração inicial.
 - `Host` aceito: só `127.0.0.1:<porta>`, `localhost:<porta>` e `noctua.internal:<porta>`. Outros subdomínios de `.internal` não passam. No Vite de desenvolvimento, o proxy precisa de `changeOrigin: true`.
+
+## Rota de callback (exceção ao Bearer)
+- `POST|PUT /api/v1/callbacks/{token}` é a **única** rota fora do Bearer além da configuração inicial e da sessão. Ela é marcada pelo atributo `PublicCallbackEndpoint`; um teste de arquitetura lista as rotas anônimas e falha com qualquer outra.
+- O `HostGuardMiddleware` aceita o `Host` da URL pública base (configurada em Configurações) **somente** nessa rota. Todas as outras, o hub e a interface continuam só com `127.0.0.1`, `localhost` e `noctua.internal`, então um nome apontado para `127.0.0.1` por DNS rebinding só alcança a rota que exige o token.
+- O token tem 32 bytes (`HMAC-SHA256(callbackKey, stepRunId)`, chave em `keys/`), vale para uma chamada e fica no banco só como `SHA-256`. Token inexistente, consumido, expirado ou cancelado seguem o mesmo caminho de código e dão a mesma resposta.
+- Limites: corpo de 1 MB (até 5 MB), 10 chamadas por minuto por token e 60 por origem. O `X-Forwarded-For` **não** é confiado (decisão explícita): atrás de túnel o IP é o do túnel, então o limite por token é o que protege a espera e o por origem é um teto grosseiro.
+- A rota não emite token de sessão, não lê dados da instância e não chama outra rota.

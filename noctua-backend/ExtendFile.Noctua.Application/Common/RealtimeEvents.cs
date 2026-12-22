@@ -15,4 +15,13 @@ public static class RealtimeEvents
 
     /// <summary>Uma consulta de uma etapa de polling terminou (RN-H24).</summary>
     public const string PollAttempt = "poll-attempt";
+
+    /// <summary>A execução parou esperando o callback de uma etapa (RN-H32).</summary>
+    public const string CallbackWaiting = "callback-waiting";
+
+    /// <summary>O callback chegou (RN-H38); nunca leva o token.</summary>
+    public const string CallbackReceived = "callback-received";
+
+    public const string CallbackExpired = "callback-expired";
+    public const string CallbackExtended = "callback-extended";
 }

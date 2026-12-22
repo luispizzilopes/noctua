@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Interfaces.Logger;
+using ExtendFile.Noctua.Presentation.Callbacks;
 using ExtendFile.Noctua.Presentation.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -37,7 +38,7 @@ public class ErrorMiddleware
         {
             // Requisição malformada ou grande demais (ex.: definição de automação acima de 1 MB): erro do cliente, não do servidor.
             _logger.LogWarn(ex, "Requisição recusada em {Method} {Path}: {Reason}",
-                context.Request.Method, context.Request.Path.Value ?? string.Empty, ex.Message);
+                context.Request.Method, CallbackPaths.Mask(context.Request.Path.Value), ex.Message);
 
             var tooLarge = ex.StatusCode == StatusCodes.Status413PayloadTooLarge;
             var problem = new ProblemDetails
@@ -54,7 +55,7 @@ public class ErrorMiddleware
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro inesperado em {Method} {Path} (trace {TraceId})",
-                context.Request.Method, context.Request.Path.Value ?? string.Empty, context.TraceIdentifier);
+                context.Request.Method, CallbackPaths.Mask(context.Request.Path.Value), context.TraceIdentifier);
 
             if (context.Response.HasStarted)
                 throw;

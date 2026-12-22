@@ -48,6 +48,22 @@ export interface HttpHostsResponse {
   hosts: string[];
 }
 
+// URL pública base e limites do callback das etapas HTTP (RN-H36, RN-H37). Sem URL pública, o endereço é o local e só chamadas
+// da própria máquina chegam.
+export interface CallbackSettings {
+  publicBaseUrl: string | null;
+  maxBodyBytes: number;
+  maxPerTokenPerMinute: number;
+  maxPerOriginPerMinute: number;
+  defaultDeadlineMinutes: number;
+  maxDeadlineMinutes: number;
+}
+
+export interface CallbackSettingsResponse extends CallbackSettings {
+  /** O endereço usado enquanto não há URL pública, só para exibir o exemplo. */
+  localBaseUrl: string;
+}
+
 export const settingsService = {
   async get(): Promise<SettingsResponse> {
     const { data } = await api.get<SettingsResponse>('/api/v1/settings');
@@ -67,6 +83,17 @@ export const settingsService = {
   // A lista completa: o que não for enviado deixa de ser permitido.
   async updateHttpHosts(hosts: string[]): Promise<HttpHostsResponse> {
     const { data } = await api.put<HttpHostsResponse>('/api/v1/settings/http-hosts', { hosts });
+    return data;
+  },
+
+  async getCallback(): Promise<CallbackSettingsResponse> {
+    const { data } = await api.get<CallbackSettingsResponse>('/api/v1/settings/callback');
+    return data;
+  },
+
+  // O documento completo: só esquema, host e porta na URL pública; os limites precisam estar nas faixas seguras.
+  async updateCallback(payload: CallbackSettings): Promise<CallbackSettingsResponse> {
+    const { data } = await api.put<CallbackSettingsResponse>('/api/v1/settings/callback', payload);
     return data;
   },
 };

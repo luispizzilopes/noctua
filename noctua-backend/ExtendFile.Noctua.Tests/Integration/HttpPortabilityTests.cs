@@ -63,7 +63,7 @@ public class HttpPortabilityTests : IAsyncLifetime
 
         Assert.DoesNotContain(SecretValue, text);
         using var json = JsonDocument.Parse(text);
-        Assert.Equal(4, json.RootElement.GetProperty("formatVersion").GetInt32());
+        Assert.Equal(5, json.RootElement.GetProperty("formatVersion").GetInt32());
         var automation = json.RootElement.GetProperty("automations")[0];
         var http = automation.GetProperty("definition").GetProperty("steps")[0].GetProperty("http");
         Assert.Equal("Post", http.GetProperty("method").GetString());
@@ -151,7 +151,7 @@ public class HttpPortabilityTests : IAsyncLifetime
     [Fact]
     public async Task An_older_instance_format_version_message_applies_to_files_newer_than_it_can_read()
     {
-        var content = System.Text.Encoding.UTF8.GetBytes("""{"formatVersion":5,"automations":[{"name":"x","definition":{}}]}""");
+        var content = System.Text.Encoding.UTF8.GetBytes("""{"formatVersion":6,"automations":[{"name":"x","definition":{}}]}""");
 
         var response = await AnalyzeAsync(Client, content);
 
@@ -195,5 +195,89 @@ public class HttpPortabilityTests : IAsyncLifetime
         Assert.Equal(3, polling.GetProperty("maxConsecutiveFailures").GetInt32());
         Assert.Equal("Exponential", polling.GetProperty("backoff").GetString());
         Assert.Equal("Continue", polling.GetProperty("onExpire").GetString());
+    }
+
+    // ---------- callback (RN-H29, RN-H35, RN-H37): a definição inteira viaja, sem token, sem hash, sem URL pública e sem valor de segredo
+
+    private static Dictionary<string, object?> CallbackStep()
+    {
+        var step = Step("espera", instruction: "", type: "HttpCallback");
+        step["callback"] = new
+        {
+            request = new
+            {
+                method = "Post", url = "https://api.exemplo.com/jobs",
+                headers = new object[] { new { name = "Authorization", value = "Bearer {segredos.API_TOKEN}" } }, query = Array.Empty<object>(),
+                body = new { kind = "Json", text = """{"cb":"{callback.url}"}""" }
+            },
+            deadlineMinutes = 90, onExpire = "Continue", maxExtensions = 4,
+            failure = new object[] { new { kind = "Field", field = "corpo.status", @operator = "Equals", value = "failed" } },
+            sender = new { kind = "HmacSha256", header = "X-Signature", secretName = "ASSINATURA" },
+            storeBody = true
+        };
+        return step;
+    }
+
+    [Fact]
+    public async Task A_callback_definition_round_trips_without_token_hash_public_url_or_secret_values()
+    {
+        await SecretAsync(Client);
+        (await Client.PostAsJsonAsync("/api/v1/secrets", new { name = "ASSINATURA", value = SecretValue + "-assinatura" })).EnsureSuccessStatusCode();
+        (await Client.PutAsJsonAsync("/api/v1/settings/callback", new
+        {
+            publicBaseUrl = "https://abc.ngrok.app", maxBodyBytes = 1048576, maxPerTokenPerMinute = 10, maxPerOriginPerMinute = 60,
+            defaultDeadlineMinutes = 1440, maxDeadlineMinutes = 43200
+        })).EnsureSuccessStatusCode();
+        var id = await _kit.CreateAutomationAsync("Origem", steps: [CallbackStep()], activate: false);
+
+        var response = await ExportAsync(Client, new { automationIds = new[] { id } });
+        var file = await response.Content.ReadAsByteArrayAsync();
+        var text = Encoding.UTF8.GetString(file);
+        Assert.DoesNotContain(SecretValue, text);
+        Assert.DoesNotContain("ngrok", text);
+        Assert.DoesNotContain("tokenHash", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/api/v1/callbacks/", text);
+        Assert.Equal(5, JsonDocument.Parse(file).RootElement.GetProperty("formatVersion").GetInt32());
+
+        var imported = await ReadAsync(await ConfirmAsync(Client, file,
+            decisions: [new { kind = "Automation", name = "Origem", action = "Copy", newName = "Copia" }]));
+
+        var copy = await _kit.GetAutomationAsync(imported.GetProperty("createdAutomations")[0].GetProperty("id").GetGuid());
+        var callback = copy.GetProperty("definition").GetProperty("steps")[0].GetProperty("callback");
+        Assert.Equal("https://api.exemplo.com/jobs", callback.GetProperty("request").GetProperty("url").GetString());
+        Assert.Equal("Bearer {segredos.API_TOKEN}", callback.GetProperty("request").GetProperty("headers")[0].GetProperty("value").GetString());
+        Assert.Equal(90, callback.GetProperty("deadlineMinutes").GetInt32());
+        Assert.Equal("Continue", callback.GetProperty("onExpire").GetString());
+        Assert.Equal(4, callback.GetProperty("maxExtensions").GetInt32());
+        Assert.Equal("failed", callback.GetProperty("failure")[0].GetProperty("value").GetString());
+        Assert.Equal("ASSINATURA", callback.GetProperty("sender").GetProperty("secretName").GetString());
+        Assert.Equal("HmacSha256", callback.GetProperty("sender").GetProperty("kind").GetString());
+        Assert.True(callback.GetProperty("storeBody").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Importing_without_the_sender_secret_leaves_a_pendency_and_blocks_only_the_activation()
+    {
+        await SecretAsync(Client);
+        (await Client.PostAsJsonAsync("/api/v1/secrets", new { name = "ASSINATURA", value = "x-assinatura" })).EnsureSuccessStatusCode();
+        var id = await _kit.CreateAutomationAsync("Origem", steps: [CallbackStep()], activate: false);
+        var file = await (await ExportAsync(Client, new { automationIds = new[] { id } })).Content.ReadAsByteArrayAsync();
+
+        using var other = await CreateAsync();
+        await other.SetLimitsAsync();
+        var analysis = await ReadAsync(await AnalyzeAsync(other.Client, file));
+        Assert.Contains("ASSINATURA", analysis.ToString());
+        Assert.Contains("API_TOKEN", analysis.ToString());
+
+        var imported = await ReadAsync(await ConfirmAsync(other.Client, file));
+        var created = imported.GetProperty("createdAutomations")[0].GetProperty("id").GetGuid();
+        Assert.Equal("Draft", (await other.GetAutomationAsync(created)).GetProperty("status").GetString());
+
+        var blocked = await other.Client.PostAsync($"/api/v1/automations/{created}/activate", null);
+        Assert.Equal(HttpStatusCode.BadRequest, blocked.StatusCode);
+        Assert.Contains("ASSINATURA", await blocked.Content.ReadAsStringAsync());
+
+        // Nenhuma espera nasce da importação.
+        Assert.Equal(0, (await ReadAsync(await other.Client.GetAsync("/api/v1/runs?pageSize=10"))).GetProperty("items").GetArrayLength());
     }
 }

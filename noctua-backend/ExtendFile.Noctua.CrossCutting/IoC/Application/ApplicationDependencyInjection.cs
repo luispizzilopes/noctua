@@ -71,6 +71,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<IStepPipelineStep, SendEmailStep>();
         services.AddScoped<IStepPipelineStep, SendHttpStep>();
         services.AddScoped<IStepPipelineStep, PollHttpStep>();
+        services.AddScoped<IStepPipelineStep, AwaitCallbackStep>();
         services.AddScoped<HttpRequestBuilder>();
         services.AddScoped<IStepPipelineStep, ResolveModelProfileStep>();
         services.AddScoped<IStepPipelineStep, PrepareWorkspaceStep>();

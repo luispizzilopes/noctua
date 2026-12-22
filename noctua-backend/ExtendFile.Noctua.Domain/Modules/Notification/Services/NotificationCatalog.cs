@@ -39,6 +39,9 @@ public static class NotificationCatalog
         new NotificationTypeInfo(NotificationType.ApprovalExpiring, NotificationPriority.Medium, true, true, false,
             [NotificationAction.Approve, NotificationAction.Reject], NotificationLinkKind.Run),
 
+        new NotificationTypeInfo(NotificationType.CallbackExpiring, NotificationPriority.Medium, true, true, false,
+            [NotificationAction.ExtendCallback], NotificationLinkKind.Run),
+
         new NotificationTypeInfo(NotificationType.RunCompleted, NotificationPriority.Low, false, true, true,
             [], NotificationLinkKind.Run),
         new NotificationTypeInfo(NotificationType.RunCompletedWithoutAction, NotificationPriority.Low, false, true, true,

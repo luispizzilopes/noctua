@@ -166,7 +166,8 @@ public class PortabilityExporter
                 Links: step.Links,
                 Email: await lookups.StepEmailAsync(step.Email),
                 Http: step.ActionType == ActionType.Http ? step.Http : null,
-                Polling: step.ActionType == ActionType.HttpPolling ? step.Polling : null));
+                Polling: step.ActionType == ActionType.HttpPolling ? step.Polling : null,
+                Callback: step.ActionType == ActionType.HttpCallback ? step.Callback : null));
         }
 
         var triggers = new List<PortableTrigger>();

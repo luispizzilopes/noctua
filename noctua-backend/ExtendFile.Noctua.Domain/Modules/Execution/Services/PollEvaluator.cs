@@ -57,7 +57,8 @@ public static class PollEvaluator
         return retryAfter is { } asked && asked > delay ? asked : delay;
     }
 
-    private static bool Holds(Condition condition, JsonElement root)
+    /// <summary>A condição vale para o documento (<c>status</c>, <c>cabecalhos</c>, <c>corpo</c>...)? Campo ausente é falso, nunca erro.</summary>
+    public static bool Holds(Condition condition, JsonElement root)
         => FieldConditionEvaluator.EvaluateValue(condition, Lookup(root, condition.Field ?? string.Empty));
 
     /// <summary>Caminho com pontos (<c>corpo.itens.0.nome</c>); ausente = nulo.</summary>

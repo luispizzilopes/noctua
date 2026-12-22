@@ -14,8 +14,13 @@ public static class ApprovalEffects
         => step.Permissions ?? ActionTypeCatalog.Get(step.ActionType).Permissions;
 
     /// <summary>Método e host da requisição de uma etapa HTTP (RN-H13). O host vem do texto da URL; se for definido por um marcador, avisa isso.</summary>
-    public static ReviewHttpResponse? HttpOf(StepDocument step)
+    public static ReviewHttpResponse? HttpOf(StepDocument step, bool publicUrlConfigured = false)
     {
+        if (step is { ActionType: ActionType.HttpCallback, Callback: { } callback })
+            return new ReviewHttpResponse(
+                callback.Request.Method.ToString().ToUpperInvariant(), HostOf(callback.Request), !callback.Request.VerifyTls,
+                DeadlineMinutes: callback.DeadlineMinutes, Callback: true, PublicUrlConfigured: publicUrlConfigured);
+
         if (step is { ActionType: ActionType.HttpPolling, Polling: { } polling })
             return new ReviewHttpResponse(
                 polling.Poll.Method.ToString().ToUpperInvariant(), HostOf(polling.Poll), !polling.Poll.VerifyTls

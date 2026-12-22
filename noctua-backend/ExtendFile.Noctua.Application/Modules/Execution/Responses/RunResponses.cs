@@ -35,6 +35,21 @@ public record PollAttemptResponse(
         a.Id, a.StepRunId, a.Number, a.StartedAtUtc, a.DurationMs, a.HttpStatus, a.Result, a.Manual, a.ManualBy, a.Summary);
 }
 
+/// <summary>
+/// A espera de um callback (RN-H32). O token nunca vai na resposta: só o caminho mascarado (RN-H44). O corpo recebido também fica de
+/// fora; quem quiser vê o resumo mascarado no log e o retorno da etapa.
+/// </summary>
+public record CallbackWaitResponse(
+    Guid Id, Guid StepRunId, string StepKey, int? ItemIndex, CallbackStatus Status, bool Accepted, DateTime ExpiresAtUtc, int Extensions,
+    int MaxExtensions, DateTime? WarnedAtUtc, DateTime? ConsumedAtUtc, bool ReceivedManually, string? ReceivedBy, string MaskedPath)
+{
+    public const string MaskedCallbackPath = "/api/v1/callbacks/••••";
+
+    public static CallbackWaitResponse From(CallbackWait w) => new(
+        w.Id, w.StepRunId, w.StepKey, w.ItemIndex, w.Status, w.Accepted, w.ExpiresAtUtc, w.Extensions, w.MaxExtensions, w.WarnedAtUtc,
+        w.ConsumedAtUtc, w.ReceivedManually, w.ReceivedBy, MaskedCallbackPath);
+}
+
 /// <summary>De onde a execução retomada veio e os ajustes que valeram só para ela (RN-E13, RN-E14).</summary>
 public record ResumeOriginResponse(
     Guid RunId, string FromStepKey, string? InstructionOverride, IReadOnlyDictionary<string, string> VariableOverrides);
@@ -57,7 +72,8 @@ public record RunResponse(
     bool CancellationRequested, IReadOnlyList<string> PartialChanges, bool Unrestricted, IReadOnlyList<StepRunResponse> Steps,
     IReadOnlyList<ApprovalResponse> Approvals, IReadOnlyList<ItemRunResponse> Items, IReadOnlyList<OutputVersionResponse> OutputVersions,
     IReadOnlyList<ConditionEvaluationResponse> Evaluations, Guid? OriginRunId = null, Guid? TriggerId = null,
-    ResumeOriginResponse? ResumeOrigin = null, WaitReason? WaitReason = null, IReadOnlyList<PollAttemptResponse>? PollAttempts = null)
+    ResumeOriginResponse? ResumeOrigin = null, WaitReason? WaitReason = null, IReadOnlyList<PollAttemptResponse>? PollAttempts = null,
+    IReadOnlyList<CallbackWaitResponse>? CallbackWaits = null)
 {
     public static RunResponse From(Run run) => new(
         run.Id, run.AutomationId, run.AutomationName, run.AutomationVersion, run.State, run.Trigger, run.IsTest,
@@ -77,7 +93,8 @@ public record RunResponse(
         run.OriginRunId, run.TriggerId,
         run.ResumeOrigin is { } origin ? new ResumeOriginResponse(origin.RunId, origin.FromStepKey, origin.InstructionOverride, origin.VariableOverrides) : null,
         run.WaitReason,
-        run.PollAttempts.OrderBy(a => a.StepRunId).ThenBy(a => a.Number).Select(PollAttemptResponse.From).ToList());
+        run.PollAttempts.OrderBy(a => a.StepRunId).ThenBy(a => a.Number).Select(PollAttemptResponse.From).ToList(),
+        run.CallbackWaits.OrderBy(w => w.CreatedAtUtc).Select(CallbackWaitResponse.From).ToList());
 }
 
 /// <summary>Estado da fila e das execuções, também enviado ao vivo e no status da instância.</summary>

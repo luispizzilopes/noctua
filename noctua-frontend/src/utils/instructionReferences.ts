@@ -96,6 +96,36 @@ export function buildReferences(
       );
     }
 
+    if (ancestor.actionType === 'HttpCallback') {
+      references.push(
+        {
+          insert: `{etapas.${ancestor.key}.corpo}`,
+          group: 'Etapas anteriores',
+          detail: `corpo recebido no callback de ${name}; use .campo para descer no JSON`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.cabecalhos}`,
+          group: 'Etapas anteriores',
+          detail: `cabeçalhos recebidos no callback de ${name}`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.query}`,
+          group: 'Etapas anteriores',
+          detail: `parâmetros da URL do callback de ${name}`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.recebido_em}`,
+          group: 'Etapas anteriores',
+          detail: `quando o callback de ${name} chegou`,
+        },
+        {
+          insert: `{etapas.${ancestor.key}.sem_resposta}`,
+          group: 'Etapas anteriores',
+          detail: `${name} venceu sem resposta (sim/não)`,
+        },
+      );
+    }
+
     for (const field of effectiveFields(ancestor).filter((f) => f.name)) {
       references.push({
         insert: `{etapas.${ancestor.key}.${field.name}}`,

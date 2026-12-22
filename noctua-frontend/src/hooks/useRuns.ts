@@ -43,6 +43,19 @@ export function useRun(id: string) {
   useRealtimeEvent('poll-attempt', (event) => {
     if (event.runId === id) refresh();
   });
+  // A espera de um callback mudou (parou esperando, chegou, venceu ou foi prorrogada): a tela atualiza sozinha (RN-H32, RN-H38).
+  useRealtimeEvent('callback-waiting', (event) => {
+    if (event.runId === id) refresh();
+  });
+  useRealtimeEvent('callback-received', (event) => {
+    if (event.runId === id) refresh();
+  });
+  useRealtimeEvent('callback-expired', (event) => {
+    if (event.runId === id) refresh();
+  });
+  useRealtimeEvent('callback-extended', (event) => {
+    if (event.runId === id) refresh();
+  });
   useOnReconnect(refresh);
 
   return { run: data, loading, error, reload, refresh };
@@ -121,5 +134,27 @@ export function useRunActions() {
   const pollNow = useMutation(
     useCallback((id: string, stepRunId: string) => runService.pollNow(id, stepRunId), []),
   );
-  return { runNow, runTest, cancel, rerun, resume, approve, reject, extendApproval, pollNow };
+  const extendCallback = useMutation(
+    useCallback((id: string, minutes: number) => runService.extendCallback(id, minutes), []),
+  );
+  const simulateCallback = useMutation(
+    useCallback(
+      (id: string, stepRunId: string, body: string) =>
+        runService.simulateCallback(id, stepRunId, body),
+      [],
+    ),
+  );
+  return {
+    runNow,
+    runTest,
+    cancel,
+    rerun,
+    resume,
+    approve,
+    reject,
+    extendApproval,
+    pollNow,
+    extendCallback,
+    simulateCallback,
+  };
 }

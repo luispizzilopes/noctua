@@ -515,7 +515,8 @@ public partial class PortabilityImporter
                 keys.Add(step.Key);
             }
 
-            foreach (var secret in PortabilitySecrets.Of(step.Instruction, step.ActionType == ActionType.Http ? step.Http : null, step.ActionType == ActionType.HttpPolling ? step.Polling : null))
+            foreach (var secret in PortabilitySecrets.Of(step.Instruction, step.ActionType == ActionType.Http ? step.Http : null, step.ActionType == ActionType.HttpPolling ? step.Polling : null,
+                         step.ActionType == ActionType.HttpCallback ? step.Callback : null))
             {
                 if (!secretSteps.TryGetValue(secret, out var keys))
                     secretSteps[secret] = keys = [];
@@ -546,7 +547,8 @@ public partial class PortabilityImporter
                 Links: step.Links,
                 Email: await ResolveStepEmailAsync(step, label, warnings, cancellationToken),
                 Http: await ResolveStepHttpAsync(step, label, warnings, cancellationToken),
-                Polling: await ResolveStepPollingAsync(step, label, warnings, cancellationToken)));
+                Polling: await ResolveStepPollingAsync(step, label, warnings, cancellationToken),
+                Callback: await ResolveStepCallbackAsync(step, label, warnings, cancellationToken)));
         }
 
         var existingTriggers = replacing?.Triggers.ToList() ?? [];
@@ -697,6 +699,16 @@ public partial class PortabilityImporter
             await ResolveStepHttpAsync(request, label, warnings, cancellationToken);
 
         return polling;
+    }
+
+    /// <summary>A definição do callback vai como veio; a requisição passa pelo aviso de destino interno e o segredo do remetente segue por nome, como os demais (RN-H15, RN-H35).</summary>
+    private async Task<StepCallback?> ResolveStepCallbackAsync(PortableStep step, string label, List<string> warnings, CancellationToken cancellationToken)
+    {
+        if (step.ActionType != ActionType.HttpCallback || step.Callback is not { } callback)
+            return null;
+
+        await ResolveStepHttpAsync(callback.Request, label, warnings, cancellationToken);
+        return callback;
     }
 
     private async Task<StepHttp?> ResolveStepHttpAsync(PortableStep step, string label, List<string> warnings, CancellationToken cancellationToken)

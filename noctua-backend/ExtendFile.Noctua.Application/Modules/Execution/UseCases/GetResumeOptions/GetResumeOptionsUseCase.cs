@@ -62,9 +62,15 @@ public class GetResumeOptionsUseCase : IUseCase
     }
 
     private static string? PollingWarning(AutomationDocument definition, string startStepKey)
-        => RunFlow.FindStep(definition, startStepKey) is { ActionType: ActionType.HttpPolling, Polling: { } polling }
-            ? (polling.Initial is null ? string.Empty : "A requisição inicial será enviada de novo. ") + "As consultas recomeçam do zero, e a etapa pode esperar até o prazo todo outra vez."
-            : null;
+        => RunFlow.FindStep(definition, startStepKey) switch
+        {
+            { ActionType: ActionType.HttpPolling, Polling: { } polling }
+                => (polling.Initial is null ? string.Empty : "A requisição inicial será enviada de novo. ") + "As consultas recomeçam do zero, e a etapa pode esperar até o prazo todo outra vez.",
+            // Reexecutar a etapa de callback é uma etapa nova: reenvia a requisição e gera outro endereço (RN-H39).
+            { ActionType: ActionType.HttpCallback }
+                => "A requisição será enviada de novo, com um novo endereço de callback; o anterior deixa de valer, e a etapa pode esperar até o prazo todo outra vez.",
+            _ => null
+        };
 
     /// <summary>O que as passagens reaproveitadas fizeram fora do Noctua: PR, branch, arquivos e links (RN-E14).</summary>
     private static List<ResumeEffectResponse> Effects(IReadOnlyList<ReusedStepRun> reused, Func<string, string> nameOf)

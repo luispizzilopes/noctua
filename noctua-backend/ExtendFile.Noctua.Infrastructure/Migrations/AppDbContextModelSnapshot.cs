@@ -501,6 +501,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.Property<bool>("IsTest")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("LastCallbackAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("LogPurgedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -923,6 +926,10 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Callback")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("DefaultModelProfileId")
                         .HasColumnType("TEXT");
 
@@ -1303,6 +1310,9 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                             b1.Property<Guid>("AutomationId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Callback")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("ContextFiles")
                                 .IsRequired()
                                 .HasColumnType("TEXT");
@@ -1635,6 +1645,87 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                                 .HasForeignKey("RunId");
                         });
 
+                    b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.CallbackWait", "CallbackWaits", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("Accepted")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<DateTime?>("ConsumedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime>("CreatedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime>("ExpiresAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Extensions")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<bool>("FollowOnExpire")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("ItemIndex")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("MaxExtensions")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("PayloadJson")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("ReceivedBy")
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("ReceivedManually")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("Revision")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("RunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Status")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("StepKey")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("StepRunId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("TokenHash")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTime?>("WarnedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.HasIndex("TokenHash")
+                                .IsUnique();
+
+                            b1.HasIndex("Status", "ExpiresAtUtc");
+
+                            b1.ToTable("CallbackWaits", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Execution.Entities.ConditionEvaluation", "ConditionEvaluations", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -1866,6 +1957,8 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         });
 
                     b.Navigation("Approvals");
+
+                    b.Navigation("CallbackWaits");
 
                     b.Navigation("ConditionEvaluations");
 

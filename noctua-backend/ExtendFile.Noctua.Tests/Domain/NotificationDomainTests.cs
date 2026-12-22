@@ -38,9 +38,9 @@ public class NotificationDomainTests
     }
 
     [Fact]
-    public void There_are_twelve_event_types_and_only_completed_and_completed_without_action_start_off()
+    public void There_are_thirteen_event_types_and_only_completed_and_completed_without_action_start_off()
     {
-        Assert.Equal(12, NotificationCatalog.EventTypes.Count);
+        Assert.Equal(13, NotificationCatalog.EventTypes.Count);
         Assert.Equal(
             [NotificationType.RunCompleted, NotificationType.RunCompletedWithoutAction],
             NotificationCatalog.EventTypes.Where(t => !t.DefaultEnabled).Select(t => t.Type).Order());

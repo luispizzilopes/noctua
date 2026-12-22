@@ -70,6 +70,12 @@ public static class ActionTypeCatalog
         new ActionTypeProfile(ActionType.HttpPolling, "HTTP com polling",
             PermissionSet.Blocked,
             [],
+            Defaults.DefaultHttpStepDurationMinutes, false),
+
+        // Como o HTTP: sem permissões, modelo nem espaço. O tempo máximo vale só para a requisição inicial; a espera tem o prazo próprio (RN-H32).
+        new ActionTypeProfile(ActionType.HttpCallback, "HTTP com callback",
+            PermissionSet.Blocked,
+            [],
             Defaults.DefaultHttpStepDurationMinutes, false)
     }.ToDictionary(p => p.Type);
 

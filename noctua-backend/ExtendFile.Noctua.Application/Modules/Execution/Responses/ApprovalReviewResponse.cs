@@ -12,10 +12,12 @@ public record ApprovalReviewResponse(
 /// <summary>O efeito de uma etapa HTTP: método e host de destino, e o aviso quando a validação de TLS está desligada (RN-H13).</summary>
 /// <param name="InitialMethod">Só no polling: método e host da requisição inicial, se houver (RN-H16).</param>
 /// <param name="IntervalSeconds">Só no polling: o intervalo entre consultas.</param>
-/// <param name="DeadlineMinutes">Só no polling: o prazo total da espera.</param>
+/// <param name="DeadlineMinutes">No polling, o prazo total da espera; no callback, o prazo para o serviço chamar.</param>
+/// <param name="Callback">Só no callback: o serviço chama de volta, e a revisão mostra se a URL pública está configurada (RN-H29).</param>
+/// <param name="PublicUrlConfigured">Só no callback: sem URL pública, serviços externos não alcançam o endereço de callback (RN-H37).</param>
 public record ReviewHttpResponse(
     string Method, string Host, bool TlsVerificationDisabled, string? InitialMethod = null, string? InitialHost = null,
-    int? IntervalSeconds = null, int? DeadlineMinutes = null);
+    int? IntervalSeconds = null, int? DeadlineMinutes = null, bool Callback = false, bool? PublicUrlConfigured = null);
 
 public record ReviewPermissionsResponse(
     bool ReadFiles, bool WriteFiles, bool DeleteFiles, bool WebAccess, IReadOnlyList<string> AllowedSites,

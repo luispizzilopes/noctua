@@ -21,6 +21,7 @@ public class InstanceSettingsConfiguration : IEntityTypeConfiguration<InstanceSe
         builder.Property(x => x.OsAlertsEnabled).IsRequired();
         builder.Property(x => x.DefaultModelProfileId);
         builder.Property(x => x.HttpHostAllowlist).IsRequired().HasJsonConversion();
+        builder.Property(x => x.Callback).IsRequired().HasJsonConversion();
 
         // Value objects viram colunas da própria tabela. Complex properties (e não owned types)
         // para que alterar um deles marque o agregado como modificado e some na versão otimista.

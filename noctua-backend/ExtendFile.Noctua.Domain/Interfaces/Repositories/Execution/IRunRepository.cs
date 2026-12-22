@@ -34,6 +34,15 @@ public interface IRunRepository
     /// <summary>Os ids das esperas de polling cuja próxima consulta já venceu (RN-H23); consulta indexada por <c>(WaitReason, ResumeAtUtc)</c>.</summary>
     Task<IReadOnlyList<Guid>> ListPollDueIdsAsync(DateTime nowUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Rastreada: a execução que tem uma espera de callback com o hash do token, ou nula (RN-H36). O hash é único; quem chama não distingue
+    /// "inexistente" de "já consumida", e nunca recebe o token.
+    /// </summary>
+    Task<RunAggregate?> GetByCallbackTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default);
+
+    /// <summary>Os ids das execuções esperando callback cujo prazo vence até <paramref name="upToUtc"/> (para vencer e avisar, RN-H32, RN-H43).</summary>
+    Task<IReadOnlyList<Guid>> ListCallbackWaitingIdsAsync(DateTime upToUtc, CancellationToken cancellationToken = default);
+
     /// <summary>As últimas execuções que contam para a suspensão por falhas (RN-E07), da mais recente à mais antiga; testes ficam de fora.</summary>
     Task<IReadOnlyList<RunState>> GetRecentOutcomesAsync(Guid automationId, int count, CancellationToken cancellationToken = default);
 

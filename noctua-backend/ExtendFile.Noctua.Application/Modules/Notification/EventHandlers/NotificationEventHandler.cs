@@ -18,6 +18,10 @@ public class NotificationEventHandler :
     INotificationHandler<ApprovalRequested>,
     INotificationHandler<ApprovalExpiringSoon>,
     INotificationHandler<ApprovalResolved>,
+    INotificationHandler<CallbackExpiringSoon>,
+    INotificationHandler<CallbackExpired>,
+    INotificationHandler<CallbackReceived>,
+    INotificationHandler<CallbackExtended>,
     INotificationHandler<RunFinished>,
     INotificationHandler<RunQueued>,
     INotificationHandler<AutomationFailureThresholdReached>,
@@ -31,6 +35,7 @@ public class NotificationEventHandler :
 {
     public static string ApprovalSubject(Guid runId) => $"approval:{runId:N}";
     public static string RunSubject(Guid runId) => $"run:{runId:N}";
+    public static string CallbackSubject(Guid runId) => $"callback:{runId:N}";
     public static string SuspensionSubject(Guid automationId) => $"suspended:{automationId:N}";
 
     private readonly NotificationPublisher _publisher;
@@ -58,10 +63,37 @@ public class NotificationEventHandler :
             $"A aprovação de \"{name}\" expira às {e.ExpiresAtUtc:dd/MM HH:mm} UTC.",
             e.AutomationId, name, e.RunId, ApprovalSubject(e.RunId)), cancellationToken);
 
+    // ---------- callback (RN-H43)
+
+    public Task Handle(CallbackExpiringSoon e, CancellationToken cancellationToken)
+        => PublishAsync(e.AutomationId, e.RunId, name => new NotificationDraft(
+            NotificationType.CallbackExpiring, "Callback expira em 1 h",
+            $"\"{name}\" ainda espera o callback da etapa \"{e.StepKey}\" e o prazo termina às {e.ExpiresAtUtc:dd/MM HH:mm} UTC. Prorrogue se o serviço ainda não chamou.",
+            e.AutomationId, name, e.RunId, CallbackSubject(e.RunId)), cancellationToken);
+
+    public async Task Handle(CallbackExpired e, CancellationToken cancellationToken)
+    {
+        await GuardAsync(() => _publisher.ResolveSubjectAsync(CallbackSubject(e.RunId), cancellationToken), e);
+        await PublishAsync(e.AutomationId, e.RunId, name => new NotificationDraft(
+            NotificationType.CallbackExpiring, "Callback não chegou no prazo",
+            e.Followed
+                ? $"\"{name}\": o callback da etapa \"{e.StepKey}\" não chegou no prazo e a execução seguiu sem resposta."
+                : $"\"{name}\": o callback da etapa \"{e.StepKey}\" não chegou no prazo e a execução expirou.",
+            e.AutomationId, name, e.RunId), cancellationToken);
+    }
+
+    /// <summary>Chegou o callback ou o usuário prorrogou: o aviso de vencimento deixa de valer (RN-N04).</summary>
+    public Task Handle(CallbackReceived e, CancellationToken cancellationToken)
+        => GuardAsync(() => _publisher.ResolveSubjectAsync(CallbackSubject(e.RunId), cancellationToken), e);
+
+    public Task Handle(CallbackExtended e, CancellationToken cancellationToken)
+        => GuardAsync(() => _publisher.ResolveSubjectAsync(CallbackSubject(e.RunId), cancellationToken), e);
+
     public async Task Handle(RunFinished e, CancellationToken cancellationToken)
     {
         // Aprovação que ficou para trás (rejeitada, expirada, cancelada): nada mais a decidir (RN-N04).
         await GuardAsync(() => _publisher.ResolveSubjectAsync(ApprovalSubject(e.RunId), cancellationToken), e);
+        await GuardAsync(() => _publisher.ResolveSubjectAsync(CallbackSubject(e.RunId), cancellationToken), e);
 
         // Teste e execução que nem chegou a rodar (pulada, cancelada, rejeitada, expirada) não geram aviso.
         if (e.IsTest)

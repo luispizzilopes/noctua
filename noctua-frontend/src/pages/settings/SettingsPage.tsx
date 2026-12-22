@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Server, SlidersHorizontal, Sparkles, Tags, Webhook, type LucideIcon } from 'lucide-react';
 import { PageHeader, Stack } from '../../components/common';
 import { ClaudeAccessCard } from './components/ClaudeAccessCard/ClaudeAccessCard';
+import { CallbackCard } from './components/CallbackCard/CallbackCard';
 import { HttpHostsCard } from './components/HttpHostsCard/HttpHostsCard';
 import { InstanceCard } from './components/InstanceCard/InstanceCard';
 import { LimitsCard } from './components/LimitsCard/LimitsCard';
@@ -81,6 +82,7 @@ export function SettingsPage() {
           </section>
           <section id="http">
             <HttpHostsCard />
+            <CallbackCard />
           </section>
           <section id="instance">
             <InstanceCard />

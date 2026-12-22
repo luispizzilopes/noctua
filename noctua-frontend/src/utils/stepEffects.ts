@@ -13,7 +13,8 @@ export function stepHasExternalEffect(
     step.unrestricted ||
     step.actionType === 'Email' ||
     step.actionType === 'Http' ||
-    step.actionType === 'HttpPolling'
+    step.actionType === 'HttpPolling' ||
+    step.actionType === 'HttpCallback'
   )
     return true;
 

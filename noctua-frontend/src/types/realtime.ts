@@ -26,6 +26,17 @@ export interface PollAttemptPayload {
   nextPollAtUtc: string | null;
 }
 
+// A espera de um callback mudou (RN-H32, RN-H38, RN-H43): a tela da execução recarrega sozinha. Nenhum evento leva o token.
+export interface CallbackEventPayload {
+  runId: string;
+  automationId: string;
+  stepKey: string;
+  stepRunId?: string;
+  expiresAtUtc?: string;
+  manual?: boolean;
+  followed?: boolean;
+}
+
 export interface RunLogEntryPayload {
   timestamp: string;
   attempt: number;
@@ -68,6 +79,10 @@ export interface RealtimeEventMap {
   QueueStatusChanged: QueueStatus;
   RunLogAppended: RunLogAppendedPayload;
   'poll-attempt': PollAttemptPayload;
+  'callback-waiting': CallbackEventPayload;
+  'callback-received': CallbackEventPayload;
+  'callback-expired': CallbackEventPayload;
+  'callback-extended': CallbackEventPayload;
   CardChanged: CardChangedPayload;
   TodoItemChanged: TodoItemChangedPayload;
   UsageLimitReached: UsageLimitReachedPayload;
@@ -83,6 +98,10 @@ export const REALTIME_EVENTS: RealtimeEventName[] = [
   'QueueStatusChanged',
   'RunLogAppended',
   'poll-attempt',
+  'callback-waiting',
+  'callback-received',
+  'callback-expired',
+  'callback-extended',
   'CardChanged',
   'TodoItemChanged',
   'UsageLimitReached',

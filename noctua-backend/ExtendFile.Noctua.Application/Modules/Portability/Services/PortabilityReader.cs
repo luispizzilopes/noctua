@@ -23,7 +23,10 @@ public static class PortabilityReader
         [2] = root => root,
 
         // v3 → v4: o formato só ganhou a definição da etapa de polling (definition.steps[].polling); nada a converter.
-        [3] = root => root
+        [3] = root => root,
+
+        // v4 → v5: o formato só ganhou a definição da etapa de callback (definition.steps[].callback); nada a converter.
+        [4] = root => root
     };
 
     /// <summary>Caminho do primeiro <c>null</c> dentro de uma lista do arquivo, se houver (itens vazios não fazem sentido em nenhuma lista).</summary>

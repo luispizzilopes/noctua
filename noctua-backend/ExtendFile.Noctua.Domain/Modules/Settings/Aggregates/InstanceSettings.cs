@@ -40,6 +40,9 @@ public class InstanceSettings : AggregateRoot<Guid>
     /// <summary>Allowlist de destinos das etapas HTTP (RN-H11): "host" ou "host:porta", já normalizados. Só quem tem o token local altera.</summary>
     public IReadOnlyList<string> HttpHostAllowlist { get; private set; } = [];
 
+    /// <summary>URL pública base e limites do callback das etapas HTTP (RN-H36, RN-H37).</summary>
+    public CallbackSettings Callback { get; private set; } = CallbackSettings.Default;
+
     private InstanceSettings() : base(SingletonId) { }
 
     public static InstanceSettings CreateDefault() => new();
@@ -127,6 +130,13 @@ public class InstanceSettings : AggregateRoot<Guid>
         return Result.Success;
     }
 
+    public ErrorOr<Success> SetCallbackSettings(CallbackSettings callback)
+    {
+        Callback = callback;
+        AddEvent(new InstanceSettingsUpdated());
+        return Result.Success;
+    }
+
     public InstanceSettingsSnapshot ToSnapshot()
-        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName, OsAlertsEnabled, HttpHostAllowlist);
+        => new(TimeZoneId, Limits, Retention, QuietHours, DailyDigest, DefaultModelProfileId, AuthorName, OsAlertsEnabled, HttpHostAllowlist, Callback);
 }

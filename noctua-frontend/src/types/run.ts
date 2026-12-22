@@ -88,7 +88,26 @@ export interface StepRunResponse {
 
 export type PollPhase = 'Initial' | 'Polling';
 export type PollAttemptResult = 'NoDecision' | 'Success' | 'Failure' | 'Error';
-export type WaitReason = 'Delay' | 'Approval' | 'Polling';
+export type WaitReason = 'Delay' | 'Approval' | 'Polling' | 'Callback';
+export type CallbackStatus = 'Pending' | 'Consumed' | 'Expired' | 'Cancelled';
+
+// A espera de um callback (RN-H32). O token nunca vem da API: só o caminho mascarado (RN-H44).
+export interface CallbackWaitResponse {
+  id: string;
+  stepRunId: string;
+  stepKey: string;
+  itemIndex: number | null;
+  status: CallbackStatus;
+  accepted: boolean;
+  expiresAtUtc: string;
+  extensions: number;
+  maxExtensions: number;
+  warnedAtUtc: string | null;
+  consumedAtUtc: string | null;
+  receivedManually: boolean;
+  receivedBy: string | null;
+  maskedPath: string;
+}
 
 export interface PollStateResponse {
   phase: PollPhase;
@@ -219,6 +238,7 @@ export interface RunResponse extends RunSummaryResponse {
   resumeOrigin: ResumeOrigin | null;
   waitReason?: WaitReason | null;
   pollAttempts?: PollAttemptResponse[] | null;
+  callbackWaits?: CallbackWaitResponse[] | null;
 }
 
 // De onde uma execução retomada veio e os ajustes que valeram só para ela (RN-E13, RN-E14).
@@ -250,7 +270,7 @@ export interface ResumeStepOption {
   reusedStepKeys: string[];
   reusedOutputsAtUtc: string | null;
   effects: ResumeEffect[];
-  // Reexecutar uma etapa de polling reenvia a requisição inicial e recomeça as consultas (RN-H26).
+  // Reexecutar uma etapa de polling reenvia a requisição inicial e recomeça as consultas (RN-H26); a de callback gera outro endereço (RN-H39).
   warning?: string | null;
 }
 

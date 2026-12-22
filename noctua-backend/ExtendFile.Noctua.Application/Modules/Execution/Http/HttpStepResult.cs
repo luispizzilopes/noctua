@@ -161,6 +161,7 @@ public static class HttpStepResultBuilder
             if (pattern.IsMatch(step.Instruction ?? string.Empty)
                 || (step.Http is { } http && http.Texts().Any(pattern.IsMatch))
                 || (step.Polling is { } polling && polling.Texts().Any(pattern.IsMatch))
+                || (step.Callback is { } callback && callback.Texts().Any(pattern.IsMatch))
                 || (step.Email?.Subject is { } subject && pattern.IsMatch(subject)))
                 return true;
         }

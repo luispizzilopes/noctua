@@ -143,6 +143,7 @@ public static class InfrastructureDependencyInjection
         });
 
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddSingleton<ICallbackKeyProvider, FileCallbackKeyProvider>();
         services.AddScoped<ISecretMaskerFactory, SecretMaskerFactory>();
         services.AddScoped<ISecretResolver, SecretResolver>();
         services.AddScoped<ISecretUsageChecker, SecretUsageChecker>();

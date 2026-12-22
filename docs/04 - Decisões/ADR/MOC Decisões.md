@@ -17,5 +17,6 @@ tags: [noctua, adr]
 - [[ADR-11 Iniciar com o sistema no Windows por tarefa agendada]]
 - [[ADR-12 Etapa HTTP sem LLM e política de destino]]
 - [[ADR-13 Polling como espera agendada pela fila]]
+- [[ADR-14 Callback de uso único com rota pública mínima]]
 
 Decisões de produto: [[Registro de decisões]].

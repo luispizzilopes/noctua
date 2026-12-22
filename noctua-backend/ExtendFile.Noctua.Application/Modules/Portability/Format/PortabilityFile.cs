@@ -12,7 +12,7 @@ namespace ExtendFile.Noctua.Application.Modules.Portability.Format;
 public static class PortabilityFormat
 {
     /// <summary>Versão do formato que esta instância grava e a mais nova que sabe ler (RN-A16).</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>Versão mais antiga que ainda é lida (migrada antes da leitura).</summary>
     public const int MinimumVersion = 1;
@@ -92,6 +92,7 @@ public sealed record PortableSettings(
 /// <param name="Unrestricted">Informativo: o modo "sem restrições" não é importado, precisa ser confirmado de novo (RN-P04).</param>
 /// <param name="Http">A requisição de uma etapa HTTP: URL, headers, query e body com as referências <c>{segredos.NOME}</c> por nome, nunca valores (RN-H15).</param>
 /// <param name="Polling">A definição de uma etapa de polling (requisição inicial, consulta, condições, intervalo, prazo e limites), sem o histórico das consultas (RN-H28).</param>
+/// <param name="Callback">A definição de uma etapa de callback (requisição, prazo, ação ao vencer, remetente por nome de segredo e condição de falha); nunca leva token, hash nem a URL pública (RN-H29, RN-H37).</param>
 /// <param name="Links">As saídas da etapa; já usam a chave da etapa de destino, não identificadores.</param>
 public sealed record PortableStep(
     string Key,
@@ -112,7 +113,8 @@ public sealed record PortableStep(
     IReadOnlyList<LinkDocument>? Links = null,
     PortableStepEmail? Email = null,
     StepHttp? Http = null,
-    StepPolling? Polling = null);
+    StepPolling? Polling = null,
+    StepCallback? Callback = null);
 
 /// <summary>O envio de uma etapa de e-mail, por nome: ids de conta e de modelo não viajam (a conta tem senha e é de quem a cadastrou).</summary>
 public sealed record PortableStepEmail(

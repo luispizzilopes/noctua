@@ -1,5 +1,9 @@
 import { useCallback } from 'react';
-import { settingsService, type SettingsPayload } from '../services/settings/settingsService';
+import {
+  settingsService,
+  type CallbackSettings,
+  type SettingsPayload,
+} from '../services/settings/settingsService';
 import { useFetch } from './useFetch';
 import { useMutation } from './useMutation';
 
@@ -35,6 +39,37 @@ export function useHttpHosts() {
 
   return {
     hosts: data?.hosts ?? [],
+    loading,
+    error,
+    reload,
+    replace,
+    saving: save.loading,
+    saveError: save.error,
+    resetError: save.reset,
+  };
+}
+
+// A URL pública base e os limites do callback das etapas HTTP (RN-H36, RN-H37).
+export function useCallbackSettings() {
+  const { data, loading, error, reload, setData } = useFetch(
+    () => settingsService.getCallback(),
+    [],
+  );
+  const save = useMutation(
+    useCallback((payload: CallbackSettings) => settingsService.updateCallback(payload), []),
+  );
+
+  const replace = useCallback(
+    async (payload: CallbackSettings) => {
+      const saved = await save.execute(payload);
+      if (saved) setData(saved);
+      return saved;
+    },
+    [save, setData],
+  );
+
+  return {
+    settings: data,
     loading,
     error,
     reload,

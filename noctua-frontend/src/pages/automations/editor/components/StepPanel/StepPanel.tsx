@@ -26,7 +26,12 @@ import type {
   StepDocument,
   VariableDocument,
 } from '../../../../../types/automation';
-import { emptyHttp, emptyPolling, NO_ACCOUNT } from '../../../../../types/automation';
+import {
+  emptyCallback,
+  emptyHttp,
+  emptyPolling,
+  NO_ACCOUNT,
+} from '../../../../../types/automation';
 import { KEY_PATTERN } from '../../../../../utils/flowGraph';
 import { effectiveFields, withNewField } from '../../../../../utils/fieldMentions';
 import { buildReferences } from '../../../../../utils/instructionReferences';
@@ -36,6 +41,7 @@ import { PermissionsEditor } from './PermissionsEditor';
 import { ReturnFieldsEditor } from './ReturnFieldsEditor';
 import { StepEmailForm } from './StepEmailForm';
 import { StepHttpForm } from './StepHttpForm';
+import { StepCallbackForm } from './StepCallbackForm';
 import { StepPollingForm } from './StepPollingForm';
 import { Body, PanelBox, WorkspaceAction } from './StepPanel.styles';
 import { UnrestrictedBox } from './UnrestrictedBox';
@@ -90,15 +96,16 @@ export function StepPanel({
   const isEmail = step.actionType === 'Email';
   const isHttp = step.actionType === 'Http';
   const isPolling = step.actionType === 'HttpPolling';
+  const isCallback = step.actionType === 'HttpCallback';
   // Etapa de e-mail não usa permissões nem retorno do Claude: só a aba da mensagem e as opções gerais. A HTTP também não usa
   // permissões, mas tem retorno (os campos lidos do corpo da resposta).
   const tabs = isEmail
     ? TABS.filter((item) => item.id === 'instruction' || item.id === 'advanced')
-    : isHttp || isPolling
+    : isHttp || isPolling || isCallback
       ? TABS.filter((item) => item.id !== 'permissions')
       : TABS;
   // Sem Claude: nenhuma das duas usa perfil de modelo, espaço de trabalho, arquivos de contexto nem o modo "sem restrições".
-  const withoutClaude = isEmail || isHttp || isPolling;
+  const withoutClaude = isEmail || isHttp || isPolling || isCallback;
   const tab = tabs.some((item) => item.id === selectedTab) ? selectedTab : 'instruction';
   const [importingWorkspace, setImportingWorkspace] = useState(false);
   const { create: createWorkspace } = useWorkspaceMutations();
@@ -125,6 +132,7 @@ export function StepPanel({
       actionType,
       http: actionType === 'Http' ? (step.http ?? emptyHttp()) : null,
       polling: actionType === 'HttpPolling' ? (step.polling ?? emptyPolling()) : null,
+      callback: actionType === 'HttpCallback' ? (step.callback ?? emptyCallback()) : null,
       email:
         actionType === 'Email'
           ? (step.email ?? {
@@ -192,6 +200,15 @@ export function StepPanel({
           />
           {isEmail ? (
             <StepEmailForm step={step} onChange={onChange} />
+          ) : isCallback ? (
+            <StepCallbackForm
+              step={step}
+              steps={steps}
+              variables={variables}
+              errors={fieldErrors}
+              maxRepeatItems={step.repeat?.maxItems ?? undefined}
+              onChange={onChange}
+            />
           ) : isPolling ? (
             <StepPollingForm
               step={step}

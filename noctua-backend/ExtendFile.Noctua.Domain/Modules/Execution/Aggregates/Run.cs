@@ -28,6 +28,7 @@ public class Run : AggregateRoot<Guid>
     private readonly List<StepOutputVersion> _outputVersions = [];
     private readonly List<ConditionEvaluation> _evaluations = [];
     private readonly List<StepPollAttempt> _pollAttempts = [];
+    private readonly List<CallbackWait> _callbackWaits = [];
 
     public Guid AutomationId { get; private set; }
     public string AutomationName { get; private set; } = string.Empty;
@@ -71,6 +72,9 @@ public class Run : AggregateRoot<Guid>
     /// <summary>Por que a execução está Aguardando; nulo fora desse estado (RN-H23).</summary>
     public WaitReason? WaitReason { get; private set; }
 
+    /// <summary>Quando o último callback chegou. Também marca a execução como alterada ao consumir o token, para a versão otimista serializar quem chega junto (RN-H38).</summary>
+    public DateTime? LastCallbackAtUtc { get; private set; }
+
     public bool CancellationRequested { get; private set; }
     public string? CancellationReason { get; private set; }
     public IReadOnlyList<string> PartialChanges { get; private set; } = [];
@@ -95,6 +99,7 @@ public class Run : AggregateRoot<Guid>
     public IReadOnlyList<StepOutputVersion> OutputVersions => _outputVersions;
     public IReadOnlyList<ConditionEvaluation> ConditionEvaluations => _evaluations;
     public IReadOnlyList<StepPollAttempt> PollAttempts => _pollAttempts;
+    public IReadOnlyList<CallbackWait> CallbackWaits => _callbackWaits;
 
     public Approval? PendingApproval => _approvals.FirstOrDefault(a => a.IsPending);
     public ItemRun? CurrentItem => ActiveRepeatStepKey is null ? null : _itemRuns.FirstOrDefault(i => i.RepeatStepKey == ActiveRepeatStepKey && i.Index == NextItemIndex);
@@ -183,6 +188,12 @@ public class Run : AggregateRoot<Guid>
             polling.SetPoll(polling.Poll! with { InFlight = true, NextPollAtUtc = null });
             return polling;
         }
+
+        // A etapa que já teve a inicial aceita volta da espera pela mesma passagem: a inicial não é reenviada (RN-H31).
+        var awaiting = _stepRuns.FirstOrDefault(s => s.IsOpen && s.StepKey == stepKey && s.ItemIndex == itemIndex
+                                                     && _callbackWaits.Any(w => w.StepRunId == s.Id && w.Accepted && w.Status != CallbackStatus.Cancelled));
+        if (awaiting is not null)
+            return awaiting;
 
         var stepRun = new StepRun(stepId, stepKey, itemIndex, AttemptsFor(stepKey, itemIndex) + 1, nowUtc, CurrentRevision(stepKey, itemIndex));
         _stepRuns.Add(stepRun);
@@ -300,6 +311,176 @@ public class Run : AggregateRoot<Guid>
             open.SetPoll(open.Poll with { ManualPending = true, ManualBy = manualBy });
 
         return Queue(nowUtc);
+    }
+
+    // ---------- callback (RN-H29 a RN-H44)
+
+    /// <summary>A espera de callback da etapa (e item) nesta refação, se houver e não estiver cancelada.</summary>
+    public CallbackWait? CallbackWaitFor(string stepKey, int? itemIndex, int revision)
+        => _callbackWaits.LastOrDefault(w => w.StepKey == stepKey && w.ItemIndex == itemIndex && w.Revision == revision && w.Status != CallbackStatus.Cancelled);
+
+    public CallbackWait? CallbackWaitOf(Guid stepRunId) => _callbackWaits.LastOrDefault(w => w.StepRunId == stepRunId);
+
+    /// <summary>A espera que a execução aguarda agora: Aguardando com o motivo "chamada" e a inicial já aceita.</summary>
+    public CallbackWait? PendingCallbackWait
+        => State == RunState.Waiting && WaitReason == Enums.WaitReason.Callback
+            ? _callbackWaits.FirstOrDefault(w => w.Status == CallbackStatus.Pending && w.Accepted)
+            : null;
+
+    /// <summary>
+    /// Cria a espera da passagem (antes de enviar a requisição inicial, RN-H31) ou reaproveita a da mesma etapa, item e refação, que
+    /// mantém o mesmo token entre as tentativas da inicial (RN-H30). O prazo provisório vale até a inicial ser aceita.
+    /// </summary>
+    public ErrorOr<CallbackWait> OpenCallbackWait(StepRun stepRun, Func<Guid, string> tokenHashOf, StepCallback callback, DateTime nowUtc)
+    {
+        if (State != RunState.Running)
+            return RunErrors.InvalidTransition(State, "abrir a espera de callback de");
+
+        var existing = CallbackWaitFor(stepRun.StepKey, stepRun.ItemIndex, stepRun.Revision);
+        if (existing is not null)
+        {
+            existing.Rebind(stepRun.Id);
+            return existing;
+        }
+
+        var id = Guid.NewGuid();
+        var wait = new CallbackWait(id, stepRun.Id, stepRun.StepKey, stepRun.ItemIndex, stepRun.Revision, tokenHashOf(id), nowUtc + callback.Deadline,
+            callback.MaxExtensions, callback.OnExpire == CallbackOnExpire.Continue, nowUtc);
+        _callbackWaits.Add(wait);
+        return wait;
+    }
+
+    /// <summary>
+    /// A requisição inicial foi aceita: o prazo começa a contar e a execução espera o callback sem ocupar vaga (RN-H32). Se o
+    /// callback chegou antes da aceita (RN-H38), a execução já volta à fila com o que veio.
+    /// </summary>
+    public ErrorOr<Success> WaitForCallback(Guid stepRunId, TimeSpan deadline, DateTime nowUtc)
+    {
+        if (State != RunState.Running)
+            return RunErrors.InvalidTransition(State, "pôr em espera de callback");
+
+        var wait = CallbackWaitOf(stepRunId);
+        if (wait is null)
+            return RunErrors.NotWaitingForCallback;
+
+        wait.MarkAccepted(nowUtc, deadline);
+        AddEvent(new CallbackWaiting(Id, AutomationId, wait.StepKey, stepRunId, wait.ExpiresAtUtc));
+
+        if (wait.Status == CallbackStatus.Consumed)
+            return Queue(nowUtc);
+
+        return WaitUntil(wait.ExpiresAtUtc, nowUtc, Enums.WaitReason.Callback);
+    }
+
+    /// <summary>
+    /// Consome o token de uma espera: pendente e dentro do prazo, uma única vez (RN-H38). Quem chega depois, ou cancelado, expirado ou
+    /// de uma execução já final, recebe a rejeição genérica (RN-H36). Se a inicial já foi aceita, devolve a execução à fila no mesmo commit.
+    /// </summary>
+    public ErrorOr<Success> ReceiveCallback(string tokenHash, string payloadJson, DateTime nowUtc, bool manual = false, string? by = null)
+    {
+        var wait = _callbackWaits.FirstOrDefault(w => w.TokenHash == tokenHash);
+        return wait is null ? RunErrors.CallbackRejected : Consume(wait, payloadJson, nowUtc, manual, by);
+    }
+
+    /// <summary>Callback manual (RN-H40): a espera tem de estar pendente e aceita, e consome o token como um callback real.</summary>
+    public ErrorOr<Success> ReceiveManualCallback(Guid stepRunId, string payloadJson, DateTime nowUtc, string by)
+    {
+        var wait = PendingCallbackWait;
+        if (wait is null || wait.StepRunId != stepRunId)
+            return RunErrors.NotWaitingForCallback;
+
+        var consumed = Consume(wait, payloadJson, nowUtc, manual: true, by);
+        return consumed.IsError && consumed.FirstError == RunErrors.CallbackRejected ? RunErrors.NotWaitingForCallback : consumed;
+    }
+
+    private ErrorOr<Success> Consume(CallbackWait wait, string payloadJson, DateTime nowUtc, bool manual, string? by)
+    {
+        if (IsFinal || !wait.Consume(payloadJson, nowUtc, manual, by))
+            return RunErrors.CallbackRejected;
+
+        LastCallbackAtUtc = nowUtc;
+        AddEvent(new CallbackReceived(Id, AutomationId, wait.StepKey, wait.StepRunId, manual));
+
+        // Antes da inicial aceita (ou com a execução ainda rodando a etapa) só guarda; a retomada vem da aceita (RN-H38).
+        return wait.Accepted && State == RunState.Waiting && WaitReason == Enums.WaitReason.Callback
+            ? Queue(nowUtc)
+            : Result.Success;
+    }
+
+    /// <summary>
+    /// O prazo venceu (RN-H32). Ação "expirar": a execução termina Expirada. Ação "seguir": a espera expira e a execução volta à
+    /// fila para a etapa concluir com <c>sem_resposta</c>. A transição Pendente → Expirada é única, então rodar o job duas vezes não duplica.
+    /// </summary>
+    public ErrorOr<Success> ExpireCallback(DateTime nowUtc)
+    {
+        var wait = PendingCallbackWait;
+        if (wait is null)
+            return RunErrors.NotWaitingForCallback;
+        if (wait.ExpiresAtUtc > nowUtc)
+            return RunErrors.NotWaitingForCallback;
+
+        var follow = wait.FollowOnExpire;
+        wait.Expire();
+        AddEvent(new CallbackExpired(Id, AutomationId, wait.StepKey, follow));
+
+        if (follow)
+            return Queue(nowUtc);
+
+        const string reason = "prazo do callback esgotado";
+        foreach (var open in _stepRuns.Where(s => s.IsOpen))
+            open.Finish(StepRunState.Failed, null, new StepFailure(FailureKind.Permanent, "O prazo para o callback esgotou sem que o serviço chamasse."), nowUtc);
+
+        Conclude(RunState.Expired, reason, nowUtc);
+        return Result.Success;
+    }
+
+    /// <summary>Avisa uma única vez, 1 h antes do prazo, que o callback ainda não chegou (RN-H43); a prorrogação rearma o aviso.</summary>
+    public bool WarnCallbackExpiring(TimeSpan before, DateTime nowUtc)
+    {
+        var wait = PendingCallbackWait;
+        if (wait is null || wait.WarnedAtUtc is not null || wait.ExpiresAtUtc - before > nowUtc)
+            return false;
+
+        wait.MarkWarned(nowUtc);
+        AddEvent(new CallbackExpiringSoon(Id, AutomationId, wait.StepKey, wait.ExpiresAtUtc));
+        return true;
+    }
+
+    /// <summary>Prorroga o prazo da espera pendente, até o limite da etapa; espera já concluída é recusada (RN-H32, RN-S28).</summary>
+    public ErrorOr<Success> ExtendCallback(TimeSpan by, DateTime nowUtc)
+    {
+        var wait = PendingCallbackWait;
+        if (wait is null)
+            return RunErrors.NotWaitingForCallback;
+        if (by < ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects.StepCallback.MinExtension || by > ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects.StepCallback.MaxExtension)
+            return RunErrors.InvalidCallbackExtension;
+        if (wait.Extensions >= wait.MaxExtensions)
+            return RunErrors.CallbackExtensionLimitReached(wait.MaxExtensions);
+
+        // Quem prorroga um prazo já vencido recomeça a contagem de agora (RN-H32).
+        var baseline = wait.ExpiresAtUtc < nowUtc ? nowUtc : wait.ExpiresAtUtc;
+        wait.Extend(baseline + by);
+        ResumeAtUtc = wait.ExpiresAtUtc;
+        AddEvent(new CallbackExtended(Id, AutomationId, wait.StepKey, wait.ExpiresAtUtc));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// A passagem acabou em falha: sem nova tentativa (<paramref name="willRetry"/> falso) o token deixa de valer e nenhuma espera
+    /// fica pendente (RN-H31); com nova tentativa, a espera continua e a inicial é reenviada com o mesmo token (RN-H30).
+    /// </summary>
+    public void CallbackStepFailed(Guid stepRunId, bool willRetry)
+    {
+        if (willRetry)
+            return;
+
+        CallbackWaitOf(stepRunId)?.Cancel();
+    }
+
+    private void CancelCallbackWaits()
+    {
+        foreach (var wait in _callbackWaits)
+            wait.Cancel();
     }
 
     /// <summary>
@@ -603,6 +784,9 @@ public class Run : AggregateRoot<Guid>
             kept.SetPoll(kept.Poll! with { AttemptsPruned = kept.Poll.Attempts });
 
         _pollAttempts.Clear();
+
+        foreach (var wait in _callbackWaits)
+            wait.ClearPayload();
     }
 
     public void AddDeliveryWarning(string warning)
@@ -705,6 +889,7 @@ public class Run : AggregateRoot<Guid>
         Reason = reason;
         ResumeAtUtc = null;
         WaitReason = null;
+        CancelCallbackWaits();
         ChangeState(finalState);
         AddEvent(new RunFinished(Id, AutomationId, finalState, IsTest));
     }

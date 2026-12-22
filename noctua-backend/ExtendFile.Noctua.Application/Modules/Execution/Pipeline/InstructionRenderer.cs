@@ -18,7 +18,9 @@ public sealed record RenderContext(
     IReadOnlyDictionary<string, StepOutput> PreviousOutputs,
     DateTime ExecutionLocalTime,
     IReadOnlyDictionary<string, string> Secrets,
-    System.Text.Json.Nodes.JsonNode? InitialResponse = null);
+    System.Text.Json.Nodes.JsonNode? InitialResponse = null,
+    string? CallbackUrl = null,
+    string? CallbackToken = null);
 
 /// <summary>
 /// Troca <c>{variavel}</c>, <c>{item}</c>, <c>{etapas.chave.campo}</c>, <c>{execucao.data|hora}</c> e <c>{segredos.NOME}</c>
@@ -27,7 +29,7 @@ public sealed record RenderContext(
 /// </summary>
 public static partial class InstructionRenderer
 {
-    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*(?:\.[A-Za-z0-9_\-]+)*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|(requisicao)\.(status|(?:cabecalhos|corpo)(?:\.[A-Za-z0-9_\-]+)*)|([a-z][a-z0-9_]*))\}")]
+    [GeneratedRegex(@"\{(?:(etapas)\.([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*(?:\.[A-Za-z0-9_\-]+)*))?|(segredos)\.([A-Z][A-Z0-9_]*)|(execucao)\.(data|hora)|(origem)\.(resumo|estado|campos\.[a-z][a-z0-9_]*)|(tarefa)\.(titulo|resumo|conteudo|links)|(requisicao)\.(status|(?:cabecalhos|corpo)(?:\.[A-Za-z0-9_\-]+)*)|(callback)\.(url|token)|([a-z][a-z0-9_]*))\}")]
     private static partial Regex Pattern();
 
     public static ErrorOr<string> Render(string text, RenderContext context) => Render(text, context, escape: null);
@@ -100,7 +102,18 @@ public static partial class InstructionRenderer
         if (match.Groups[12].Success)
             return InitialValue(match.Groups[13].Value, match.Value, context, errors);
 
-        var variable = match.Groups[14].Value;
+        if (match.Groups[14].Success)
+        {
+            // {callback.url} e {callback.token} só existem na requisição inicial da etapa de callback (RN-H30).
+            var marker = match.Groups[15].Value == "url" ? context.CallbackUrl : context.CallbackToken;
+            if (marker is not null)
+                return marker;
+
+            errors.Add(Invalid($"{match.Value} só existe na requisição de uma etapa HTTP com callback."));
+            return match.Value;
+        }
+
+        var variable = match.Groups[16].Value;
         if (variable == "item")
         {
             if (context.Item is not null)

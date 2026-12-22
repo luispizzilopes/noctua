@@ -113,6 +113,8 @@ export const defaultReturnFields: Record<ActionType, ReturnField[]> = {
   // Os campos declarados são lidos do corpo JSON da resposta; status, cabeçalhos, corpo e duração são sempre devolvidos (RN-H08).
   Http: [],
   HttpPolling: [],
+  // O corpo recebido no callback é o retorno; os campos declarados são lidos de `corpo.<nome>` (RN-H33).
+  HttpCallback: [],
 };
 
 /** Os campos que a etapa devolve de fato: os dela ou, sem nenhum definido, os do tipo de ação. */

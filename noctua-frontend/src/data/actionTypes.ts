@@ -10,6 +10,7 @@ import {
   Webhook,
   type LucideIcon,
   Timer,
+  PhoneIncoming,
 } from 'lucide-react';
 import type { ActionType } from '../types/automation';
 
@@ -52,6 +53,12 @@ export const actionTypes: Record<
     description:
       'Envia uma requisição e consulta um endpoint de status até concluir, sem usar o Claude.',
     icon: Timer,
+  },
+  HttpCallback: {
+    label: 'HTTP com callback',
+    description:
+      'Envia uma requisição e espera o serviço chamar de volta, sem usar o Claude nem consultar.',
+    icon: PhoneIncoming,
   },
 };
 

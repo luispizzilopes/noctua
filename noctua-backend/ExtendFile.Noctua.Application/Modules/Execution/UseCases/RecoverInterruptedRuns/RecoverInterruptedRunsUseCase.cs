@@ -66,6 +66,12 @@ public class RecoverInterruptedRunsUseCase : IUseCase
             && step.Poll is null)
             return false;
 
+        // Reinício no meio da requisição inicial do callback: o servidor pode tê-la recebido e, aceita ou não, o token já existe. POST e PATCH
+        // sem idempotência falham em vez de reenviar; a que já foi aceita nunca reenvia (RN-H31, RN-H39).
+        if (document is { ActionType: ExtendFile.Noctua.Domain.Modules.Automation.Enums.ActionType.HttpCallback, Callback.Request: { IsUnsafeToRepeat: true, RetryNonIdempotent: false } }
+            && run.CallbackWaitOf(step.Id)?.Accepted != true)
+            return false;
+
         return run.AttemptsFor(step.StepKey, step.ItemIndex) <= maxRetries;
     }
 }

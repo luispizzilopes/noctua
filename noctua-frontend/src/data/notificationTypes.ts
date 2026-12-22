@@ -41,6 +41,10 @@ export const notificationTypes: Record<NotificationType, { label: string; descri
     label: 'Orçamento atingido',
     description: 'A automação chegou ao limite de orçamento.',
   },
+  CallbackExpiring: {
+    label: 'Callback expirando ou vencido',
+    description: 'Falta cerca de 1 h para o prazo do callback, ou ele venceu sem chamada.',
+  },
   QuietSummary: {
     label: 'Resumo do silêncio',
     description: 'O que chegou durante o horário de silêncio.',

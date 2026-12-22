@@ -1,5 +1,5 @@
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "noctuaVersion": "9.9.9",
   "automations": [{ "name": "Do futuro", "definition": { "novidade": true } }]
 }

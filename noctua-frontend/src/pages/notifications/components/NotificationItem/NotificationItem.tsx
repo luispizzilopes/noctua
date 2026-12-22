@@ -17,6 +17,7 @@ const ACTION_LABEL: Record<NotificationAction, string> = {
   RunNow: 'Executar agora',
   OpenSettings: 'Abrir configuração',
   GrantPermission: 'Liberar permissão',
+  ExtendCallback: 'Prorrogar +24 h',
 };
 
 interface NotificationItemProps {

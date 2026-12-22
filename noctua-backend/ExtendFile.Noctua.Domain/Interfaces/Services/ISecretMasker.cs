@@ -10,6 +10,14 @@ public interface ISecretMasker
     public const string Replacement = "••••";
 
     string Mask(string? text);
+
+    /// <summary>
+    /// Passa a esconder também este valor (o token de callback, RN-H44, só existe depois que a etapa começa). Sem efeito por padrão:
+    /// quem guarda os valores em memória sobrescreve.
+    /// </summary>
+    void Register(string value)
+    {
+    }
 }
 
 public interface ISecretMaskerFactory

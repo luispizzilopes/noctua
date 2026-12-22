@@ -24,6 +24,8 @@ public static class BackgroundJobsDependencyInjection
             services.AddHostedService<ApprovalExpirationJob>();
         if (settings.PollDueEnabled)
             services.AddHostedService<PollDueJob>();
+        if (settings.CallbackExpiryEnabled)
+            services.AddHostedService<CallbackExpiryJob>();
         if (settings.NotificationDigestEnabled)
             services.AddHostedService<NotificationDigestJob>();
         if (settings.RetentionCleanupEnabled)

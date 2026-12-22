@@ -29,6 +29,7 @@ import { RejectModal } from '../../../../components/forms/RejectModal/RejectModa
 import { ApprovalHistory } from '../ApprovalHistory/ApprovalHistory';
 import { ApprovalPanel } from '../ApprovalPanel/ApprovalPanel';
 import { LiveLog } from '../LiveLog/LiveLog';
+import { CallbackPanel } from '../CallbackPanel/CallbackPanel';
 import { PollPanel } from '../PollPanel/PollPanel';
 import { ResultPanel } from '../ResultPanel/ResultPanel';
 import { ResumeDialog } from '../ResumeDialog/ResumeDialog';
@@ -119,6 +120,24 @@ export function RunDetail({ runId }: { runId: string }) {
     actions.pollNow.reset();
     const result = await actions.pollNow.execute(runId, stepRunId);
     if (result !== null) refresh();
+  }
+
+  async function handleExtendCallback(minutes: number) {
+    actions.extendCallback.reset();
+    const result = await actions.extendCallback.execute(runId, minutes);
+    if (result) {
+      toast.show('Prazo do callback prorrogado.', 'success');
+      refresh();
+    }
+  }
+
+  async function handleSimulateCallback(stepRunId: string, body: string) {
+    actions.simulateCallback.reset();
+    const result = await actions.simulateCallback.execute(runId, stepRunId, body);
+    if (result !== null) {
+      toast.show('Callback manual enviado.', 'success');
+      refresh();
+    }
   }
 
   async function handleResume(payload: ResumePayload) {
@@ -275,6 +294,15 @@ export function RunDetail({ runId }: { runId: string }) {
             <ViewBar>
               <TimelineViewSwitch value={timelineView} onChange={setTimelineView} />
             </ViewBar>
+            <CallbackPanel
+              run={run}
+              stepNames={stepNames}
+              extending={actions.extendCallback.loading}
+              simulating={actions.simulateCallback.loading}
+              error={actions.extendCallback.error ?? actions.simulateCallback.error}
+              onExtend={handleExtendCallback}
+              onSimulate={handleSimulateCallback}
+            />
             <PollPanel
               run={run}
               stepNames={stepNames}

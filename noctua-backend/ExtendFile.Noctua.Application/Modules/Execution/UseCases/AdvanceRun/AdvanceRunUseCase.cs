@@ -9,7 +9,9 @@ using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Automation.Documents;
 using ExtendFile.Noctua.Domain.Modules.Automation.Enums;
+using ExtendFile.Noctua.Domain.Modules.Automation.ValueObjects;
 using ExtendFile.Noctua.Domain.Modules.Execution.Aggregates;
+using ExtendFile.Noctua.Domain.Modules.Execution.Entities;
 using ExtendFile.Noctua.Domain.Modules.Execution.Constants;
 using ExtendFile.Noctua.Domain.Modules.Execution.Enums;
 using ExtendFile.Noctua.Domain.Modules.Execution.Services;
@@ -43,11 +45,12 @@ public class AdvanceRunUseCase : IUseCase
     private readonly IRunCancellationRegistry _registry;
     private readonly IRunQueue _queue;
     private readonly ILoggerManager _logger;
+    private readonly ICallbackKeyProvider _callbackKeys;
 
     public AdvanceRunUseCase(
         IUnitOfWork unitOfWork, IClock clock, RunDefinitionLoader loader, IStepExecutor executor, INextStepResolver resolver,
         ConditionEvaluationService conditions, IInstanceTimeZoneProvider timeZones, IRunCancellationRegistry registry, IRunQueue queue,
-        ILoggerManager logger)
+        ILoggerManager logger, ICallbackKeyProvider callbackKeys)
     {
         _unitOfWork = unitOfWork;
         _clock = clock;
@@ -59,6 +62,7 @@ public class AdvanceRunUseCase : IUseCase
         _registry = registry;
         _queue = queue;
         _logger = logger.ForContext<AdvanceRunUseCase>();
+        _callbackKeys = callbackKeys;
     }
 
     public async Task<ErrorOr<Success>> ExecuteAsync(Guid runId, CancellationToken cancellationToken = default)
@@ -126,6 +130,18 @@ public class AdvanceRunUseCase : IUseCase
         if (stepRun.IsError)
             return stepRun.Errors;
 
+        // Etapa de callback: a espera nasce no mesmo commit que abre a passagem, antes de a requisição inicial sair, para um callback
+        // rapidíssimo encontrá-la (RN-H38). As novas tentativas da inicial reaproveitam a espera, e o token (RN-H30).
+        CallbackWait? wait = null;
+        if (step is { ActionType: ActionType.HttpCallback, Callback: { } callbackStep })
+        {
+            var callbackKey = _callbackKeys.GetKey();
+            var opened = run.OpenCallbackWait(stepRun.Value, id => CallbackToken.Hash(CallbackToken.Derive(callbackKey, id)), callbackStep, now);
+            if (opened.IsError)
+                return opened.Errors;
+            wait = opened.Value;
+        }
+
         await _unitOfWork.CommitAsync(cancellationToken);
 
         // Retomada: a instrução alternativa vale só na etapa que o usuário escolheu, sem tocar na definição (RN-E13).
@@ -133,7 +149,7 @@ public class AdvanceRunUseCase : IUseCase
         var request = new StepExecutionRequest(
             run.Id, run.AutomationId, run.AutomationName, definition.Value, effectiveStep, itemIndex, stepRun.Value.Attempt,
             EffectiveVariables(definition.Value, run), RunOutputs.Latest(run), run.IsTest, item, stepRun.Value.Id,
-            redo is { } r ? new RedoContext(r.Previous, r.Comment) : null, stepRun.Value.Poll);
+            redo is { } r ? new RedoContext(r.Previous, r.Comment) : null, stepRun.Value.Poll, wait?.ToState());
 
         var limits = new Limits(
             step.MaxRetries ?? settings.Limits.MaxRetries,
@@ -274,6 +290,13 @@ public class AdvanceRunUseCase : IUseCase
             return;
         }
 
+        // Etapa de callback: a requisição inicial foi aceita, e a execução espera a chamada sem ocupar vaga (RN-H32).
+        if (outcome.Kind == StepOutcomeKind.WaitingCallback)
+        {
+            run.WaitForCallback(step.StepRunId, step.Step.Callback?.Deadline ?? TimeSpan.FromMinutes(StepCallback.DefaultDeadlineMinutes), now);
+            return;
+        }
+
         if (outcome.Poll is { } polled)
             run.RecordPoll(step.StepRunId, polled, now);
 
@@ -300,7 +323,12 @@ public class AdvanceRunUseCase : IUseCase
         run.AddPartialChanges(outcome.PartialChanges ?? []);
 
         var attempts = run.AttemptsFor(step.Step.Key, step.Request.ItemIndex);
-        if (WillRetry(failure, attempts, step.Limits.MaxRetries))
+        var willRetry = WillRetry(failure, attempts, step.Limits.MaxRetries);
+
+        // Sem nova tentativa, o token deixa de valer e nenhuma espera fica pendente (RN-H31).
+        run.CallbackStepFailed(step.StepRunId, willRetry);
+
+        if (willRetry)
         {
             run.SetNextStep(step.Step.Key, RunFlow.WritableWorkspace(step.Step));
 
