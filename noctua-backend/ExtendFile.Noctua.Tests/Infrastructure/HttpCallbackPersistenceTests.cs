@@ -137,7 +137,7 @@ public class HttpCallbackPersistenceTests : IDisposable
 
             // O job só vê as esperas de callback; a espera comum e a de polling seguem por outros jobs (RN-H32).
             Assert.Equal([dueId], await reader.RunRepository.ListCallbackWaitingIdsAsync(now.AddMinutes(5)));
-            Assert.Equal([dueId, laterId], (await reader.RunRepository.ListCallbackWaitingIdsAsync(now.AddMinutes(50))).Order());
+            Assert.Equal(new[] { dueId, laterId }.Order(), (await reader.RunRepository.ListCallbackWaitingIdsAsync(now.AddMinutes(50))).Order());
             Assert.DoesNotContain(dueId, (await reader.RunRepository.ListWaitingDueAsync(now.AddMinutes(60))).Select(r => r.Id));
         }
     }
