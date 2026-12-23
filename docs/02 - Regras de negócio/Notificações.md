@@ -11,6 +11,7 @@ Todas as notificações são geradas e exibidas pelo próprio Noctua, na interfa
 - **RN-N02.** Cada notificação tem: tipo, prioridade, título, mensagem curta, automação de origem, data e hora, e um atalho para o que ela trata.
 - **RN-N03.** Podem ser marcadas como lidas individualmente ou todas de uma vez, e filtradas por tipo, prioridade e automação.
 - **RN-N04.** Notificações acionáveis permitem agir direto nelas (aprovar, rejeitar, reexecutar, abrir configuração). Depois da ação, ficam como resolvidas.
+- **RN-N13.** Qualquer notificação pode ser **excluída** da central, uma a uma ou **todas de uma vez** (com confirmação, sem olhar filtros), inclusive as não lidas e as acionáveis ainda não resolvidas. Excluir só apaga o aviso: a aprovação pendente, a execução e a automação continuam como estão e seguem acessíveis nas próprias telas. As telas conectadas se atualizam na hora (contador e lista).
 - **RN-N05.** Ficam na central por 30 dias (configurável). Acionáveis não resolvidas não expiram enquanto a pendência existir.
 
 ## Tipos e prioridades

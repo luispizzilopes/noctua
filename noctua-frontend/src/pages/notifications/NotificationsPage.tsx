@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   FormError,
   Loading,
@@ -63,7 +65,7 @@ const TYPES = (Object.keys(notificationTypes) as NotificationType[]).filter(
 
 export function NotificationsPage() {
   const toast = useToast();
-  const { unread } = useNotificationsContext();
+  const { unread, recent } = useNotificationsContext();
   const { automations } = useAutomations({});
   const actions = useNotificationActions();
   const [type, setType] = useState<NotificationType | ''>('');
@@ -73,6 +75,7 @@ export function NotificationsPage() {
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<NotificationResponse | null>(null);
+  const [confirmingDeleteAll, setConfirmingDeleteAll] = useState(false);
 
   const list = useNotifications(
     {
@@ -83,6 +86,11 @@ export function NotificationsPage() {
     },
     page,
   );
+
+  // Excluir o último item de uma página leva para a anterior em vez de mostrar uma página vazia.
+  useEffect(() => {
+    if (page > 1 && !list.loading && list.notifications.length === 0) setPage(page - 1);
+  }, [page, list.loading, list.notifications.length]);
 
   const change =
     <T,>(set: (value: T) => void) =>
@@ -116,6 +124,22 @@ export function NotificationsPage() {
     await actions.markRead.execute(notification.id);
   }
 
+  async function handleDelete(notification: NotificationResponse) {
+    setBusyId(notification.id);
+    const done = await actions.remove.execute(notification.id);
+    setBusyId(null);
+    if (done === null) toast.show(actions.remove.error ?? 'Não foi possível excluir.', 'error');
+    else toast.show('Notificação excluída.', 'success');
+  }
+
+  async function handleDeleteAll() {
+    const done = await actions.removeAll.execute();
+    if (done === null) return;
+    setConfirmingDeleteAll(false);
+    setPage(1);
+    toast.show('Todas as notificações foram excluídas.', 'success');
+  }
+
   async function handleReadAll() {
     const done = await actions.markAllRead.execute();
     if (done === null) toast.show(actions.markAllRead.error ?? 'Não foi possível marcar.', 'error');
@@ -127,13 +151,25 @@ export function NotificationsPage() {
         title="Notificações"
         subtitle="O que exige a sua atenção, com agrupamento de eventos repetidos"
         actions={
-          <Button
-            disabled={unread === 0}
-            loading={actions.markAllRead.loading}
-            onClick={handleReadAll}
-          >
-            Marcar todas como lidas {unread > 0 ? `(${unread})` : ''}
-          </Button>
+          <>
+            <Button
+              disabled={unread === 0}
+              loading={actions.markAllRead.loading}
+              onClick={handleReadAll}
+            >
+              Marcar todas como lidas {unread > 0 ? `(${unread})` : ''}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={recent.length === 0}
+              onClick={() => {
+                actions.removeAll.reset();
+                setConfirmingDeleteAll(true);
+              }}
+            >
+              <Trash2 size={14} /> Excluir todas
+            </Button>
+          </>
         }
       />
       <Toolbar>
@@ -201,6 +237,7 @@ export function NotificationsPage() {
                 busy={busyId === notification.id}
                 onAction={handleAction}
                 onRead={handleRead}
+                onDelete={handleDelete}
               />
             ))}
           </section>
@@ -219,6 +256,20 @@ export function NotificationsPage() {
           </Pager>
         )}
       </Card>
+      {confirmingDeleteAll && (
+        <ConfirmDialog
+          title="Excluir todas as notificações"
+          confirmLabel="Excluir todas"
+          danger
+          loading={actions.removeAll.loading}
+          error={actions.removeAll.error}
+          onConfirm={handleDeleteAll}
+          onCancel={() => setConfirmingDeleteAll(false)}
+        >
+          Todas as notificações da central serão apagadas, inclusive as não lidas e as que ainda
+          pedem uma ação. As aprovações, execuções e automações continuam como estão.
+        </ConfirmDialog>
+      )}
       {rejecting && (
         <RejectModal
           loading={actions.act.loading}

@@ -532,6 +532,67 @@ public class NotificationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await _kit.Client.PostAsync($"/api/v1/notifications/{Guid.NewGuid()}/read", null)).StatusCode);
     }
 
+    // ---------- exclusão (RN-N13)
+
+    [Fact]
+    public async Task A_notification_can_be_deleted_alone_and_everything_can_be_cleared_with_the_hub_telling_the_screens()
+    {
+        var deleted = new List<JsonElement>();
+        var arrived = new TaskCompletionSource();
+        await using var hub = await ConnectAsync(h => h.On<JsonElement>("NotificationsDeleted", payload =>
+        {
+            lock (deleted)
+                deleted.Add(payload);
+            arrived.TrySetResult();
+        }));
+        _kit.Executor.Script("pesquisa", Failure(), Failure());
+        var first = await _kit.CreateAutomationAsync("Falha 1", steps: [Step("pesquisa", maxRetries: 0)]);
+        var second = await _kit.CreateAutomationAsync("Falha 2", steps: [Step("pesquisa", maxRetries: 0)]);
+        await FinishAsync(await RunAsync(first));
+        await FinishAsync(await RunAsync(second));
+        var all = await NotificationsAsync();
+        Assert.True(all.Count >= 2);
+        Assert.Equal(all.Count, await UnreadAsync());
+
+        // Uma só: some da lista, o contador cai e a tela conectada é avisada.
+        var id = all[0].GetProperty("id").GetGuid();
+        var one = await ReadAsync(await _kit.Client.DeleteAsync($"/api/v1/notifications/{id}"));
+        Assert.Equal(all.Count - 1, one.GetProperty("unread").GetInt32());
+        Assert.Equal(all.Count - 1, (await NotificationsAsync()).Count);
+        await arrived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        lock (deleted)
+        {
+            Assert.False(deleted[0].GetProperty("all").GetBoolean());
+            Assert.Equal(id, deleted[0].GetProperty("ids")[0].GetGuid());
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await _kit.Client.DeleteAsync($"/api/v1/notifications/{id}")).StatusCode);
+
+        // Todas, mesmo as ainda não lidas; a automação e a execução não são tocadas.
+        var cleared = await ReadAsync(await _kit.Client.DeleteAsync("/api/v1/notifications"));
+        Assert.Equal(0, cleared.GetProperty("unread").GetInt32());
+        Assert.Empty(await NotificationsAsync());
+        Assert.Equal(0, await UnreadAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _kit.Client.GetAsync($"/api/v1/automations/{first}")).StatusCode);
+
+        // Excluir de novo uma central vazia não é erro.
+        Assert.Equal(HttpStatusCode.OK, (await _kit.Client.DeleteAsync("/api/v1/notifications")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleting_an_actionable_notification_leaves_the_pending_approval_alone()
+    {
+        var id = await ApprovalAutomationAsync();
+        var runId = await RunAsync(id);
+        await _kit.AdvanceAsync(runId);
+        var pending = Assert.Single(await OfTypeAsync(NotificationType.ApprovalPending));
+
+        (await _kit.Client.DeleteAsync($"/api/v1/notifications/{pending.GetProperty("id").GetGuid()}")).EnsureSuccessStatusCode();
+
+        Assert.Empty(await OfTypeAsync(NotificationType.ApprovalPending));
+        var approved = await _kit.Client.PostAsJsonAsync($"/api/v1/runs/{runId}/approval/approve", new { });
+        Assert.True(approved.IsSuccessStatusCode);
+    }
+
     // ---------- 3.2 ações
 
     private Task<HttpResponseMessage> ActAsync(JsonElement notification, string action, object? body = null)

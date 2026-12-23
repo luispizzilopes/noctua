@@ -27,6 +27,7 @@ export function useNotifications(filter: NotificationFilter, page: number) {
   useRealtimeEvent('NotificationCreated', refresh);
   useRealtimeEvent('NotificationUpdated', refresh);
   useRealtimeEvent('NotificationsRead', refresh);
+  useRealtimeEvent('NotificationsDeleted', refresh);
   useOnReconnect(refresh);
 
   return {
@@ -42,6 +43,8 @@ export function useNotifications(filter: NotificationFilter, page: number) {
 export function useNotificationActions() {
   const markRead = useMutation(useCallback((id: string) => notificationService.markRead(id), []));
   const markAllRead = useMutation(useCallback(() => notificationService.markAllRead(), []));
+  const remove = useMutation(useCallback((id: string) => notificationService.remove(id), []));
+  const removeAll = useMutation(useCallback(() => notificationService.removeAll(), []));
   const act = useMutation(
     useCallback(
       (id: string, action: NotificationAction, rejectMode?: RejectMode, comment?: string | null) =>
@@ -49,5 +52,5 @@ export function useNotificationActions() {
       [],
     ),
   );
-  return { markRead, markAllRead, act };
+  return { markRead, markAllRead, remove, removeAll, act };
 }

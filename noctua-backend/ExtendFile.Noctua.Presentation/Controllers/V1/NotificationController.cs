@@ -53,6 +53,21 @@ public class NotificationController : ControllerBase
     public async Task<IActionResult> MarkAllRead(CancellationToken cancellationToken)
         => (await _mediator.Send(new MarkAllNotificationsReadCommand(), cancellationToken)).ToActionResult(this);
 
+    /// <summary>Exclui uma notificação da central; o que ela avisava (aprovação, execução, automação) não muda. As telas conectadas recebem <c>NotificationsDeleted</c></summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(typeof(UnreadCountResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+        => (await _mediator.Send(new DeleteNotificationCommand(id), cancellationToken)).ToActionResult(this);
+
+    /// <summary>Exclui todas as notificações da central, sem olhar filtros. As telas conectadas recebem <c>NotificationsDeleted</c></summary>
+    [HttpDelete]
+    [ProducesResponseType(typeof(UnreadCountResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> DeleteAll(CancellationToken cancellationToken)
+        => (await _mediator.Send(new DeleteAllNotificationsCommand(), cancellationToken)).ToActionResult(this);
+
     /// <summary>Executa uma ação da notificação (aprovar, rejeitar, reexecutar, reativar, executar agora) pelas mesmas regras da ação feita em outra tela; depois dela a notificação fica resolvida</summary>
     // "action" é nome reservado de rota do MVC: o parâmetro se chama notificationAction.
     [HttpPost("{id:guid}/actions/{notificationAction}")]

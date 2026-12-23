@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, Chip, Muted, Row } from '../../../../components/common';
 import { notificationPriorities, notificationTypes } from '../../../../data/notificationTypes';
@@ -25,9 +26,16 @@ interface NotificationItemProps {
   busy: boolean;
   onAction: (notification: NotificationResponse, action: NotificationAction) => void;
   onRead: (notification: NotificationResponse) => void;
+  onDelete: (notification: NotificationResponse) => void;
 }
 
-export function NotificationItem({ notification, busy, onAction, onRead }: NotificationItemProps) {
+export function NotificationItem({
+  notification,
+  busy,
+  onAction,
+  onRead,
+  onDelete,
+}: NotificationItemProps) {
   const type = notificationTypes[notification.type];
   const priority = notificationPriorities[notification.priority];
   const link = notificationLink(notification);
@@ -87,6 +95,15 @@ export function NotificationItem({ notification, busy, onAction, onRead }: Notif
               </Button>
             ),
           )}
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Excluir notificação: ${notification.title}`}
+          disabled={busy}
+          onClick={() => onDelete(notification)}
+        >
+          <Trash2 size={14} /> Excluir
+        </Button>
       </Row>
     </Item>
   );

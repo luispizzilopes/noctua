@@ -53,6 +53,9 @@ public class NotificationRepository : INotificationRepository
     public async Task<IReadOnlyList<NotificationAggregate>> ListUnreadAsync(CancellationToken cancellationToken = default)
         => await Notifications.Where(x => x.ReadAtUtc == null).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<NotificationAggregate>> ListAllAsync(CancellationToken cancellationToken = default)
+        => await Notifications.ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<NotificationAggregate>> ListOpenBySubjectAsync(string subjectRef, CancellationToken cancellationToken = default)
         => await Notifications.Where(x => x.SubjectRef == subjectRef && x.ResolvedAtUtc == null).ToListAsync(cancellationToken);
 

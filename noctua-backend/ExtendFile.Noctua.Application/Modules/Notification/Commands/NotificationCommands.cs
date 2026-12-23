@@ -24,6 +24,12 @@ public record MarkNotificationReadCommand(Guid Id) : IRequest<ErrorOr<Notificati
 
 public record MarkAllNotificationsReadCommand : IRequest<ErrorOr<UnreadCountResponse>>;
 
+/// <summary>Exclui uma notificação da central (RN-N13). Não mexe no que ela avisava: a aprovação, a execução e a automação continuam como estão.</summary>
+public record DeleteNotificationCommand(Guid Id) : IRequest<ErrorOr<UnreadCountResponse>>;
+
+/// <summary>Exclui todas as notificações da central, sem olhar filtros (RN-N13).</summary>
+public record DeleteAllNotificationsCommand : IRequest<ErrorOr<UnreadCountResponse>>;
+
 public record UpdateNotificationPreferencesCommand(Guid AutomationId, UpdateNotificationPreferencesRequest Request) : IRequest<ErrorOr<NotificationSettingsResponse>>;
 
 public record MuteAutomationNotificationsCommand(Guid AutomationId, MuteNotificationsRequest Request) : IRequest<ErrorOr<NotificationSettingsResponse>>;
@@ -53,6 +59,8 @@ public class UpdateNotificationPreferencesCommandValidator : AbstractValidator<U
 public class NotificationCommandHandlers :
     IRequestHandler<MarkNotificationReadCommand, ErrorOr<NotificationResponse>>,
     IRequestHandler<MarkAllNotificationsReadCommand, ErrorOr<UnreadCountResponse>>,
+    IRequestHandler<DeleteNotificationCommand, ErrorOr<UnreadCountResponse>>,
+    IRequestHandler<DeleteAllNotificationsCommand, ErrorOr<UnreadCountResponse>>,
     IRequestHandler<UpdateNotificationPreferencesCommand, ErrorOr<NotificationSettingsResponse>>,
     IRequestHandler<MuteAutomationNotificationsCommand, ErrorOr<NotificationSettingsResponse>>,
     IRequestHandler<ResolveNotificationActionCommand, ErrorOr<NotificationResponse>>
@@ -102,6 +110,37 @@ public class NotificationCommandHandlers :
             RealtimeEvents.NotificationsRead,
             new { Ids = ids, All = all, Unread = await _unitOfWork.NotificationRepository.CountUnreadAsync(cancellationToken) },
             cancellationToken);
+
+    // ---------- exclusão (RN-N13)
+
+    public async Task<ErrorOr<UnreadCountResponse>> Handle(DeleteNotificationCommand command, CancellationToken cancellationToken)
+    {
+        var notification = await _unitOfWork.NotificationRepository.GetByIdAsync(command.Id, cancellationToken);
+        if (notification is null)
+            return NotificationErrors.NotFound;
+
+        _unitOfWork.NotificationRepository.Remove(notification);
+        await _unitOfWork.CommitAsync(cancellationToken);
+        return await PublishDeletedAsync([command.Id], all: false, cancellationToken);
+    }
+
+    public async Task<ErrorOr<UnreadCountResponse>> Handle(DeleteAllNotificationsCommand command, CancellationToken cancellationToken)
+    {
+        var everything = await _unitOfWork.NotificationRepository.ListAllAsync(cancellationToken);
+        foreach (var notification in everything)
+            _unitOfWork.NotificationRepository.Remove(notification);
+
+        await _unitOfWork.CommitAsync(cancellationToken);
+        return await PublishDeletedAsync(everything.Select(n => n.Id).ToList(), all: true, cancellationToken);
+    }
+
+    /// <summary>Avisa as telas conectadas: as excluídas (ou todas) e o contador atual.</summary>
+    private async Task<UnreadCountResponse> PublishDeletedAsync(IReadOnlyList<Guid> ids, bool all, CancellationToken cancellationToken)
+    {
+        var unread = await _unitOfWork.NotificationRepository.CountUnreadAsync(cancellationToken);
+        await _realtime.PublishAsync(RealtimeEvents.NotificationsDeleted, new { Ids = ids, All = all, Unread = unread }, cancellationToken);
+        return new UnreadCountResponse(unread);
+    }
 
     // ---------- preferências e silêncio por automação (RN-N06, RN-N09)
 

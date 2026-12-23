@@ -71,6 +71,15 @@ export const notificationService = {
     await api.post('/api/v1/notifications/read-all');
   },
 
+  // Exclui da central (RN-N13): o que a notificação avisava não muda.
+  async remove(id: string): Promise<void> {
+    await api.delete(`/api/v1/notifications/${id}`);
+  },
+
+  async removeAll(): Promise<void> {
+    await api.delete('/api/v1/notifications');
+  },
+
   async act(
     id: string,
     action: NotificationAction,

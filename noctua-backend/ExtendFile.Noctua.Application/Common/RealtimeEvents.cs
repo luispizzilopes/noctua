@@ -13,6 +13,9 @@ public static class RealtimeEvents
     public const string NotificationUpdated = "NotificationUpdated";
     public const string NotificationsRead = "NotificationsRead";
 
+    /// <summary>Notificações excluídas pelo usuário (uma, ou todas) e o contador de não lidas depois disso (RN-N13).</summary>
+    public const string NotificationsDeleted = "NotificationsDeleted";
+
     /// <summary>Uma consulta de uma etapa de polling terminou (RN-H24).</summary>
     public const string PollAttempt = "poll-attempt";
 

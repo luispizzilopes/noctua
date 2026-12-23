@@ -26,6 +26,9 @@ public interface INotificationRepository
     /// <summary>Rastreadas: as não lidas (para marcar todas).</summary>
     Task<IReadOnlyList<NotificationAggregate>> ListUnreadAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Rastreadas: todas (para excluir tudo, RN-N13).</summary>
+    Task<IReadOnlyList<NotificationAggregate>> ListAllAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Rastreadas: as abertas (não resolvidas) com esse assunto (RN-N04).</summary>
     Task<IReadOnlyList<NotificationAggregate>> ListOpenBySubjectAsync(string subjectRef, CancellationToken cancellationToken = default);
 

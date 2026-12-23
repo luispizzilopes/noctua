@@ -62,6 +62,7 @@ export interface TodoItemChangedPayload {
   change: string;
 }
 
+// Também é o payload de NotificationsDeleted: os ids afetados (ou todos) e o contador de não lidas depois do evento.
 export interface NotificationsReadPayload {
   ids: string[];
   all: boolean;
@@ -89,6 +90,7 @@ export interface RealtimeEventMap {
   NotificationCreated: NotificationResponse;
   NotificationUpdated: NotificationResponse;
   NotificationsRead: NotificationsReadPayload;
+  NotificationsDeleted: NotificationsReadPayload;
 }
 
 export type RealtimeEventName = keyof RealtimeEventMap;
@@ -108,4 +110,5 @@ export const REALTIME_EVENTS: RealtimeEventName[] = [
   'NotificationCreated',
   'NotificationUpdated',
   'NotificationsRead',
+  'NotificationsDeleted',
 ];

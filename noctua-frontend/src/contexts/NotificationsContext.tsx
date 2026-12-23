@@ -75,6 +75,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     );
   });
 
+  // Excluídas (RN-N13): saem do sino e o contador se ajusta; o que faltar da lista recente volta no próximo carregamento.
+  useRealtimeEvent('NotificationsDeleted', (event) => {
+    setUnread(event.unread);
+    setRecent((current) => (event.all ? [] : current.filter((n) => !event.ids.includes(n.id))));
+    if (!event.all) void load();
+  });
+
   const markRead = useCallback(async (id: string) => {
     await notificationService.markRead(id);
   }, []);
