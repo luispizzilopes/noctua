@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noctua — automações com o Claude Code</title>
+<meta name="description" content="Orquestrador local e open source de automações com o Claude Code. Deixe o Claude trabalhando enquanto você dorme.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1d242d;
+    --line: #2a323d;
+    --text: #e8e6e1;
+    --muted: #9aa3ad;
+    --accent: #e9b44c;
+    --accent-ink: #1a1305;
+    --ok: #6cc38a;
+    --radius: 12px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f7f5f0; --surface: #ffffff; --surface-2: #f0ede6; --line: #ddd8cc;
+      --text: #1d1b16; --muted: #625e54; --accent: #b3780f; --accent-ink: #fff; --ok: #2f7d4f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; text-decoration: none; }
+  .brand svg { width: 28px; height: 28px; }
+  nav { display: flex; gap: 22px; align-items: center; font-size: 14px; color: var(--muted); }
+  nav a { text-decoration: none; }
+  nav a:hover { color: var(--text); }
+  @media (max-width: 640px) { nav a.hide-sm { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.08); }
+
+  .hero { padding: 88px 0 72px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding: 56px 0 48px; } }
+  h1 { font-size: clamp(2.2rem, 5.4vw, 3.6rem); line-height: 1.08; margin: 0 0 20px; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .facts { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); }
+  .facts span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: middle; }
+
+  .morning { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .morning .bar { padding: 10px 16px; border-bottom: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+  .morning ol { list-style: none; margin: 0; padding: 8px 0; }
+  .morning li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 10px 16px; font-size: 14px; }
+  .morning time { font: 13px var(--mono); color: var(--accent); padding-top: 1px; }
+  .morning small { display: block; color: var(--muted); font-size: 13px; }
+
+  section { padding: 72px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); margin: 0 0 12px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); max-width: 40em; margin: 0 0 40px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .steps { counter-reset: s; display: grid; gap: 16px; }
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 16px; }
+  .step::before { counter-increment: s; content: counter(s); width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 600 14px var(--mono); color: var(--accent); }
+  .step h3 { margin: 3px 0 6px; font-size: 1.05rem; }
+  .step p { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
+
+  .tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 10px; }
+  .tabs button { background: none; border: 0; color: var(--muted); font: 600 13px var(--sans); padding: 7px 14px; border-radius: 7px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+  .code { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 80px 14px 16px; font: 14px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+  .code + .code { margin-top: 8px; }
+  .code button { position: absolute; top: 8px; right: 8px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); border-radius: 7px; font: 12px var(--sans); padding: 4px 10px; cursor: pointer; }
+  .code button:hover { color: var(--text); }
+  [hidden] { display: none !important; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .scroll table tr:last-child td { border-bottom: 0; }
+  code.i { font: 13px var(--mono); background: var(--surface-2); padding: 2px 6px; border-radius: 5px; }
+
+  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e9b44c"/><circle cx="10.5" cy="14" r="4.6" fill="#0e1116"/><circle cx="21.5" cy="14" r="4.6" fill="#0e1116"/><circle cx="10.5" cy="14" r="1.9" fill="#e9b44c"/><circle cx="21.5" cy="14" r="1.9" fill="#e9b44c"/><path d="M14 19.5h4L16 23z" fill="#0e1116"/></svg>
+      Noctua
+    </a>
+    <nav>
+      <a class="hide-sm" href="#recursos">Recursos</a>
+      <a class="hide-sm" href="#como-funciona">Como funciona</a>
+      <a href="#instalar">Instalar</a>
+      <a href="https://github.com/luispizzilopes/noctua">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Deixe o Claude Code trabalhando <em>enquanto você dorme.</em></h1>
+      <p class="lead">O Noctua roda automações em segundo plano, por horário ou encadeadas em cascata, e deixa o resultado pronto pela manhã. Local, open source e usando o <code class="i">claude</code> que você já tem.</p>
+      <div class="cta">
+        <a class="btn primary" href="#instalar">Instalar agora</a>
+        <a class="btn" href="https://github.com/luispizzilopes/noctua">Ver no GitHub</a>
+      </div>
+      <div class="facts">
+        <span>Roda na sua máquina</span>
+        <span>Sem guardar credenciais</span>
+        <span>macOS, Linux e Windows</span>
+      </div>
+    </div>
+    <div class="morning" aria-label="Exemplo de uma noite de automações">
+      <div class="bar"><span>Execuções da madrugada</span><span>3 concluídas</span></div>
+      <ol>
+        <li><time>00:00</time><div>Pesquisar novidades de apps financeiros<small>Resumo salvo como tarefa no Kanban</small></div></li>
+        <li><time>00:12</time><div>Planejar as mais relevantes<small>Etapa seguinte, em cascata</small></div></li>
+        <li><time>00:40</time><div>Abrir PR para revisão<small>Nunca faz merge direto</small></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <section id="recursos">
+    <div class="wrap">
+      <h2>O que dá para automatizar</h2>
+      <p class="sub">Qualquer trabalho que você descreveria ao Claude Code, agora com agenda, etapas e um lugar para acompanhar o resultado.</p>
+      <div class="grid">
+        <div class="card"><h3>Pesquisa e coleta</h3><p>Pesquisas na web em horários definidos ou a cada intervalo, coleta de dados e atualização de planilhas.</p></div>
+        <div class="card"><h3>Código com revisão</h3><p>Mudanças em repositório local, com testes, terminando em branch ou PR para você revisar. Nunca em merge direto.</p></div>
+        <div class="card"><h3>Etapas e cascata</h3><p>Condições, repetição por item, atrasos e pontos de aprovação, com a saída de cada etapa alimentando a próxima.</p></div>
+        <div class="card"><h3>HTTP, polling e callback</h3><p>Chame APIs, consulte até concluir ou espere um webhook de volta, com proteção contra acesso a redes internas.</p></div>
+        <div class="card"><h3>Kanban e notificações</h3><p>O retorno de cada execução vira tarefa em um Kanban ou lista TODO, com avisos e resumo diário.</p></div>
+        <div class="card"><h3>Assistente de automações</h3><p>Descreva o que quer em linguagem natural e o assistente propõe a automação pronta para você aplicar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como-funciona">
+    <div class="wrap">
+      <h2>Como funciona</h2>
+      <p class="sub">O Noctua orquestra, o Claude executa.</p>
+      <div class="grid">
+        <div class="card"><h3>Local</h3><p>Cada pessoa roda a própria instância, em <code class="i">127.0.0.1:15000</code>. Nenhum dado sai do computador, exceto o que o próprio Claude Code enviar.</p></div>
+        <div class="card"><h3>Sem credenciais</h3><p>Usa o <code class="i">claude</code> que você instalou e autenticou. O Noctua não lê, não pede e não guarda credenciais da sua conta.</p></div>
+        <div class="card"><h3>Seguro por padrão</h3><p>Uma automação nova começa com o mínimo de permissões. Segredos ficam cifrados e mascarados em logs e resultados.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="instalar">
+    <div class="wrap">
+      <h2>Instalação</h2>
+      <p class="sub">O instalador compila o projeto na sua máquina, registra o Noctua para subir no login e abre o navegador no final. Nada roda como administrador, exceto a gravação opcional de <code class="i">noctua.internal</code> no arquivo hosts.</p>
+
+      <h3 style="margin:0 0 12px">Requisitos</h3>
+      <div class="scroll" style="margin-bottom:40px">
+        <table>
+          <thead><tr><th>Item</th><th>Versão</th><th>Observação</th></tr></thead>
+          <tbody>
+            <tr><td>Node.js</td><td>22.12 ou superior</td><td>Compila a interface.</td></tr>
+            <tr><td>SDK do .NET</td><td>10</td><td>Se faltar, o instalador oferece instalar em <code class="i">~/.dotnet</code>, sem administrador.</td></tr>
+            <tr><td>Claude Code</td><td>com login feito</td><td>Sem ele o Noctua instala, mas não executa automações.</td></tr>
+            <tr><td>Git</td><td>qualquer</td><td>Para espaços de trabalho que são repositórios. No Windows, use o Git for Windows.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div>
+            <h3>Baixe o projeto</h3>
+            <p>Clone o repositório (ou baixe o ZIP e extraia).</p>
+            <div class="code">git clone https://github.com/luispizzilopes/noctua.git
+cd noctua<button type="button">Copiar</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Execute o instalador</h3>
+            <p>Escolha o seu sistema. Para só simular, sem alterar nada, use <code class="i">--dry-run --yes</code> (no Windows, <code class="i">-DryRun -Yes</code>).</p>
+            <div class="tabs" role="tablist">
+              <button type="button" role="tab" aria-selected="true" data-os="unix">macOS e Linux</button>
+              <button type="button" role="tab" aria-selected="false" data-os="win">Windows</button>
+            </div>
+            <div class="code" data-panel="unix">./install.sh<button type="button">Copiar</button></div>
+            <div class="code" data-panel="win" hidden>.\install.cmd<button type="button">Copiar</button></div>
+            <p style="margin-top:10px">No macOS também funciona dar dois cliques em <code class="i">install.command</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Abra e confira o Claude Code</h3>
+            <p>Acesse <code class="i">http://noctua.internal:15000</code> (ou <code class="i">http://127.0.0.1:15000</code>). Não há cadastro nem senha: a interface gera um token local sozinha. Em <strong>Configurações</strong>, confirme que o <code class="i">claude</code> está instalado e autenticado.</p>
+            <div class="code">curl http://127.0.0.1:15000/api/v1/instance/status/public<button type="button">Copiar</button></div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin:48px 0 12px">Onde cada coisa fica</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th></th><th>macOS</th><th>Linux</th><th>Windows</th></tr></thead>
+          <tbody>
+            <tr><td>Aplicativo</td><td><code class="i">~/Library/Application Support/Noctua</code></td><td><code class="i">~/.local/share/noctua</code></td><td><code class="i">%LOCALAPPDATA%\Noctua</code></td></tr>
+            <tr><td>Início com o sistema</td><td>launchd <code class="i">dev.noctua</code></td><td>systemd (usuário) <code class="i">noctua</code></td><td>tarefa agendada <code class="i">Noctua</code></td></tr>
+            <tr><td>Dados</td><td colspan="3"><code class="i">~/.noctua</code> (banco SQLite, logs e chaves dos segredos)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin-top:20px">Para atualizar, rode o instalador de novo. Para remover, use <code class="i">uninstall.sh</code> ou <code class="i">uninstall.cmd</code>. Mais detalhes e solução de problemas no <a href="https://github.com/luispizzilopes/noctua#readme" style="color:var(--accent)">README</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Noctua · licença MIT · nome vem da <em>Athene noctua</em>, a coruja.</span>
+    <span><a href="https://github.com/luispizzilopes/noctua">Código</a> · <a href="https://github.com/luispizzilopes/noctua/issues">Issues</a></span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.code button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = b.parentElement.firstChild.textContent;
+      var done = function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar'; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  });
+  var tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      tabs.forEach(function (o) { o.setAttribute('aria-selected', String(o === t)); });
+      document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== t.dataset.os; });
+    });
+  });
+  if (/Win/i.test(navigator.platform)) tabs[1].click();
+</script>
+</body>
+</html>
