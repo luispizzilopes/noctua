@@ -5,240 +5,557 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Noctua — automações com o Claude Code</title>
 <meta name="description" content="Orquestrador local e open source de automações com o Claude Code. Deixe o Claude trabalhando enquanto você dorme.">
+<meta name="theme-color" content="#141415">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
+  /* Mesmos tokens da interface do sistema: grafite neutro, âmbar dos olhos da coruja como único acento. */
   :root {
-    --bg: #0e1116;
-    --surface: #161b22;
-    --surface-2: #1d242d;
-    --line: #2a323d;
-    --text: #e8e6e1;
-    --muted: #9aa3ad;
-    --accent: #e9b44c;
-    --accent-ink: #1a1305;
-    --ok: #6cc38a;
-    --radius: 12px;
-    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+    --sidebar: #0f0f10;
+    --bg: #141415;
+    --panel: #19191b;
+    --panel2: #232325;
+    --line: rgba(237, 237, 237, 0.08);
+    --line-strong: rgba(237, 237, 237, 0.16);
+    --text: #ededed;
+    --muted: #a1a1a6;
+    --dim: #85858b;
+    --accent: #e0b45c;
+    --accent2: #ecc989;
+    --accent-bg: rgba(224, 180, 92, 0.1);
+    --on-accent: #1a1405;
+    --ok: #4cc38a;
+    --ok-bg: rgba(76, 195, 138, 0.1);
+    --warn: #d9a441;
+    --warn-bg: rgba(217, 164, 65, 0.1);
+    --info-bg: rgba(237, 237, 237, 0.06);
+    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-      --bg: #f7f5f0; --surface: #ffffff; --surface-2: #f0ede6; --line: #ddd8cc;
-      --text: #1d1b16; --muted: #625e54; --accent: #b3780f; --accent-ink: #fff; --ok: #2f7d4f;
+    :root:not([data-theme='dark']) {
+      color-scheme: light;
+      --sidebar: #f4f4f5; --bg: #fafafa; --panel: #ffffff; --panel2: #f4f4f5;
+      --line: rgba(23, 23, 23, 0.08); --line-strong: rgba(23, 23, 23, 0.16);
+      --text: #171717; --muted: #525252; --dim: #737373;
+      --accent: #a8731a; --accent2: #8a5c0e; --accent-bg: rgba(168, 115, 26, 0.1); --on-accent: #ffffff;
+      --ok: #16a34a; --warn: #a8731a; --info-bg: rgba(23, 23, 23, 0.05);
+      --highlight: 0 0 0 0 transparent; --shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
     }
   }
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --sidebar: #f4f4f5; --bg: #fafafa; --panel: #ffffff; --panel2: #f4f4f5;
+    --line: rgba(23, 23, 23, 0.08); --line-strong: rgba(23, 23, 23, 0.16);
+    --text: #171717; --muted: #525252; --dim: #737373;
+    --accent: #a8731a; --accent2: #8a5c0e; --accent-bg: rgba(168, 115, 26, 0.1); --on-accent: #ffffff;
+    --ok: #16a34a; --warn: #a8731a; --info-bg: rgba(23, 23, 23, 0.05);
+    --highlight: 0 0 0 0 transparent; --shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  }
+
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); }
-  a { color: inherit; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-
-  header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; text-decoration: none; }
-  .brand svg { width: 28px; height: 28px; }
-  nav { display: flex; gap: 22px; align-items: center; font-size: 14px; color: var(--muted); }
-  nav a { text-decoration: none; }
-  nav a:hover { color: var(--text); }
-  @media (max-width: 640px) { nav a.hide-sm { display: none; } }
-
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
-  .btn:hover { background: var(--surface-2); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .btn.primary:hover { filter: brightness(1.08); }
-
-  .hero { padding: 88px 0 72px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
-  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding: 56px 0 48px; } }
-  h1 { font-size: clamp(2.2rem, 5.4vw, 3.6rem); line-height: 1.08; margin: 0 0 20px; letter-spacing: -.02em; }
-  h1 em { font-style: normal; color: var(--accent); }
-  .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
-  .facts { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--muted); }
-  .facts span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: middle; }
-
-  .morning { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-  .morning .bar { padding: 10px 16px; border-bottom: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
-  .morning ol { list-style: none; margin: 0; padding: 8px 0; }
-  .morning li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 10px 16px; font-size: 14px; }
-  .morning time { font: 13px var(--mono); color: var(--accent); padding-top: 1px; }
-  .morning small { display: block; color: var(--muted); font-size: 13px; }
-
-  section { padding: 72px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); margin: 0 0 12px; letter-spacing: -.01em; }
-  .sub { color: var(--muted); max-width: 40em; margin: 0 0 40px; }
-
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-  .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
-  .card p { margin: 0; color: var(--muted); font-size: 15px; }
-
-  .steps { counter-reset: s; display: grid; gap: 16px; }
-  .step { display: grid; grid-template-columns: 40px 1fr; gap: 16px; }
-  .step::before { counter-increment: s; content: counter(s); width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 600 14px var(--mono); color: var(--accent); }
-  .step h3 { margin: 3px 0 6px; font-size: 1.05rem; }
-  .step p { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
-
-  .tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 10px; }
-  .tabs button { background: none; border: 0; color: var(--muted); font: 600 13px var(--sans); padding: 7px 14px; border-radius: 7px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
-  .code { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 80px 14px 16px; font: 14px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
-  .code + .code { margin-top: 8px; }
-  .code button { position: absolute; top: 8px; right: 8px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); border-radius: 7px; font: 12px var(--sans); padding: 4px 10px; cursor: pointer; }
-  .code button:hover { color: var(--text); }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.6 'Instrument Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  h1, h2, h3 { font-weight: 500; margin: 0; }
+  p { margin: 0; }
+  a { color: var(--accent2); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: currentColor; }
+  code { font-family: var(--font-mono); font-size: .86em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--accent-bg); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
   [hidden] { display: none !important; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; }
-  td:first-child { font-weight: 600; white-space: nowrap; }
-  .scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-  .scroll table tr:last-child td { border-bottom: 0; }
-  code.i { font: 13px var(--mono); background: var(--surface-2); padding: 2px 6px; border-radius: 5px; }
+  /* Topo */
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 500; font-size: 17px; }
+  .brand svg { display: block; flex: none; }
+  .top nav { display: flex; align-items: center; gap: 24px; font-size: 14px; }
+  .top nav a { color: var(--muted); text-decoration: none; }
+  .top nav a:hover { color: var(--text); }
+  .icon-btn { background: none; border: 1px solid var(--line); color: var(--muted); width: 34px; height: 34px; border-radius: var(--radius-sm); cursor: pointer; display: grid; place-items: center; }
+  .icon-btn:hover { color: var(--text); border-color: var(--line-strong); }
+  @media (max-width: 720px) { .top nav a.hide-sm { display: none; } .top nav { gap: 16px; } }
 
-  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
-  footer a { text-decoration: none; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 0 20px; height: 44px; border-radius: 10px; font: 500 15px 'Instrument Sans', sans-serif; text-decoration: none; color: var(--text); background: var(--panel2); border: 1px solid var(--line-strong); box-shadow: var(--highlight); transition: transform .14s var(--ease), border-color .14s; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
+
+  /* Hero */
+  .hero { position: relative; padding: 96px 0 40px; text-align: center; overflow: hidden; }
+  .hero::before { content: ''; position: absolute; inset: -20% 0 auto; height: 520px; background: radial-gradient(ellipse 50% 60% at 50% 0, var(--accent-bg), transparent 70%); pointer-events: none; }
+  .hero > .wrap { position: relative; }
+  h1 { font-size: clamp(2.5rem, 6.4vw, 4.6rem); line-height: 1.04; letter-spacing: -0.035em; max-width: 15em; margin: 0 auto 24px; }
+  h1 span { color: var(--accent); }
+  .lead { font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); max-width: 36em; margin: 0 auto 36px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+  /* Janela do produto: réplica do Painel real (AppLayout, Sidebar, Header, DashboardPage). */
+  .stage { margin: 64px auto 0; max-width: 1040px; position: relative; }
+  .stage::after { content: ''; position: absolute; inset: auto 0 0 224px; height: 140px; background: linear-gradient(transparent, var(--bg)); border-radius: 0 0 16px 0; pointer-events: none; }
+  .win { display: grid; grid-template-columns: 224px minmax(0, 1fr); height: 740px; overflow: hidden; text-align: left; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: var(--shadow); font: 400 14px/20px 'Instrument Sans', system-ui, sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
+  .win svg.ic { flex: none; }
+  .app-side { display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--line); padding: 16px 0 12px; min-height: 0; }
+  .app-top { display: flex; align-items: center; gap: 8px; padding: 0 20px 16px; color: var(--text); }
+  .app-top b { font-size: 17px; font-weight: 500; line-height: 1; letter-spacing: .01em; }
+  .app-nav { align-items: stretch; font-size: 14px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px 12px; overflow: hidden; }
+  .app-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: 8px; color: var(--muted); white-space: nowrap; }
+  .app-link svg { color: var(--dim); }
+  .app-link.on { background: var(--panel2); color: var(--text); box-shadow: var(--highlight); }
+  .app-link.on svg { color: var(--accent); }
+  .app-link.on::before { content: ''; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; background: var(--accent); border-radius: 0 3px 3px 0; }
+  .app-foot { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .app-collapse { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 10px; color: var(--dim); }
+  .app-status { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
+  .app-line { display: flex; align-items: center; gap: 8px; }
+  .app-claude { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; }
+  .app-main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .app-bar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
+  .app-bar time { display: flex; align-items: baseline; gap: 0 8px; font-size: 14px; line-height: 24px; color: var(--muted); }
+  .app-bar time strong { color: var(--text); font-weight: 500; text-transform: capitalize; }
+  .app-bar i { flex: 1; }
+  .app-ib { position: relative; display: grid; place-items: center; width: 36px; height: 36px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; }
+  .app-ib em { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .app-content { flex: 1; overflow: hidden; padding: 32px; }
+  .app-ph { margin-bottom: 24px; }
+  .app-ph h2 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: -.01em; }
+  .app-ph p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .app-topgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(104px, auto); gap: 16px; margin-bottom: 16px; }
+  .app-now { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .app-now.live { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .app-nowhead { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  .app-nowhead svg { animation: pulse 2.4s ease-in-out infinite; }
+  .app-fig { font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -.02em; }
+  .app-fig small { display: block; margin-top: 8px; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .app-stat { display: flex; flex-direction: column; justify-content: space-between; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .app-stat span { color: var(--muted); font-size: 13px; }
+  .app-stat strong { font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -.01em; }
+  .app-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .app-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+  .app-card h4 { margin: 0 0 16px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .app-li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .app-li:last-child { border-bottom: 0; }
+  .app-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .app-grow a { color: var(--accent2); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  .app-muted { color: var(--muted); font-size: 12.5px; }
+  .app-fixed { flex: none; white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+  .app-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .app-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; }
+  .app-chip.err { color: #e5484d; border-color: rgba(229, 72, 77, .35); }
+  .app-table { width: 100%; border-collapse: collapse; }
+  .app-table th { color: var(--dim); font-weight: 400; font-size: 12px; line-height: 16px; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .app-table td { padding: 12px; border-bottom: 1px solid var(--line); }
+  .app-table tbody tr:last-child td { border-bottom: 0; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @media (max-width: 900px) {
+    .win { grid-template-columns: 1fr; height: 560px; }
+    .app-side { display: none; }
+    .stage::after { left: 0; border-radius: 0 0 16px 16px; }
+    .app-bar, .app-content { padding-left: 16px; padding-right: 16px; }
+    .app-topgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .app-two { grid-template-columns: 1fr; }
+    .app-fig { font-size: 32px; line-height: 36px; }
+    .app-table th:nth-child(3), .app-table td:nth-child(3), .app-table th:nth-child(4), .app-table td:nth-child(4) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .app-nowhead svg { animation: none; } }
+
+  /* Seções */
+  section { padding: 96px 0; }
+  .head { max-width: 42em; margin-bottom: 48px; }
+  .kicker { font: 500 12.5px var(--font-mono); color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+  h2 { font-size: clamp(1.8rem, 3.8vw, 2.7rem); line-height: 1.12; letter-spacing: -0.025em; margin-bottom: 14px; }
+  .head p { color: var(--muted); font-size: 1.05rem; }
+
+  /* Recursos: grade com miniaturas do produto */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .tile { grid-column: span 2; display: flex; flex-direction: column; gap: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: var(--highlight); transition: border-color .2s var(--ease); min-width: 0; }
+  .tile:hover { border-color: var(--line-strong); }
+  .tile.w4 { grid-column: span 4; }
+  .tile.w3 { grid-column: span 3; }
+  .tile h3 { font-size: 18px; margin-bottom: 6px; }
+  .tile .txt p { color: var(--muted); font-size: 14.5px; line-height: 1.55; max-width: 34em; }
+  .tile .vis { margin-top: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 13px; line-height: 20px; min-width: 0; }
+  @media (max-width: 900px) { .tile, .tile.w4, .tile.w3 { grid-column: span 6; } }
+  .mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .mrow:first-child { padding-top: 0; } .mrow:last-child { border-bottom: 0; padding-bottom: 0; }
+  .mrow span:first-child { color: var(--text); }
+  .mchip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; font: 12px var(--font-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
+  .mchip.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .mchip.ac { color: var(--accent2); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .bubble { padding: 10px 12px; border-radius: 10px; background: var(--panel2); color: var(--text); max-width: 92%; }
+  .bubble.me { margin-left: auto; background: var(--accent-bg); }
+  .bubble + .bubble { margin-top: 8px; }
+  .bubble small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .flow li { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 0 7px 0; color: var(--muted); }
+  .flow li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--bg); z-index: 1; }
+  .flow li:not(:last-child)::after { content: ''; position: absolute; left: 4.25px; top: 22px; bottom: -8px; width: 1.5px; background: var(--line-strong); }
+  .flow li.d { color: var(--text); } .flow li.d::before { background: var(--ok); border-color: var(--ok); }
+  .flow li.a { color: var(--text); } .flow li.a::before { border-color: var(--accent); background: var(--accent); animation: pulse 2.4s ease-in-out infinite; }
+  .flow em { margin-left: auto; font: normal 12px var(--font-mono); color: var(--dim); }
+  .term { font: 12.5px/1.75 var(--font-mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .term b { color: var(--text); font-weight: 500; } .term .g { color: var(--ok); } .term .y { color: var(--accent2); } .term .d { color: var(--dim); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .col h5 { margin: 0 0 8px; font: 500 11.5px var(--font-mono); color: var(--dim); }
+  .kc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; font-size: 12.5px; line-height: 17px; color: var(--text); }
+  .kc + .kc { margin-top: 6px; }
+  .kc small { display: block; color: var(--dim); font-size: 11.5px; }
+  @media (prefers-reduced-motion: reduce) { .flow li.a::before { animation: none; } }
+
+  /* Princípios */
+  .alt { background: var(--sidebar); border-block: 1px solid var(--line); }
+  .relay { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 14px; margin-bottom: 28px; }
+  .node { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--highlight); }
+  .node.hi { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .node .lab { font: 500 12px var(--font-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; display: block; }
+  .node h3 { font-size: 18px; margin-bottom: 6px; }
+  .node p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .arrow { align-self: center; color: var(--dim); }
+  @media (max-width: 900px) { .relay { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); justify-self: center; } }
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .pillar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: var(--highlight); }
+  .pillar .ic { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); color: var(--accent); display: grid; place-items: center; margin-bottom: 18px; }
+  .pillar h3 { font-size: 18px; margin-bottom: 14px; }
+  .pillar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .pillar li { position: relative; padding-left: 22px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+  .pillar li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 10px; height: 6px; border-left: 1.5px solid var(--ok); border-bottom: 1.5px solid var(--ok); transform: rotate(-45deg); }
+  .pillar li b { color: var(--text); font-weight: 500; }
+  @media (max-width: 900px) { .pillars { grid-template-columns: 1fr; } }
+
+  /* Instalação */
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 860px) { .install { grid-template-columns: 1fr; gap: 32px; } }
+  .steps { display: grid; gap: 28px; counter-reset: s; }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 16px; }
+  .step::before { counter-increment: s; content: counter(s); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font: 500 13px var(--font-mono); color: var(--accent); margin-top: 1px; }
+  .step h3 { font-size: 17px; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 14.5px; margin-bottom: 12px; }
+  .tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 3px; margin-bottom: 10px; }
+  .tabs button { background: none; border: 0; color: var(--muted); font: 500 13px 'Instrument Sans', sans-serif; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+  .tabs button[aria-selected='true'] { background: var(--panel2); color: var(--text); }
+  .code { position: relative; background: var(--sidebar); border: 1px solid var(--line); border-radius: 10px; padding: 14px 84px 14px 16px; font: 13.5px/1.7 var(--font-mono); overflow-x: auto; white-space: pre; color: var(--text); }
+  .code::before { content: '$ '; color: var(--dim); }
+  .code.nopre::before { content: none; }
+  .code + .code { margin-top: 8px; }
+  .code button { position: absolute; top: 9px; right: 9px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); border-radius: 6px; font: 500 12px 'Instrument Sans', sans-serif; padding: 3px 10px; cursor: pointer; }
+  .code button:hover { color: var(--text); }
+
+  .browser { background: var(--sidebar); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .browser .bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .browser .dots { display: flex; gap: 5px; } .browser .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .browser .url { flex: 1; min-width: 0; font: 13.5px var(--font-mono); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; overflow-x: auto; white-space: nowrap; }
+  .browser .url span { color: var(--dim); }
+  .browser .body { padding: 12px 14px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; }
+  .ask { background: var(--sidebar); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--text); font-size: 14.5px; line-height: 1.55; }
+  .ask small { display: block; margin-bottom: 6px; font: 500 11.5px var(--font-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .then { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .then li::before { content: '→ '; color: var(--accent); }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 24px; box-shadow: var(--highlight); }
+  .panel h3 { font-size: 15px; padding: 18px 0 4px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .kv:last-child { border-bottom: 0; }
+  .kv dt { font-weight: 500; }
+  .kv dd { margin: 0; color: var(--muted); }
+  .kv code { background: var(--info-bg); padding: 1px 6px; border-radius: 5px; font-size: 12.5px; color: var(--text); }
+  dl { margin: 0; }
+  .note { margin-top: 14px; color: var(--dim); font-size: 13.5px; }
+
+  .final { text-align: center; padding: 104px 0; border-top: 1px solid var(--line); position: relative; overflow: hidden; }
+  .final::before { content: ''; position: absolute; inset: auto 0 -30% 0; height: 420px; background: radial-gradient(ellipse 50% 60% at 50% 100%, var(--accent-bg), transparent 70%); }
+  .final .wrap { position: relative; }
+  .final > .wrap > svg { margin-bottom: 24px; color: var(--text); }
+  .final h2 { max-width: 14em; margin: 0 auto 28px; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--dim); font-size: 13.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; }
+  footer a { color: var(--muted); text-decoration: none; }
   footer a:hover { color: var(--text); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-painel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-kanban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-claude" viewBox="0 0 24 24"><path fill="#d97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="owl" viewBox="0 0 32 32" fill="none">
+    <path d="M6.5 12 8 4.6l5 3.6q3-.8 6 0l5-3.6 1.5 7.4V19q0 8.6-9.5 8.6T6.5 19Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="12" cy="14.2" r="3.4" stroke="var(--accent)" stroke-width="1.5"/>
+    <circle cx="20" cy="14.2" r="3.4" stroke="var(--accent)" stroke-width="1.5"/>
+    <circle cx="12.6" cy="14.2" r="1.2" fill="var(--accent)"/>
+    <circle cx="19.4" cy="14.2" r="1.2" fill="var(--accent)"/>
+    <path d="m14.7 17.6 1.3 2 1.3-2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="m12.5 22.2 3.5 2 3.5-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+  </symbol>
+</svg>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e9b44c"/><circle cx="10.5" cy="14" r="4.6" fill="#0e1116"/><circle cx="21.5" cy="14" r="4.6" fill="#0e1116"/><circle cx="10.5" cy="14" r="1.9" fill="#e9b44c"/><circle cx="21.5" cy="14" r="1.9" fill="#e9b44c"/><path d="M14 19.5h4L16 23z" fill="#0e1116"/></svg>
-      Noctua
-    </a>
+    <a class="brand" href="#"><svg width="28" height="28" aria-hidden="true"><use href="#owl"/></svg>Noctua</a>
     <nav>
       <a class="hide-sm" href="#recursos">Recursos</a>
-      <a class="hide-sm" href="#como-funciona">Como funciona</a>
+      <a class="hide-sm" href="#principios">Princípios</a>
       <a href="#instalar">Instalar</a>
       <a href="https://github.com/luispizzilopes/noctua">GitHub</a>
+      <button class="icon-btn" id="theme" type="button" aria-label="Alternar tema">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
     </nav>
   </div>
 </header>
 
 <main>
-  <div class="wrap hero">
-    <div>
-      <h1>Deixe o Claude Code trabalhando <em>enquanto você dorme.</em></h1>
-      <p class="lead">O Noctua roda automações em segundo plano, por horário ou encadeadas em cascata, e deixa o resultado pronto pela manhã. Local, open source e usando o <code class="i">claude</code> que você já tem.</p>
+  <div class="hero">
+    <div class="wrap">
+      <h1>Deixe o Claude Code trabalhando <span>enquanto você dorme.</span></h1>
+      <p class="lead">O Noctua roda automações em segundo plano, por horário ou encadeadas em cascata, e deixa o resultado pronto pela manhã. Na sua máquina, com o <code>claude</code> que você já tem.</p>
       <div class="cta">
-        <a class="btn primary" href="#instalar">Instalar agora</a>
+        <a class="btn primary" href="#instalar">Instalar o Noctua</a>
         <a class="btn" href="https://github.com/luispizzilopes/noctua">Ver no GitHub</a>
       </div>
-      <div class="facts">
-        <span>Roda na sua máquina</span>
-        <span>Sem guardar credenciais</span>
-        <span>macOS, Linux e Windows</span>
+
+      <div class="stage" role="img" aria-label="Painel do Noctua, com a execução em andamento, números das últimas 24 horas, próximas execuções, falhas recentes e consumo">
+        <div class="win" aria-hidden="true">
+          <aside class="app-side">
+            <div class="app-top"><svg width="28" height="28"><use href="#owl"/></svg><b>Noctua</b></div>
+            <nav class="app-nav"><span class="app-link on"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-painel"/></svg>Painel</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-auto"/></svg>Automações</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-chat"/></svg>Assistente</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-play"/></svg>Execuções</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-kanban"/></svg>Quadros</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg>Listas</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cpu"/></svg>Perfis de modelo</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folder"/></svg>Espaços de trabalho</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-wrench"/></svg>Ferramentas</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-plug"/></svg>Integrações (MCP)</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg>E-mail</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-key"/></svg>Cofre de segredos</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-bell"/></svg>Notificações</span><span class="app-link"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg>Configurações</span></nav>
+            <div class="app-foot">
+              <span class="app-collapse"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg>Recolher menu</span>
+              <div class="app-status"><span class="app-line"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="var(--accent)" stroke-width="1.5"/><circle cx="8" cy="8" r="2.4" fill="var(--accent)"/></svg>Fila: 1 rodando</span><span class="app-claude"><svg width="18" height="18"><use href="#i-claude"/></svg></span></div>
+            </div>
+          </aside>
+          <div class="app-main">
+            <div class="app-bar">
+              <time><strong>quarta-feira</strong><span>23 de dezembro</span><span>·</span><span>00:14</span></time>
+              <i></i>
+              <span class="app-ib"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg><em></em></span>
+              <span class="app-ib"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg></span>
+            </div>
+            <div class="app-content">
+              <div class="app-ph"><h2>Painel</h2><p>Resumo das últimas 24 horas</p></div>
+              <div class="app-topgrid">
+                <div class="app-now live">
+                  <div class="app-nowhead"><svg width="24" height="24" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="var(--accent)" stroke-width="1.5"/><circle cx="8" cy="8" r="2.4" fill="var(--accent)"/></svg>Rodando agora</div>
+                  <div class="app-fig">1 execução<small>0 na fila · limite de 2 simultâneas</small></div>
+                </div>
+                <div class="app-stat"><span>Execuções em 24 h</span><strong>12</strong></div>
+                <div class="app-stat"><span>Concluídas</span><strong>10</strong></div>
+                <div class="app-stat"><span>Com falha ou recusadas</span><strong>1</strong></div>
+                <div class="app-stat"><span>Aprovações pendentes</span><strong>1</strong></div>
+              </div>
+              <div class="app-two">
+                <section class="app-card"><h4>Próximas execuções</h4>
+                  <div class="app-li"><div class="app-grow"><a>Novidades de apps financeiros</a></div><span class="app-fixed">24/12, 00:00</span></div>
+                  <div class="app-li"><div class="app-grow"><a>Atualizar planilha de cotações</a></div><span class="app-fixed">23/12, 06:00</span></div>
+                  <div class="app-li"><div class="app-grow"><a>Resumo diário do repositório</a></div><span class="app-fixed">23/12, 08:30</span></div>
+                </section>
+                <section class="app-card"><h4>Falhas recentes</h4>
+                  <div class="app-li"><div class="app-grow"><a>Coletar métricas de build</a><span class="app-muted">Tempo esgotado na etapa 2</span></div><span class="app-chip err">Falhou</span><span class="app-fixed">há 3 h</span></div>
+                </section>
+              </div>
+              <section class="app-card"><h4>Consumo nos últimos 7 dias</h4>
+                <div class="app-chips"><span class="app-chip">38 execuções</span><span class="app-chip">1 h 12 min</span><span class="app-chip">412 mil entrada / 58 mil saída</span><span class="app-chip">US$ 6,84</span></div>
+                <table class="app-table"><thead><tr><th>Automação</th><th>Execuções</th><th>Tempo</th><th>Tokens</th><th>Custo</th></tr></thead><tbody>
+                  <tr><td>Novidades de apps financeiros</td><td>7</td><td>31 min</td><td>196 mil / 27 mil</td><td>US$ 3,12</td></tr>
+                  <tr><td>Resumo diário do repositório</td><td>7</td><td>14 min</td><td>88 mil / 12 mil</td><td>US$ 1,45</td></tr>
+                </tbody></table>
+              </section>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="morning" aria-label="Exemplo de uma noite de automações">
-      <div class="bar"><span>Execuções da madrugada</span><span>3 concluídas</span></div>
-      <ol>
-        <li><time>00:00</time><div>Pesquisar novidades de apps financeiros<small>Resumo salvo como tarefa no Kanban</small></div></li>
-        <li><time>00:12</time><div>Planejar as mais relevantes<small>Etapa seguinte, em cascata</small></div></li>
-        <li><time>00:40</time><div>Abrir PR para revisão<small>Nunca faz merge direto</small></div></li>
-      </ol>
     </div>
   </div>
 
   <section id="recursos">
     <div class="wrap">
-      <h2>O que dá para automatizar</h2>
-      <p class="sub">Qualquer trabalho que você descreveria ao Claude Code, agora com agenda, etapas e um lugar para acompanhar o resultado.</p>
-      <div class="grid">
-        <div class="card"><h3>Pesquisa e coleta</h3><p>Pesquisas na web em horários definidos ou a cada intervalo, coleta de dados e atualização de planilhas.</p></div>
-        <div class="card"><h3>Código com revisão</h3><p>Mudanças em repositório local, com testes, terminando em branch ou PR para você revisar. Nunca em merge direto.</p></div>
-        <div class="card"><h3>Etapas e cascata</h3><p>Condições, repetição por item, atrasos e pontos de aprovação, com a saída de cada etapa alimentando a próxima.</p></div>
-        <div class="card"><h3>HTTP, polling e callback</h3><p>Chame APIs, consulte até concluir ou espere um webhook de volta, com proteção contra acesso a redes internas.</p></div>
-        <div class="card"><h3>Kanban e notificações</h3><p>O retorno de cada execução vira tarefa em um Kanban ou lista TODO, com avisos e resumo diário.</p></div>
-        <div class="card"><h3>Assistente de automações</h3><p>Descreva o que quer em linguagem natural e o assistente propõe a automação pronta para você aplicar.</p></div>
+      <div class="head">
+        <div class="kicker">Recursos</div>
+        <h2>Tudo o que você descreveria ao Claude, agora com agenda.</h2>
+        <p>Defina uma vez: quando rodar, em quantas etapas e com quais permissões. O Noctua cuida do resto e guarda o resultado onde você vai olhar.</p>
+      </div>
+      <div class="bento">
+        <article class="tile w4">
+          <div class="txt"><h3>Por horário, por intervalo ou em cascata</h3><p>Pesquisas na web, coleta de dados e atualização de planilhas em horários definidos, a cada intervalo, ou disparadas quando outra automação termina.</p></div>
+          <div class="vis">
+            <div class="mrow"><span>Novidades de apps financeiros</span><span class="mchip">todo dia · 00:00</span></div>
+            <div class="mrow"><span>Atualizar planilha de cotações</span><span class="mchip">a cada 6 horas</span></div>
+            <div class="mrow"><span>Resumo diário do repositório</span><span class="mchip">seg a sex · 08:30</span></div>
+            <div class="mrow"><span>Abrir PR com as melhorias</span><span class="mchip ac">após “Novidades…”</span></div>
+          </div>
+        </article>
+        <article class="tile">
+          <div class="txt"><h3>Assistente de automações</h3><p>Descreva em linguagem natural e receba a automação proposta, pronta para aplicar.</p></div>
+          <div class="vis">
+            <div class="bubble me">Toda madrugada, pesquise novidades dos apps financeiros e abra um PR.</div>
+            <div class="bubble">Proposta pronta: 3 etapas, gatilho às 00:00.<small>Aplicar · Descartar</small></div>
+          </div>
+        </article>
+        <article class="tile">
+          <div class="txt"><h3>Etapas com controle</h3><p>Condições, repetição por item, atrasos e pontos de aprovação. A saída de uma etapa alimenta a próxima.</p></div>
+          <div class="vis">
+            <ol class="flow">
+              <li class="d">Pesquisar novidades<em>4 min</em></li>
+              <li class="d">Planejar as relevantes<em>2 min</em></li>
+              <li class="a">Aprovação sua<em>aguardando</em></li>
+              <li>Implementar e abrir PR</li>
+            </ol>
+          </div>
+        </article>
+        <article class="tile w4">
+          <div class="txt"><h3>Código que termina em revisão</h3><p>Mudanças em repositório local, com testes, sempre numa branch separada e terminando em PR para você revisar. Nunca em merge direto.</p></div>
+          <div class="vis"><div class="term"><span class="d">espaço de trabalho</span> ~/projetos/kerdos
+<b>git</b> checkout -b <span class="y">noctua/novidades-financeiras</span>
+<span class="g">✓</span> 42 testes passaram
+<span class="g">✓</span> PR #218 aberto · <b>aguardando a sua revisão</b></div></div>
+        </article>
+        <article class="tile w3">
+          <div class="txt"><h3>HTTP, polling e callback</h3><p>Chame APIs, consulte até concluir ou espere um webhook de volta, com proteção contra acesso a redes internas.</p></div>
+          <div class="vis"><div class="term"><b>POST</b> api.exemplo.com/relatorios <span class="g">→ 202</span>
+<span class="d">consultando a cada 30 s</span> · tentativa 4
+<span class="y">aguardando webhook</span> em /api/v1/callbacks/••••</div></div>
+        </article>
+        <article class="tile w3">
+          <div class="txt"><h3>Quadros, listas e avisos</h3><p>O retorno de cada execução vira tarefa em um Kanban ou lista TODO, com notificações e resumo diário.</p></div>
+          <div class="vis">
+            <div class="cols">
+              <div class="col"><h5>A revisar</h5><div class="kc">PR #218<small>Novidades financeiras</small></div></div>
+              <div class="col"><h5>Em andamento</h5><div class="kc">Cotações<small>planilha</small></div></div>
+              <div class="col"><h5>Feito</h5><div class="kc">Resumo diário<small>ontem, 08:31</small></div></div>
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   </section>
 
-  <section id="como-funciona">
+  <section id="principios" class="alt">
     <div class="wrap">
-      <h2>Como funciona</h2>
-      <p class="sub">O Noctua orquestra, o Claude executa.</p>
-      <div class="grid">
-        <div class="card"><h3>Local</h3><p>Cada pessoa roda a própria instância, em <code class="i">127.0.0.1:15000</code>. Nenhum dado sai do computador, exceto o que o próprio Claude Code enviar.</p></div>
-        <div class="card"><h3>Sem credenciais</h3><p>Usa o <code class="i">claude</code> que você instalou e autenticou. O Noctua não lê, não pede e não guarda credenciais da sua conta.</p></div>
-        <div class="card"><h3>Seguro por padrão</h3><p>Uma automação nova começa com o mínimo de permissões. Segredos ficam cifrados e mascarados em logs e resultados.</p></div>
+      <div class="head">
+        <div class="kicker">Princípios</div>
+        <h2>O Noctua orquestra. O Claude executa.</h2>
+        <p>Cada um faz o que sabe fazer, e nada sai da sua máquina sem você saber.</p>
+      </div>
+      <div class="relay">
+        <div class="node hi"><span class="lab">Noctua</span><h3>Decide quando e como</h3><p>Horário, instruções, permissões, modelo, fila e limites de execução.</p></div>
+        <svg class="arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="node"><span class="lab">claude (CLI)</span><h3>Faz o trabalho</h3><p>O Claude Code que você já instalou e autenticou, rodando na sua conta.</p></div>
+        <svg class="arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="node"><span class="lab">Resultado</span><h3>Fica onde você vê</h3><p>Tarefas em quadros e listas, notificações, e-mail e PR para revisar.</p></div>
+      </div>
+      <div class="pillars">
+        <div class="pillar"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div><h3>Local de ponta a ponta</h3>
+          <ul><li>Cada pessoa roda a <b>própria instância</b>, em <code>127.0.0.1:15000</code>.</li><li>Banco SQLite, logs e chaves ficam em <code>~/.noctua</code>.</li><li>Nenhum dado sai do computador, exceto o que o próprio Claude Code enviar.</li></ul></div>
+        <div class="pillar"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg></div><h3>Sem credenciais</h3>
+          <ul><li>O Noctua <b>não lê, não pede e não guarda</b> credenciais da sua conta Claude.</li><li>Segredos ficam cifrados em um cofre e nunca voltam pela API.</li><li>Valores aparecem mascarados em logs, resultados e notificações.</li></ul></div>
+        <div class="pillar"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Seguro por padrão</h3>
+          <ul><li>Automação nova começa com o <b>mínimo de permissões</b>.</li><li>Código só avança por branch e PR, nunca por merge direto.</li><li>Chamadas HTTP não alcançam redes internas nem metadados de nuvem.</li></ul></div>
       </div>
     </div>
   </section>
 
   <section id="instalar">
     <div class="wrap">
-      <h2>Instalação</h2>
-      <p class="sub">O instalador compila o projeto na sua máquina, registra o Noctua para subir no login e abre o navegador no final. Nada roda como administrador, exceto a gravação opcional de <code class="i">noctua.internal</code> no arquivo hosts.</p>
-
-      <h3 style="margin:0 0 12px">Requisitos</h3>
-      <div class="scroll" style="margin-bottom:40px">
-        <table>
-          <thead><tr><th>Item</th><th>Versão</th><th>Observação</th></tr></thead>
-          <tbody>
-            <tr><td>Node.js</td><td>22.12 ou superior</td><td>Compila a interface.</td></tr>
-            <tr><td>SDK do .NET</td><td>10</td><td>Se faltar, o instalador oferece instalar em <code class="i">~/.dotnet</code>, sem administrador.</td></tr>
-            <tr><td>Claude Code</td><td>com login feito</td><td>Sem ele o Noctua instala, mas não executa automações.</td></tr>
-            <tr><td>Git</td><td>qualquer</td><td>Para espaços de trabalho que são repositórios. No Windows, use o Git for Windows.</td></tr>
-          </tbody>
-        </table>
+      <div class="head">
+        <div class="kicker">Instalação</div>
+        <h2>Três passos até a primeira automação.</h2>
+        <p>Do clone ao primeiro resultado: instale, abra em <code>http://noctua.internal:15000</code> e peça a automação ao assistente.</p>
       </div>
-
-      <div class="steps">
-        <div class="step">
-          <div>
-            <h3>Baixe o projeto</h3>
-            <p>Clone o repositório (ou baixe o ZIP e extraia).</p>
+      <div class="install">
+        <div class="steps">
+          <div class="step"><div>
+            <h3>Instale</h3>
+            <p>Clone o repositório (ou baixe o ZIP) e rode o instalador. Ele compila, registra o Noctua para subir no login e abre o navegador no final. Para só simular, use <code>--dry-run --yes</code> (no Windows, <code>-DryRun -Yes</code>).</p>
             <div class="code">git clone https://github.com/luispizzilopes/noctua.git
 cd noctua<button type="button">Copiar</button></div>
-          </div>
-        </div>
-        <div class="step">
-          <div>
-            <h3>Execute o instalador</h3>
-            <p>Escolha o seu sistema. Para só simular, sem alterar nada, use <code class="i">--dry-run --yes</code> (no Windows, <code class="i">-DryRun -Yes</code>).</p>
-            <div class="tabs" role="tablist">
+            <div class="tabs" role="tablist" style="margin-top:12px">
               <button type="button" role="tab" aria-selected="true" data-os="unix">macOS e Linux</button>
               <button type="button" role="tab" aria-selected="false" data-os="win">Windows</button>
             </div>
             <div class="code" data-panel="unix">./install.sh<button type="button">Copiar</button></div>
             <div class="code" data-panel="win" hidden>.\install.cmd<button type="button">Copiar</button></div>
-            <p style="margin-top:10px">No macOS também funciona dar dois cliques em <code class="i">install.command</code>.</p>
-          </div>
+          </div></div>
+          <div class="step"><div>
+            <h3>Abra o Noctua no navegador</h3>
+            <p>Não há cadastro nem senha: a interface gera um token local sozinha. O instalador oferece gravar o nome <code>noctua.internal</code> no arquivo hosts; se você recusar, use <code>http://127.0.0.1:15000</code>. Em <strong>Configurações</strong>, confirme que o <code>claude</code> está instalado e autenticado.</p>
+            <div class="browser">
+              <div class="bar"><span class="dots"><i></i><i></i><i></i></span><div class="url"><span>http://</span>noctua.internal<span>:15000/</span></div></div>
+              <div class="body"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="var(--accent)" stroke-width="1.5"/><circle cx="8" cy="8" r="2.4" fill="var(--accent)"/></svg>Em vigília · Claude Code pronto</div>
+            </div>
+          </div></div>
+          <div class="step"><div>
+            <h3>Crie a sua primeira automação</h3>
+            <p>Abra <strong>Assistente</strong> e descreva o que quer, em português. Ele propõe a automação, você revisa e aplica.</p>
+            <div class="ask"><small>Exemplo para o assistente</small>Todo dia às 00:00, pesquise novidades de apps financeiros e me entregue um resumo como tarefa no quadro.</div>
+            <ul class="then"><li>Revise a proposta e escolha <strong>Aplicar</strong>.</li><li>Ative a automação e acompanhe em <strong>Execuções</strong>.</li><li>De manhã, o resultado está no seu quadro.</li></ul>
+          </div></div>
         </div>
-        <div class="step">
-          <div>
-            <h3>Abra e confira o Claude Code</h3>
-            <p>Acesse <code class="i">http://noctua.internal:15000</code> (ou <code class="i">http://127.0.0.1:15000</code>). Não há cadastro nem senha: a interface gera um token local sozinha. Em <strong>Configurações</strong>, confirme que o <code class="i">claude</code> está instalado e autenticado.</p>
-            <div class="code">curl http://127.0.0.1:15000/api/v1/instance/status/public<button type="button">Copiar</button></div>
-          </div>
-        </div>
-      </div>
 
-      <h3 style="margin:48px 0 12px">Onde cada coisa fica</h3>
-      <div class="scroll">
-        <table>
-          <thead><tr><th></th><th>macOS</th><th>Linux</th><th>Windows</th></tr></thead>
-          <tbody>
-            <tr><td>Aplicativo</td><td><code class="i">~/Library/Application Support/Noctua</code></td><td><code class="i">~/.local/share/noctua</code></td><td><code class="i">%LOCALAPPDATA%\Noctua</code></td></tr>
-            <tr><td>Início com o sistema</td><td>launchd <code class="i">dev.noctua</code></td><td>systemd (usuário) <code class="i">noctua</code></td><td>tarefa agendada <code class="i">Noctua</code></td></tr>
-            <tr><td>Dados</td><td colspan="3"><code class="i">~/.noctua</code> (banco SQLite, logs e chaves dos segredos)</td></tr>
-          </tbody>
-        </table>
+        <div>
+          <div class="panel">
+            <h3>Requisitos</h3>
+            <dl>
+              <div class="kv"><dt>Node.js</dt><dd>22.12 ou superior, para compilar a interface.</dd></div>
+              <div class="kv"><dt>.NET</dt><dd>SDK 10. Se faltar, o instalador oferece instalar em <code>~/.dotnet</code>, sem administrador.</dd></div>
+              <div class="kv"><dt>Claude Code</dt><dd>Instalado e com login feito. Sem ele o Noctua instala, mas não executa.</dd></div>
+              <div class="kv"><dt>Git</dt><dd>Para espaços de trabalho que são repositórios. No Windows, o Git for Windows.</dd></div>
+            </dl>
+          </div>
+          <div class="panel" style="margin-top:14px">
+            <h3>Onde cada coisa fica</h3>
+            <dl>
+              <div class="kv"><dt>macOS</dt><dd><code>~/Library/Application Support/Noctua</code> · launchd</dd></div>
+              <div class="kv"><dt>Linux</dt><dd><code>~/.local/share/noctua</code> · systemd (usuário)</dd></div>
+              <div class="kv"><dt>Windows</dt><dd><code>%LOCALAPPDATA%\Noctua</code> · tarefa agendada</dd></div>
+              <div class="kv"><dt>Dados</dt><dd><code>~/.noctua</code>: banco SQLite, logs e chaves.</dd></div>
+            </dl>
+          </div>
+          <p class="note">Nada roda como administrador, exceto a gravação opcional de <code>noctua.internal</code> no arquivo hosts. Para atualizar, rode o instalador de novo; para remover, use <code>uninstall.sh</code> ou <code>uninstall.cmd</code>. Veja o <a href="https://github.com/luispizzilopes/noctua#readme">README</a> para o resto.</p>
+        </div>
       </div>
-      <p class="sub" style="margin-top:20px">Para atualizar, rode o instalador de novo. Para remover, use <code class="i">uninstall.sh</code> ou <code class="i">uninstall.cmd</code>. Mais detalhes e solução de problemas no <a href="https://github.com/luispizzilopes/noctua#readme" style="color:var(--accent)">README</a>.</p>
     </div>
   </section>
+
+  <div class="final">
+    <div class="wrap">
+      <svg width="64" height="64" aria-hidden="true"><use href="#owl"/></svg>
+      <h2>Amanhã cedo, o trabalho já estará pronto.</h2>
+      <a class="btn primary" href="#instalar">Instalar o Noctua</a>
+    </div>
+  </div>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>Noctua · licença MIT · nome vem da <em>Athene noctua</em>, a coruja.</span>
+    <span>Noctua · licença MIT · o nome vem da <em>Athene noctua</em>, a coruja.</span>
     <span><a href="https://github.com/luispizzilopes/noctua">Código</a> · <a href="https://github.com/luispizzilopes/noctua/issues">Issues</a></span>
   </div>
 </footer>
@@ -259,6 +576,14 @@ cd noctua<button type="button">Copiar</button></div>
     });
   });
   if (/Win/i.test(navigator.platform)) tabs[1].click();
+
+  var root = document.documentElement;
+  try { var saved = localStorage.getItem('noctua:landing-theme'); if (saved) root.dataset.theme = saved; } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var dark = root.dataset.theme ? root.dataset.theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('noctua:landing-theme', root.dataset.theme); } catch (e) {}
+  });
 </script>
 </body>
 </html>
