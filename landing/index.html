@@ -84,6 +84,9 @@
   .top nav a { color: var(--muted); text-decoration: none; }
   .top nav a:hover { color: var(--text); }
   .icon-btn { background: none; border: 1px solid var(--line); color: var(--muted); width: 34px; height: 34px; border-radius: var(--radius-sm); cursor: pointer; display: grid; place-items: center; }
+  #theme .i-moon { display: none; }
+  :root[data-theme='light'] #theme .i-sun { display: none; }
+  :root[data-theme='light'] #theme .i-moon { display: block; }
   .icon-btn:hover { color: var(--text); border-color: var(--line-strong); }
   @media (max-width: 720px) { .top nav a.hide-sm { display: none; } .top nav { gap: 16px; } }
 
@@ -325,8 +328,9 @@
       <a class="hide-sm" href="#principios">Princípios</a>
       <a href="#instalar">Instalar</a>
       <a href="https://github.com/luispizzilopes/noctua">GitHub</a>
-      <button class="icon-btn" id="theme" type="button" aria-label="Alternar tema">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      <button class="icon-btn" id="theme" type="button" aria-label="Usar tema claro">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       </button>
     </nav>
   </div>
@@ -578,11 +582,20 @@ cd noctua<button type="button">Copiar</button></div>
   if (/Win/i.test(navigator.platform)) tabs[1].click();
 
   var root = document.documentElement;
-  try { var saved = localStorage.getItem('noctua:landing-theme'); if (saved) root.dataset.theme = saved; } catch (e) {}
-  document.getElementById('theme').addEventListener('click', function () {
-    var dark = root.dataset.theme ? root.dataset.theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('noctua:landing-theme', root.dataset.theme); } catch (e) {}
+  var btn = document.getElementById('theme');
+  function apply(theme) {
+    root.dataset.theme = theme;
+    btn.setAttribute('aria-label', theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === 'dark' ? '#141415' : '#fafafa';
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('noctua:landing-theme'); } catch (e) {}
+  apply(saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  btn.addEventListener('click', function () {
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem('noctua:landing-theme', next); } catch (e) {}
   });
 </script>
 </body>
