@@ -172,6 +172,90 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                     b.ToTable("AutomationVersions", (string)null);
                 });
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.AutomationAssistant.Aggregates.AssistantConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PathsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TargetAutomationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetAutomationId");
+
+                    b.HasIndex("UpdatedAtUtc");
+
+                    b.ToTable("AssistantConversations", (string)null);
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.AutomationAssistant.Entities.AssistantMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AppliedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("AppliedAutomationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ApplyingAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProposalState")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReplyJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("AssistantMessages", (string)null);
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1525,6 +1609,15 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.AutomationAssistant.Entities.AssistantMessage", b =>
+                {
+                    b.HasOne("ExtendFile.Noctua.Domain.Modules.AutomationAssistant.Aggregates.AssistantConversation", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.Board", b =>
                 {
                     b.OwnsMany("ExtendFile.Noctua.Domain.Modules.Board.Aggregates.BoardColumn", "Columns", b1 =>
@@ -1987,6 +2080,11 @@ namespace ExtendFile.Noctua.Infrastructure.Migrations
                         .HasForeignKey("TodoListId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ExtendFile.Noctua.Domain.Modules.AutomationAssistant.Aggregates.AssistantConversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 #pragma warning restore 612, 618
         }

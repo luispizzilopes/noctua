@@ -5,6 +5,7 @@ using ExtendFile.Noctua.Domain.Interfaces.Repositories.Email;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Instance;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.ModelProfile;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.AutomationAssistant;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Notification;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Organization;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Secret;
@@ -20,6 +21,7 @@ using ExtendFile.Noctua.Infrastructure.Repositories.Email;
 using ExtendFile.Noctua.Infrastructure.Repositories.Execution;
 using ExtendFile.Noctua.Infrastructure.Repositories.Instance;
 using ExtendFile.Noctua.Infrastructure.Repositories.ModelProfile;
+using ExtendFile.Noctua.Infrastructure.Repositories.AutomationAssistant;
 using ExtendFile.Noctua.Infrastructure.Repositories.Notification;
 using ExtendFile.Noctua.Infrastructure.Repositories.Organization;
 using ExtendFile.Noctua.Infrastructure.Repositories.Secret;
@@ -52,6 +54,7 @@ public class UnitOfWork : IUnitOfWork
     private RunRepository? _runRepository;
     private RunTaskLinkRepository? _runTaskLinkRepository;
     private NotificationRepository? _notificationRepository;
+    private AssistantConversationRepository? _assistantConversationRepository;
     private EmailAccountRepository? _emailAccountRepository;
     private EmailTemplateRepository? _emailTemplateRepository;
     private AutomationEmailRepository? _automationEmailRepository;
@@ -105,6 +108,9 @@ public class UnitOfWork : IUnitOfWork
 
     public IRunTaskLinkRepository RunTaskLinkRepository
         => _runTaskLinkRepository ??= new RunTaskLinkRepository(_context);
+
+    public IAssistantConversationRepository AssistantConversationRepository
+        => _assistantConversationRepository ??= new AssistantConversationRepository(_context);
 
     public INotificationRepository NotificationRepository
         => _notificationRepository ??= new NotificationRepository(_context);

@@ -13,6 +13,7 @@ interface ProposalReviewProps {
   editing?: boolean;
   onCreate: (newName?: string) => void;
   onAdjust: () => void;
+  onDiscard: () => void;
 }
 
 // Revisão antes de criar (RN-A14): o que a automação faz, com permissões e instruções completas. Criar é só rascunho.
@@ -25,6 +26,7 @@ export function ProposalReview({
   editing = false,
   onCreate,
   onAdjust,
+  onDiscard,
 }: ProposalReviewProps) {
   const first = proposal.analysis.automations[0];
   const [newName, setNewName] = useState(first ? `${first.name} (2)` : '');
@@ -85,6 +87,9 @@ export function ProposalReview({
           </Button>
           <Button disabled={creating} onClick={onAdjust}>
             Pedir ajustes
+          </Button>
+          <Button variant="ghost" disabled={creating} onClick={onDiscard}>
+            Descartar
           </Button>
         </Row>
       </Stack>

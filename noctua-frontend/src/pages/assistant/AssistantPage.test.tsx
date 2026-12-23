@@ -8,11 +8,45 @@ import {
   type AssistantReply,
   type PathFacts,
 } from '../../services/assistant/assistantService';
+import { conversation, exchange, message } from '../../test/assistantFixtures';
 import { AssistantPage } from './AssistantPage';
 
 vi.mock('../../services/assistant/assistantService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/assistant/assistantService')>()),
-  assistantService: { sendMessage: vi.fn(), validatePath: vi.fn(), create: vi.fn() },
+  assistantService: {
+    list: vi.fn(),
+    get: vi.fn(),
+    create: vi.fn(),
+    rename: vi.fn(),
+    remove: vi.fn(),
+    sendMessage: vi.fn(),
+    validatePath: vi.fn(),
+    removePath: vi.fn(),
+    discard: vi.fn(),
+    apply: vi.fn(),
+  },
+}));
+
+vi.mock('../../hooks/useAutomations', () => ({
+  useAutomations: () => ({
+    automations: [{ id: 'a1', name: 'Preço do MacBook' }],
+    total: 1,
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  }),
+}));
+
+vi.mock('../../hooks/useAutomation', () => ({
+  useAutomation: (id?: string) => ({
+    automation: id ? { id, definition: { name: 'Preço do MacBook' } } : null,
+    loading: false,
+    error: null,
+  }),
+}));
+
+vi.mock('../../hooks/useWorkspaces', () => ({
+  useWorkspaces: () => ({ workspaces: [], loading: false, error: null, reload: vi.fn() }),
 }));
 
 const instance = vi.hoisted(() => ({ ready: true, operatingSystem: 'macos' as string | null }));
@@ -82,12 +116,12 @@ const proposal: AssistantReply = {
   },
 };
 
-function renderPage() {
+function renderPage(entry = '/assistant') {
   render(
     <ToastProvider>
-      <MemoryRouter initialEntries={['/automations/assistant']}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
-          <Route path="/automations/assistant" element={<AssistantPage />} />
+          <Route path="/assistant/:conversationId?" element={<AssistantPage />} />
           <Route path="/automations/:id" element={<div>editor da automação</div>} />
           <Route path="/settings" element={<div>configurações</div>} />
         </Routes>
@@ -95,6 +129,9 @@ function renderPage() {
     </ToastProvider>,
   );
 }
+
+// A resposta do servidor a uma mensagem: grava a troca e devolve as duas mensagens.
+const reply = (answer: AssistantReply) => exchange('mensagem', answer);
 
 async function type(text: string) {
   await userEvent.type(screen.getByLabelText('Mensagem para o Claude'), text);
@@ -104,6 +141,9 @@ async function type(text: string) {
 describe('AssistantPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    service.list.mockResolvedValue([]);
+    service.create.mockResolvedValue(conversation());
+    service.remove.mockResolvedValue(undefined);
     instance.ready = true;
     instance.operatingSystem = 'macos';
   });
@@ -124,7 +164,7 @@ describe('AssistantPage', () => {
     [null, 'Caminho completo da pasta'],
   ])('mostra o exemplo de caminho do sistema da instância (%s)', async (os, example) => {
     instance.operatingSystem = os;
-    service.sendMessage.mockResolvedValueOnce(askPath);
+    service.sendMessage.mockResolvedValueOnce(reply(askPath));
     renderPage();
 
     await type('corrigir bugs no meu repositório');
@@ -134,7 +174,9 @@ describe('AssistantPage', () => {
   });
 
   it('pede o caminho, valida e continua a conversa sozinho', async () => {
-    service.sendMessage.mockResolvedValueOnce(askPath).mockResolvedValueOnce(proposal);
+    service.sendMessage
+      .mockResolvedValueOnce(reply(askPath))
+      .mockResolvedValueOnce(reply(proposal));
     service.validatePath.mockResolvedValue(facts);
     renderPage();
 
@@ -146,13 +188,14 @@ describe('AssistantPage', () => {
 
     expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
     const second = service.sendMessage.mock.calls[1];
-    expect(second[0].at(-1)?.content).toContain('/x/repo');
-    expect(second[1]).toEqual([{ key: 'repo', path: '/x/repo' }]);
+    expect(second[0]).toBe('c1');
+    expect(second[1]).toContain('/x/repo');
+    expect(second[2]).toEqual([{ key: 'repo', path: '/x/repo' }]);
     expect(screen.getByText('Corrigir bugs')).toBeTruthy();
   });
 
   it('mostra o motivo quando o caminho é recusado e deixa tentar de novo', async () => {
-    service.sendMessage.mockResolvedValueOnce(askPath);
+    service.sendMessage.mockResolvedValueOnce(reply(askPath));
     service.validatePath.mockRejectedValue(new Error('x'));
     renderPage();
 
@@ -165,26 +208,21 @@ describe('AssistantPage', () => {
   });
 
   it('cria o rascunho e abre o editor', async () => {
-    service.sendMessage.mockResolvedValueOnce(proposal);
-    service.create.mockResolvedValue({ id: 'a1' } as never);
+    service.sendMessage.mockResolvedValueOnce(reply(proposal));
+    service.apply.mockResolvedValue({ id: 'a1', definition: { name: 'Corrigir bugs' } } as never);
     renderPage();
 
     await type('corrigir bugs');
     await userEvent.click(await screen.findByRole('button', { name: 'Criar rascunho' }));
 
     expect(await screen.findByText('editor da automação')).toBeTruthy();
-    expect(service.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fileContent: '{"formatVersion":1}',
-        analysisHash: 'hash1',
-        opensPullRequests: false,
-      }),
-    );
+    // O conteúdo da proposta não viaja de volta: o servidor aplica o que gravou (RN-I17).
+    expect(service.apply).toHaveBeenCalledWith('c1', expect.any(String), undefined);
   });
 
   it('oferece outro nome quando o nome já existe', async () => {
-    service.sendMessage.mockResolvedValueOnce(proposal);
-    service.create
+    service.sendMessage.mockResolvedValueOnce(reply(proposal));
+    service.apply
       .mockRejectedValueOnce(
         Object.assign(new Error('x'), {
           isAxiosError: true,
@@ -196,7 +234,7 @@ describe('AssistantPage', () => {
           },
         }),
       )
-      .mockResolvedValueOnce({ id: 'a2' } as never);
+      .mockResolvedValueOnce({ id: 'a2', definition: { name: 'Corrigir bugs (2)' } } as never);
     renderPage();
 
     await type('corrigir bugs');
@@ -207,10 +245,222 @@ describe('AssistantPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar rascunho' }));
 
     await waitFor(() =>
-      expect(service.create).toHaveBeenLastCalledWith(
-        expect.objectContaining({ newName: 'Corrigir bugs (2)' }),
-      ),
+      expect(service.apply).toHaveBeenLastCalledWith('c1', expect.any(String), 'Corrigir bugs (2)'),
     );
+  });
+
+  it('descarta a proposta pendente sem criar nada', async () => {
+    service.sendMessage.mockResolvedValueOnce(reply(proposal));
+    service.discard.mockResolvedValue({ ...message('Assistant', 'x'), proposalState: 'Discarded' });
+    renderPage();
+
+    await type('corrigir bugs');
+    await userEvent.click(await screen.findByRole('button', { name: 'Descartar' }));
+
+    expect(await screen.findByText('Proposta descartada.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Criar rascunho' })).toBeNull();
+    expect(service.apply).not.toHaveBeenCalled();
+  });
+
+  describe('conversas gravadas', () => {
+    const saved = (overrides: Parameters<typeof conversation>[0] = {}) =>
+      conversation({
+        id: 'c9',
+        title: 'Relatório semanal',
+        messages: [message('User', 'crie um relatório')],
+        ...overrides,
+      });
+
+    it('reabre a conversa pelo endereço, com a proposta pendente pronta para revisar', async () => {
+      service.get.mockResolvedValue(
+        saved({
+          messages: [
+            message('User', 'crie um relatório'),
+            message('Assistant', 'Montei a automação.', proposal, 'Pending'),
+          ],
+        }),
+      );
+      renderPage('/assistant/c9');
+
+      expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
+      expect(screen.getByText('crie um relatório')).toBeTruthy();
+      expect(service.get).toHaveBeenCalledWith('c9');
+    });
+
+    it('proposta aplicada aparece só como histórico, com o link da automação e sem ação de aplicar', async () => {
+      const applied = {
+        ...message('Assistant', 'Montei a automação.', proposal, 'Applied'),
+        appliedAtUtc: '2026-12-22T10:00:00Z',
+        appliedAutomationId: 'a5',
+      };
+      service.get.mockResolvedValue(saved({ messages: [message('User', 'crie'), applied] }));
+      renderPage('/assistant/c9');
+
+      expect(await screen.findByText(/Aplicada/)).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Abrir automação' }).getAttribute('href')).toBe(
+        '/automations/a5',
+      );
+      expect(screen.queryByRole('button', { name: 'Criar rascunho' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Aplicar alterações' })).toBeNull();
+    });
+
+    it('proposta substituída fica no histórico sem ações', async () => {
+      service.get.mockResolvedValue(
+        saved({
+          messages: [
+            message('User', 'crie'),
+            message('Assistant', 'Primeira versão.', proposal, 'Superseded'),
+          ],
+        }),
+      );
+      renderPage('/assistant/c9');
+
+      expect(await screen.findByText('Substituída por uma proposta mais recente.')).toBeTruthy();
+      expect(screen.queryByText('Revise antes de criar')).toBeNull();
+    });
+
+    it('mostra o alvo e a aplicação de uma conversa de edição', async () => {
+      service.get.mockResolvedValue(
+        saved({
+          targetAutomationId: 'a1',
+          targetAutomationName: 'Preço do MacBook',
+          messages: [
+            message('User', 'mude o horário'),
+            message('Assistant', 'Ajustei.', proposal, 'Pending'),
+          ],
+        }),
+      );
+      renderPage('/assistant/c9');
+
+      expect(await screen.findByText('Revise antes de aplicar')).toBeTruthy();
+      expect(screen.getByText(/Editando: Preço do MacBook/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Aplicar alterações' })).toBeTruthy();
+    });
+
+    it('alvo excluído avisa, mantém o histórico e não oferece aplicar nem enviar', async () => {
+      service.get.mockResolvedValue(
+        saved({
+          targetAutomationId: 'a1',
+          targetMissing: true,
+          messages: [
+            message('User', 'mude o horário'),
+            message('Assistant', 'Ajustei.', proposal, 'Pending'),
+          ],
+        }),
+      );
+      renderPage('/assistant/c9');
+
+      expect(await screen.findByText(/não existe mais/)).toBeTruthy();
+      expect(screen.getByText('mude o horário')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Aplicar alterações' })).toBeNull();
+      expect(
+        (screen.getByLabelText('Mensagem para o Claude') as HTMLTextAreaElement).disabled,
+      ).toBe(true);
+    });
+
+    it('com ?automation= começa uma conversa de edição daquela automação', async () => {
+      service.sendMessage.mockResolvedValueOnce(reply(askPath));
+      renderPage('/assistant?automation=a1');
+
+      expect(await screen.findByText('O que você quer mudar?')).toBeTruthy();
+      await type('mude o horário');
+
+      await waitFor(() => expect(service.create).toHaveBeenCalledWith('a1'));
+    });
+
+    it('não pede para escolher o alvo: o Claude deduz que é uma edição e a tela passa a mostrar a automação', async () => {
+      service.sendMessage.mockResolvedValueOnce(
+        exchange('mude o horário do Preço do MacBook', proposal, [], {
+          id: 'a1',
+          name: 'Preço do MacBook',
+        }),
+      );
+      renderPage();
+
+      expect(screen.queryByLabelText('O que o Claude vai fazer')).toBeNull();
+      expect(screen.getByText('O que você quer automatizar?')).toBeTruthy();
+
+      await type('mude o horário do Preço do MacBook');
+
+      expect(await screen.findByText('Revise antes de aplicar')).toBeTruthy();
+      expect(screen.getByText(/Editando: Preço do MacBook/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Aplicar alterações' })).toBeTruthy();
+      expect(service.create).toHaveBeenCalledWith(null);
+    });
+
+    it('"Nova conversa" limpa o chat de uma conversa aberta e não volta para ela', async () => {
+      service.get.mockResolvedValue(saved());
+      renderPage('/assistant/c9');
+      expect(await screen.findByText('crie um relatório')).toBeTruthy();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Nova conversa' }));
+
+      expect(await screen.findByText('O que você quer automatizar?')).toBeTruthy();
+      expect(screen.queryByText('crie um relatório')).toBeNull();
+      // Não é redirecionado de volta para a conversa que acabou de sair da tela.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByText('crie um relatório')).toBeNull();
+      expect(service.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('depois de "Nova conversa", a primeira mensagem cria outra conversa e a abre', async () => {
+      service.get.mockResolvedValue(saved());
+      service.create.mockResolvedValue(conversation({ id: 'c10' }));
+      service.sendMessage.mockResolvedValueOnce(reply(askPath));
+      renderPage('/assistant/c9');
+      await screen.findByText('crie um relatório');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Nova conversa' }));
+      await type('outra coisa');
+
+      expect(await screen.findByText('Qual é o repositório?')).toBeTruthy();
+      expect(service.sendMessage.mock.calls[0][0]).toBe('c10');
+      expect(screen.queryByText('crie um relatório')).toBeNull();
+    });
+
+    it('lista as conversas gravadas e abre uma delas', async () => {
+      service.list.mockResolvedValue([
+        {
+          id: 'c9',
+          title: 'Relatório semanal',
+          targetAutomationId: 'a1',
+          targetAutomationName: 'Preço do MacBook',
+          targetMissing: false,
+          createdAtUtc: '2026-12-22T10:00:00Z',
+          updatedAtUtc: '2026-12-22T10:00:00Z',
+        },
+      ]);
+      service.get.mockResolvedValue(saved());
+      renderPage();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Histórico' }));
+      await userEvent.click(await screen.findByText('Relatório semanal'));
+
+      expect(await screen.findByText('crie um relatório')).toBeTruthy();
+      expect(service.get).toHaveBeenCalledWith('c9');
+    });
+
+    it('exclui uma conversa depois de confirmar', async () => {
+      const item = {
+        id: 'c9',
+        title: 'Relatório semanal',
+        targetAutomationId: null,
+        targetAutomationName: null,
+        targetMissing: false,
+        createdAtUtc: '2026-12-22T10:00:00Z',
+        updatedAtUtc: '2026-12-22T10:00:00Z',
+      };
+      service.list.mockResolvedValueOnce([item]).mockResolvedValue([]);
+      renderPage();
+      // As ações do item só aceitam o ponteiro com o mouse em cima (CSS :hover, que o jsdom não avalia).
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+
+      await user.click(screen.getByRole('button', { name: 'Histórico' }));
+      await user.click(await screen.findByRole('button', { name: 'Excluir Relatório semanal' }));
+      await user.click(screen.getByRole('button', { name: 'Excluir' }));
+
+      await waitFor(() => expect(service.remove).toHaveBeenCalledWith('c9'));
+    });
   });
 
   it('com o Claude indisponível, avisa e desabilita o envio', () => {
@@ -223,7 +473,7 @@ describe('AssistantPage', () => {
   });
 
   it('esvazia o campo na hora de enviar, sem esperar a resposta do Claude', async () => {
-    let answer!: (reply: AssistantReply) => void;
+    let answer!: (value: ReturnType<typeof reply>) => void;
     service.sendMessage.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     renderPage();
 
@@ -231,7 +481,7 @@ describe('AssistantPage', () => {
 
     expect((screen.getByLabelText('Mensagem para o Claude') as HTMLTextAreaElement).value).toBe('');
     expect(screen.getByRole('status')).toBeTruthy(); // "Claude está pensando"
-    answer(askPath);
+    answer(reply(askPath));
     expect(await screen.findByText('Repositório do app')).toBeTruthy();
   });
 
@@ -256,7 +506,9 @@ describe('AssistantPage', () => {
     };
 
     async function startAskingBoth() {
-      service.sendMessage.mockResolvedValueOnce(askBoth).mockResolvedValueOnce(proposal);
+      service.sendMessage
+        .mockResolvedValueOnce(reply(askBoth))
+        .mockResolvedValueOnce(reply(proposal));
       service.validatePath.mockResolvedValue(facts);
       renderPage();
       await type('salvar um relatório');
@@ -297,7 +549,7 @@ describe('AssistantPage', () => {
 
       expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
       expect(service.sendMessage).toHaveBeenCalledTimes(2);
-      const content = service.sendMessage.mock.calls[1][0].at(-1)?.content;
+      const content = service.sendMessage.mock.calls[1][1];
       expect(content).toContain('/x/repo');
       expect(content).toContain('resumo.md');
     });
@@ -310,7 +562,7 @@ describe('AssistantPage', () => {
 
       expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
       expect(service.sendMessage).toHaveBeenCalledTimes(2);
-      expect(service.sendMessage.mock.calls[1][0].at(-1)?.content).toContain('relatorio.md');
+      expect(service.sendMessage.mock.calls[1][1]).toContain('relatorio.md');
     });
 
     it('clicar de novo na opção desmarca e volta a esperar', async () => {
@@ -327,14 +579,16 @@ describe('AssistantPage', () => {
 
   it('só com sugestões (sem caminho pendente), clicar na opção continua na hora', async () => {
     service.sendMessage
-      .mockResolvedValueOnce({ ...askPath, needs: [], suggestions: ['toda segunda', 'todo dia'] })
-      .mockResolvedValueOnce(proposal);
+      .mockResolvedValueOnce(
+        reply({ ...askPath, needs: [], suggestions: ['toda segunda', 'todo dia'] }),
+      )
+      .mockResolvedValueOnce(reply(proposal));
     renderPage();
 
     await type('quero um relatório');
     await userEvent.click(await screen.findByRole('button', { name: 'todo dia' }));
 
     expect(await screen.findByText('Revise antes de criar')).toBeTruthy();
-    expect(service.sendMessage.mock.calls[1][0].at(-1)?.content).toBe('todo dia');
+    expect(service.sendMessage.mock.calls[1][1]).toBe('todo dia');
   });
 });

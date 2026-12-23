@@ -30,6 +30,7 @@ Mudanças que não fazem parte da ordem acima. O estado vem do `tasks.md` de cad
 | --- | --- | --- |
 | `add-automation-assistant` | Assistente que propõe e cria automações a partir de conversa | 22 de 22 |
 | `add-windows-support` | Suporte ao Windows (RN-O01–O09), inclusive início com o sistema | 17 de 20; faltam o `FakeClaude` multiplataforma (5.1), a verificação do CI em matriz (5.3) e a validação manual no Windows 11 (5.5) |
+| `add-assistant-conversations` | Assistente como tela própria, conversas gravadas, alvo e aplicação única | ver `tasks.md` |
 | `add-frontend` | Interface web ([proposta](proposta-frontend.md)) | 44 de 48; ver `tasks.md` |
 
 ## Grafo de dependências

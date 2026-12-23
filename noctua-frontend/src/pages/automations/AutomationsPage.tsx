@@ -407,7 +407,7 @@ export function AutomationsPage() {
                   ? undefined
                   : 'O Claude Code não está pronto: verifique a instalação e o acesso'
               }
-              onClick={() => navigate('/automations/assistant')}
+              onClick={() => navigate('/assistant')}
             >
               <MessageSquarePlus size={14} /> Criar com Claude
             </Button>

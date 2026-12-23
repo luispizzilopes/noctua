@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   KeyRound,
   Mail,
+  MessageSquare,
   ListChecks,
   Play,
   Plug,
@@ -25,6 +26,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { path: '/', label: 'Painel', icon: LayoutDashboard, end: true },
   { path: '/automations', label: 'Automações', icon: Workflow },
+  { path: '/assistant', label: 'Assistente', icon: MessageSquare },
   { path: '/runs', label: 'Execuções', icon: Play },
   { path: '/boards', label: 'Quadros', icon: SquareKanban },
   { path: '/todos', label: 'Listas', icon: ListChecks },

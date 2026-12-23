@@ -12,7 +12,18 @@ public static class AssistantPrompt
     private static string Names<T>() where T : struct, Enum => string.Join(" | ", Enum.GetNames<T>());
 
 
-    public static string Build(bool editing = false) => BuildBase() + (editing ? EditingRules : string.Empty);
+    public static string Build(bool editing = false, bool inferTarget = false)
+        => BuildBase() + (editing ? EditingRules : inferTarget ? TargetRules : string.Empty);
+
+    private const string TargetRules = """
+
+## Criar ou editar
+A conversa ainda não tem automação-alvo. <automacoes_existentes> lista as automações que já existem (nome e descrição); decida pelo que a pessoa diz se ela quer CRIAR uma automação nova ou MUDAR uma existente, sem pedir que ela escolha.
+- Pediu para mudar, ajustar, corrigir, acrescentar ou remover algo de uma automação que já existe (pelo nome ou por uma descrição que só casa com uma delas): inclua em QUALQUER resposta (question ou proposal) o campo "target" com o nome EXATO dessa automação, copiado da lista. Nunca invente um nome que não esteja na lista.
+- Quer algo novo, que não é mudança de uma existente: não inclua "target" e siga criando.
+- Pode ser uma coisa ou outra (o pedido lembra uma automação existente, ou cabe em mais de uma): responda com kind "question" perguntando qual, com os nomes como "suggestions" e uma opção para criar uma nova, SEM "target" até a pessoa responder.
+- Quando indicar "target" numa proposta, o Noctua devolverá a automação atual em <automacao_atual> para você refazer a proposta em cima dela; por isso, nesse caso, o conteúdo do arquivo pode ser provisório.
+""";
 
     private const string EditingRules = """
 

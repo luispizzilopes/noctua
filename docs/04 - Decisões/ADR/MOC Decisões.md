@@ -18,5 +18,6 @@ tags: [noctua, adr]
 - [[ADR-12 Etapa HTTP sem LLM e política de destino]]
 - [[ADR-13 Polling como espera agendada pela fila]]
 - [[ADR-14 Callback de uso único com rota pública mínima]]
+- [[ADR-15 Conversas do assistente gravadas e aplicação única]]
 
 Decisões de produto: [[Registro de decisões]].

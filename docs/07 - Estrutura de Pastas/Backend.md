@@ -90,7 +90,7 @@ Pontos de `Execution`:
 | Módulo | Commands | Queries |
 | --- | --- | --- |
 | Automation | Create, CreateFromTemplate, Update, Activate, Pause, Resume, Archive, Unarchive, Delete, Duplicate, RestoreVersion | List, Get, GetNextOccurrences, ListVersions, DiffVersions, ListTemplates |
-| AutomationAssistant | SendAssistantMessage, CreateFromAssistant, ValidateAssistantPath | — |
+| AutomationAssistant | Conversations (CreateConversation, RenameConversation, DeleteConversation, SendConversationMessage, ValidateConversationPath, RemoveConversationPath, DiscardProposal, ApplyProposal; queries ListConversations, GetConversation) | — |
 | Portability | AnalyzeImport, ConfirmImport, ResolvePendency | ExportPackage |
 | Execution | RunNow, RunTest, EnqueueDueRuns, AdvanceRun, WakeWaitingRuns, CancelRun, ApproveStep, RejectStep, RerunRun, RecoverInterruptedRuns, ExpireApprovals, ReprocessDeliveries | ListRuns, GetRun, GetRunLog, GetRunResult, GetQueueStatus, GetRunConcurrencyLimit |
 | Board | CreateBoard, RenameBoard, DeleteBoard, AddColumn, RenameColumn, ReorderColumns, RemoveColumn, CreateCard, UpdateCard, MoveCard, ArchiveCard, DeleteCard | ListBoards, GetBoard, ListCards, GetCard |

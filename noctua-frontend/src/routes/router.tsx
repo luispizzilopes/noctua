@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter, useParams } from 'react-router-dom';
 import { RouteErrorFallback } from '../components/common';
 import { AppLayout } from '../components/layout/AppLayout/AppLayout';
 import { NotFoundPage } from '../pages/notfound/NotFoundPage';
@@ -20,6 +20,12 @@ import { ToolsPage } from '../pages/tools/ToolsPage';
 import { McpPage } from '../pages/mcp/McpPage';
 import { PrivateRoutes } from './PrivateRoutes';
 
+// Os endereços antigos do assistente (RN-I20) levam à tela própria; o de edição já escolhe a automação como alvo.
+export function EditWithAssistantRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/assistant?automation=${id}`} replace />;
+}
+
 export const router = createBrowserRouter([
   { path: '/setup', element: <SetupPage /> },
   {
@@ -31,10 +37,11 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: <DashboardPage /> },
           { path: '/automations', element: <AutomationsPage /> },
-          { path: '/automations/assistant', element: <AssistantPage /> },
+          { path: '/assistant/:conversationId?', element: <AssistantPage /> },
+          { path: '/automations/assistant', element: <Navigate to="/assistant" replace /> },
           { path: '/automations/new', element: <AutomationEditorPage /> },
           { path: '/automations/:id', element: <AutomationEditorPage /> },
-          { path: '/automations/:id/assistant', element: <AssistantPage /> },
+          { path: '/automations/:id/assistant', element: <EditWithAssistantRedirect /> },
           { path: '/runs', element: <RunsPage /> },
           { path: '/runs/:id', element: <RunsPage /> },
           { path: '/boards/:id?', element: <BoardsPage /> },

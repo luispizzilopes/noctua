@@ -8,18 +8,25 @@ namespace ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 /// <summary>Monta a instrução de um turno: a conversa e os fatos dos caminhos, tudo delimitado como dados.</summary>
 public static partial class AssistantInstructionBuilder
 {
-    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|segredos_cadastrados|hosts_http_permitidos|callback_url_publica|automacao_atual|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("</?(conversa|caminhos_validados|emails_cadastrados|segredos_cadastrados|hosts_http_permitidos|callback_url_publica|automacao_atual|automacoes_existentes|usuario|assistente|correcao)>", RegexOptions.IgnoreCase)]
     private static partial Regex Delimiters();
 
     // O que vem do usuário, do Claude ou do disco não pode fechar nem abrir os blocos de dados.
     public static string Clean(string text) => Delimiters().Replace(text ?? string.Empty, string.Empty).Trim();
+
+    private static string Shorten(string text)
+    {
+        var line = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        return line.Length <= 120 ? line : line[..119] + "…";
+    }
 
     public static string Build(
         IReadOnlyList<AssistantMessageRequest> messages,
         IReadOnlyList<(string Key, PathFactsResponse? Facts, string? Problem)> paths,
         string? correction,
         AssistantEmailCatalog? emails = null,
-        string? currentFile = null)
+        string? currentFile = null,
+        IReadOnlyList<ExistingAutomation>? existing = null)
     {
         var text = new StringBuilder();
 
@@ -29,6 +36,20 @@ public static partial class AssistantInstructionBuilder
             text.AppendLine("<automacao_atual>");
             text.AppendLine(Clean(currentFile));
             text.AppendLine("</automacao_atual>");
+        }
+
+        // Sem alvo, o Claude decide se é criação ou edição pelo que existe: só nome e descrição curta, como dados (RN-I15).
+        if (existing is not null)
+        {
+            text.AppendLine("<automacoes_existentes>");
+            if (existing.Count == 0)
+                text.AppendLine("(nenhuma automação existe ainda)");
+            foreach (var automation in existing)
+            {
+                var description = string.IsNullOrWhiteSpace(automation.Description) ? string.Empty : $" — {Clean(Shorten(automation.Description))}";
+                text.AppendLine($"- \"{Clean(automation.Name)}\"{description}");
+            }
+            text.AppendLine("</automacoes_existentes>");
         }
 
         text.AppendLine("<conversa>");
@@ -98,3 +119,6 @@ public static partial class AssistantInstructionBuilder
         return text.ToString();
     }
 }
+
+/// <summary>Uma automação que já existe, como o Claude a vê para decidir se o pedido é uma edição dela (RN-I15).</summary>
+public sealed record ExistingAutomation(string Name, string? Description);

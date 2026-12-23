@@ -17,3 +17,5 @@ O negócio gira em torno de dez conceitos; as demais notas usam estes nomes.
 | **Perfil de modelo** | Escolha do modelo de LLM e seus parâmetros, reutilizável entre etapas — [[Modelos de LLM]] | "Rápido", "Profundo" |
 | **Destino** | Para onde os resultados viram tarefas: um quadro Kanban ou uma TODO list — [[Kanban e TODO]] | Quadro "Kerdos", coluna "Para revisar" |
 | **Tarefa** | Cartão ou item criado no destino a partir de um resultado | "PR #42: exportar relatório em PDF" |
+| **Conversa do assistente** | Diálogo gravado com o Claude para criar ou editar uma automação, com alvo e propostas — [[Assistente de automações]] | "Editando: Preço do MacBook" |
+| **Proposta aplicada** | Proposta do assistente já confirmada; nunca pode ser aplicada de novo | Cartão "Aplicada em 23/12" |

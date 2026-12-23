@@ -1,4 +1,5 @@
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.AutomationAssistant;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Board;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Email;
 using ExtendFile.Noctua.Domain.Interfaces.Repositories.Execution;
@@ -33,6 +34,7 @@ public interface IUnitOfWork
     IAutomationEmailRepository AutomationEmailRepository { get; }
     IFolderRepository FolderRepository { get; }
     ITagRepository TagRepository { get; }
+    IAssistantConversationRepository AssistantConversationRepository { get; }
 
     /// <summary>
     /// Grava todas as alterações da operação de uma só vez e, depois do commit,

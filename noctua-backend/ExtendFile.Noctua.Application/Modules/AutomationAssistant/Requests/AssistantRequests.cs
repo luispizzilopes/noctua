@@ -16,8 +16,10 @@ public record AssistantPathRequest(string Key, string Path);
 /// <param name="Messages">O histórico inteiro da conversa; a última mensagem é do usuário (RN-I01).</param>
 /// <param name="Paths">Os caminhos já informados; são validados de novo a cada resposta (RN-I04).</param>
 /// <param name="AutomationId">Quando informado, a conversa edita essa automação em vez de criar uma nova (RN-I10).</param>
+/// <param name="InferTarget">Sem <paramref name="AutomationId"/>, o Claude vê as automações existentes e decide se é criação ou edição de uma delas (RN-I15).</param>
 public record SendAssistantMessageRequest(
-    IReadOnlyList<AssistantMessageRequest> Messages, IReadOnlyList<AssistantPathRequest>? Paths = null, Guid? AutomationId = null);
+    IReadOnlyList<AssistantMessageRequest> Messages, IReadOnlyList<AssistantPathRequest>? Paths = null, Guid? AutomationId = null,
+    bool InferTarget = false);
 
 public record ValidateAssistantPathRequest(string Key, string Path, WorkspaceKind? Expects = null);
 

@@ -6,6 +6,8 @@ using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Requests;
 using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Responses;
 using ExtendFile.Noctua.Application.Modules.AutomationAssistant.Services;
 using ExtendFile.Noctua.Application.Modules.Portability.UseCases.AnalyzeImport;
+using ExtendFile.Noctua.BuildingBlocks.Pagination;
+using ExtendFile.Noctua.Domain.Interfaces.Repositories.Automation;
 using ExtendFile.Noctua.Domain.Interfaces.Services;
 using ExtendFile.Noctua.Domain.Interfaces.UnitOfWork;
 using ExtendFile.Noctua.Domain.Modules.Claude.ValueObjects;
@@ -25,6 +27,9 @@ public class SendAssistantMessageUseCase : IUseCase
         ["Bash", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep", "LS", "WebSearch", "WebFetch", "Task", "TodoWrite"];
 
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromMinutes(3);
+
+    // Quantas automações existentes o Claude vê para decidir se o pedido é uma edição (RN-I15).
+    private const int MaxExisting = 100;
 
     private readonly IClaudeCodeRunner _claude;
     private readonly IUnitOfWork _unitOfWork;
@@ -71,19 +76,34 @@ public class SendAssistantMessageUseCase : IUseCase
             target = loaded.Value;
         }
 
+        // Sem alvo, o Claude decide pelo que existe se é criação ou edição de uma automação (RN-I15).
+        var infer = target is null && request.InferTarget;
+        var existing = infer ? await LoadExistingAsync(cancellationToken) : null;
+        Guid? inferredId = null;
+
         var paths = await _paths.InspectAllAsync(request.Paths, cancellationToken);
-        var informed = paths.Where(p => p.Facts is not null).Select(p => p.Facts!.Path)
-            .Concat(target?.Workspaces.Values.Select(w => w.Path) ?? []).ToList();
-        var informedKeys = paths.Where(p => p.Facts is not null).Select(p => p.Key)
-            .Concat(target?.Workspaces.Keys ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var informed = new List<string>();
+        var informedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void RefreshInformed()
+        {
+            informed = paths.Where(p => p.Facts is not null).Select(p => p.Facts!.Path)
+                .Concat(target?.Workspaces.Values.Select(w => w.Path) ?? []).ToList();
+            informedKeys = paths.Where(p => p.Facts is not null).Select(p => p.Key)
+                .Concat(target?.Workspaces.Keys ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        RefreshInformed();
         var model = await ResolveModelAsync(cancellationToken);
         var emails = await AssistantEmailCatalog.LoadAsync(_unitOfWork, cancellationToken);
 
         string? correction = null;
         for (var attempt = 0; attempt <= AssistantErrors.MaxCorrections; attempt++)
         {
-            var instruction = AssistantInstructionBuilder.Build(messages, paths, correction, emails, target?.CurrentFile);
-            var answer = await AskClaudeAsync(instruction, model, target is not null, cancellationToken);
+            var inferring = infer && target is null;
+            var instruction = AssistantInstructionBuilder.Build(
+                messages, paths, correction, emails, target?.CurrentFile, inferring ? existing : null);
+            var answer = await AskClaudeAsync(instruction, model, target is not null, inferring, cancellationToken);
             if (answer.IsError)
                 return answer.Errors;
 
@@ -95,8 +115,35 @@ public class SendAssistantMessageUseCase : IUseCase
             }
 
             var reply = parsed.Reply;
+
+            if (inferring && reply.Target is not null)
+            {
+                var found = await _unitOfWork.AutomationRepository.GetByNameAsync(reply.Target, cancellationToken);
+                if (found is null)
+                {
+                    correction = $"O \"target\" \"{reply.Target}\" não está em <automacoes_existentes>. Use o nome EXATO da lista, "
+                        + "ou omita \"target\" se a pessoa quer criar uma automação nova.";
+                    continue;
+                }
+
+                inferredId = found.Id;
+                if (reply.Kind == AssistantReplyParser.Proposal)
+                {
+                    // A proposta nasceu sem ver a automação: o turno é refeito com ela, sem gastar uma das correções.
+                    var loaded = await _edit.LoadAsync(found.Id, cancellationToken);
+                    if (loaded.IsError)
+                        return loaded.Errors;
+
+                    target = loaded.Value;
+                    RefreshInformed();
+                    correction = null;
+                    attempt--;
+                    continue;
+                }
+            }
+
             if (reply.Kind == AssistantReplyParser.Question)
-                return new AssistantReplyResponse(reply.Kind, reply.Message, reply.Suggestions, reply.Needs, null);
+                return new AssistantReplyResponse(reply.Kind, reply.Message, reply.Suggestions, reply.Needs, null, inferredId);
 
             var problems = ProposalGuard.Check(reply.FileContent!, reply.OpensPullRequests, informed, emails);
             if (problems.Count > 0)
@@ -139,7 +186,8 @@ public class SendAssistantMessageUseCase : IUseCase
 
             return new AssistantReplyResponse(
                 reply.Kind, reply.Message, reply.Suggestions, reply.Needs,
-                new ProposalResponse(Encoding.UTF8.GetString(reply.FileContent!), analysis.Value, reply.OpensPullRequests));
+                new ProposalResponse(Encoding.UTF8.GetString(reply.FileContent!), analysis.Value, reply.OpensPullRequests),
+                inferredId);
         }
 
         return AssistantErrors.NoUsableReply;
@@ -156,7 +204,14 @@ public class SendAssistantMessageUseCase : IUseCase
         return resolved.IsError ? null : resolved.Value.Model;
     }
 
-    private async Task<ErrorOr<string>> AskClaudeAsync(string instruction, string? model, bool editing, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<ExistingAutomation>> LoadExistingAsync(CancellationToken cancellationToken)
+    {
+        var page = await _unitOfWork.AutomationRepository.ListAsync(
+            new AutomationFilter(), new PaginationParams { Page = 1, PageSize = MaxExisting }, cancellationToken);
+        return page.Items.Select(a => new ExistingAutomation(a.Name, a.Description)).ToList();
+    }
+
+    private async Task<ErrorOr<string>> AskClaudeAsync(string instruction, string? model, bool editing, bool inferTarget, CancellationToken cancellationToken)
     {
         var runId = Guid.NewGuid();
         var folder = _scratch.EnsureWorkFolder(runId);
@@ -172,7 +227,7 @@ public class SendAssistantMessageUseCase : IUseCase
                 AllowedTools = [],
                 DisallowedTools = DeniedTools,
                 AllowedMcpServers = [],
-                AppendSystemPrompt = AssistantPrompt.Build(editing),
+                AppendSystemPrompt = AssistantPrompt.Build(editing, inferTarget),
                 RunId = runId
             };
 

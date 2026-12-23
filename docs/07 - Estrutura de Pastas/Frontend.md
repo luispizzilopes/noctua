@@ -45,7 +45,7 @@ noctua-frontend/
 │   │   │       ├── AutomationEditorPage.tsx
 │   │   │       └── components/ ← GeneralTab, FlowTab, TriggersTab, DestinationTab, VersionsTab,
 │   │   │                         StepNode, LinkEdge, StepPanel, LinkPanel, PendenciesBanner
-│   │   ├── assistant/         ← components: MessageList, Composer, ProposalReview, PathRequestCard
+│   │   ├── assistant/         ← components: HistoryMenu, MessageList, ProposalStatus, Composer, ProposalReview, PathRequestCard
 │   │   ├── runs/              ← components: RunsTable, RunDetail, StepTimeline (detalhada),
 │   │   │                        StepTimelineSimple (simplificada), TimelineViewSwitch, LiveLog,
 │   │   │                        ApprovalPanel, ResultPanel
@@ -84,7 +84,7 @@ noctua-frontend/
 | --- | --- |
 | Base | `useFetch`, `useMutation` |
 | Automações | `useAutomations`, `useAutomation`, `useAutomationEditor`, `useAutomationVersions`, `useAutomationNotifications`, `useFlowPositions`, `usePortability` |
-| Assistente | `useAssistantChat`, `useCreateFromAssistant` |
+| Assistente | `useAssistantChat`, `useAssistantConversations` |
 | Execuções | `useRuns`, `useRunLiveLog`, `useTimelineView` (versão da linha do tempo, salva em `noctua:run-timeline`) |
 | Kanban e Listas | `useBoards`, `useBoard`, `useKanbanDrag`, `useTodoLists`, `useTodoList`, `useTodoSummaries` (progresso de cada lista), `useTaskActions` |
 | Notificações e painel | `useNotifications`, `useDashboard` |
@@ -100,8 +100,8 @@ noctua-frontend/
 | `/automations` | privado | `AutomationsPage` |
 | `/automations/new` | privado | `AutomationEditorPage` |
 | `/automations/:id` | privado | `AutomationEditorPage` (abas: geral, fluxo, gatilhos, destino, versões) |
-| `/automations/assistant` | privado | `AssistantPage` (cria uma automação) |
-| `/automations/:id/assistant` | privado | `AssistantPage` (edita a automação) |
+| `/assistant/:conversationId?` | privado | `AssistantPage` (chat com o histórico de conversas gravadas numa gaveta à direita; `?automation=<id>` começa uma edição) |
+| `/automations/assistant`, `/automations/:id/assistant` | privado | redirecionam para `/assistant` (RN-I20) |
 | `/runs` e `/runs/:id` | privado | `RunsPage` |
 | `/boards/:id?` | privado | `BoardsPage` |
 | `/todos/:id?` | privado | `TodosPage` ("Listas") |

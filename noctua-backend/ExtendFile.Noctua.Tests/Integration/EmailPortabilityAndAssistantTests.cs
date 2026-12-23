@@ -171,14 +171,8 @@ public class EmailPortabilityAndAssistantTests : IAsyncLifetime
         boards = new[] { new { name = "Resumos", columns = new[] { "Para revisar" } } }
     });
 
-    private async Task<HttpResponseMessage> CreateFromAssistantAsync(string file)
-        => await Client.PostAsJsonAsync("/api/v1/automation-assistant/create", new
-        {
-            fileContent = file,
-            analysisHash = HashOf(Encoding.UTF8.GetBytes(file)),
-            paths = Array.Empty<object>(),
-            opensPullRequests = false
-        });
+    private Task<HttpResponseMessage> CreateFromAssistantAsync(string file)
+        => AssistantProposalKit.ApplyAsync(_kit.Factory, Client, file);
 
     [Fact]
     public async Task The_assistant_can_create_an_email_step_and_the_final_email_with_registered_names()

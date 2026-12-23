@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
-// A página ocupa a altura útil da janela (menos o cabeçalho de 64px e o respiro de 32px de cima e de baixo): o título
-// e o campo de mensagem ficam fixos e só o chat rola.
+// A página ocupa a altura útil da janela (menos o cabeçalho de 64px e o respiro de 32px de cima e de baixo): o título e o campo de
+// mensagem ficam fixos e só o chat rola.
 export const Page = styled.div`
   display: flex;
   flex-direction: column;

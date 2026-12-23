@@ -1,6 +1,7 @@
 import { User } from 'lucide-react';
 import { Button, OwlMark } from '../../../../components/common';
 import type { ChatMessage } from '../../../../hooks/useAssistantChat';
+import { ProposalStatus } from '../ProposalStatus/ProposalStatus';
 import { Avatar, Bubble, Dots, List, Row, Suggestions, Thinking } from './MessageList.styles';
 
 interface MessageListProps {
@@ -32,6 +33,9 @@ export function MessageList({
             <Avatar>{user ? <User size={18} aria-label="Você" /> : <OwlMark size={20} />}</Avatar>
             <div>
               <Bubble $user={user}>{message.text}</Bubble>
+              {!user && message.reply?.proposal && message.proposalState !== 'Pending' && (
+                <ProposalStatus message={message} />
+              )}
               {suggestions.length > 0 && (
                 <Suggestions>
                   {suggestions.map((suggestion) => (

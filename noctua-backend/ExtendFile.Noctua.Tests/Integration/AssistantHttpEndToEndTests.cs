@@ -61,15 +61,8 @@ public class AssistantHttpEndToEndTests : IAsyncLifetime
         boards = new[] { new { name = "Deploys", columns = new[] { "Para revisar" } } }
     });
 
-    private async Task<HttpResponseMessage> SendProposalAsync(string file, Guid? automationId = null)
-        => await Client.PostAsJsonAsync("/api/v1/automation-assistant/create", new
-        {
-            fileContent = file,
-            analysisHash = HashOf(Encoding.UTF8.GetBytes(file)),
-            paths = Array.Empty<object>(),
-            opensPullRequests = false,
-            automationId
-        });
+    private Task<HttpResponseMessage> SendProposalAsync(string file, Guid? automationId = null)
+        => AssistantProposalKit.ApplyAsync(_kit.Factory, Client, file, automationId);
 
     private async Task SecretAsync(string name = "API_TOKEN")
         => (await Client.PostAsJsonAsync("/api/v1/secrets", new { name, value = "valor-que-o-assistente-nunca-ve" })).EnsureSuccessStatusCode();

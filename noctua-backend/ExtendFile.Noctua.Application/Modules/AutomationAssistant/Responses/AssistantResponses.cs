@@ -14,9 +14,11 @@ public record PathFactsResponse(
 public record ProposalResponse(string FileContent, ImportAnalysisResponse Analysis, bool OpensPullRequests);
 
 /// <param name="Kind"><c>question</c> ou <c>proposal</c>.</param>
+/// <param name="TargetAutomationId">A automação que o Claude identificou, pela conversa, como a que a pessoa quer editar (RN-I15).</param>
 public record AssistantReplyResponse(
     string Kind,
     string Message,
     IReadOnlyList<string> Suggestions,
     IReadOnlyList<PathNeedResponse> Needs,
-    ProposalResponse? Proposal);
+    ProposalResponse? Proposal,
+    Guid? TargetAutomationId = null);

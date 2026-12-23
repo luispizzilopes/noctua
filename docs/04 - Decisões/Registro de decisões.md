@@ -23,6 +23,7 @@ tags: [noctua, decisoes]
 | 2026-12-22 | Etapa HTTP sem LLM | Tipo de ação que envia requisição sem o Claude; destino decidido na conexão (anti-SSRF) com allowlist da instância; POST/PATCH sem repetição por padrão; corpo bruto não guardado | RN-H01 a RN-H15, [[ADR-12 Etapa HTTP sem LLM e política de destino]] |
 | 2026-12-22 | Polling como espera agendada pela fila | Cada consulta é uma passagem pela fila; entre consultas a execução fica Aguardando, sem vaga; `PollDueJob` com tick de 5 s; falha de consulta fora de RN-E06 | RN-H16 a RN-H28, [[ADR-13 Polling como espera agendada pela fila]] |
 | 2026-12-22 | Callback de uso único com rota pública mínima | Única rota fora do Bearer, token derivado e guardado como hash, consumo atômico, `Host` público só nessa rota; webhook como gatilho continua fora | RN-H29 a RN-H44, [[ADR-14 Callback de uso único com rota pública mínima]] |
+| 2026-12-23 | Conversas do assistente gravadas e aplicação única | Conversa persistida no SQLite com alvo (criar ou automação); estado da proposta; aplicar é atômico e só uma vez; tela própria na sidebar | RN-I14 a RN-I21, [[ADR-15 Conversas do assistente gravadas e aplicação única]] |
 
 ## Próximos passos
 - [ ] Revisar o protótipo e ajustar regras que surgirem

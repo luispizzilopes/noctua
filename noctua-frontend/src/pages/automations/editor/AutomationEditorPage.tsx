@@ -148,7 +148,7 @@ export function AutomationEditorPage() {
                     ? 'O Claude Code não está pronto: verifique a instalação e o acesso'
                     : undefined
               }
-              onClick={() => navigate(`/automations/${automation.id}/assistant`)}
+              onClick={() => navigate(`/assistant?automation=${automation.id}`)}
             >
               <MessageSquarePlus size={14} /> Editar com Claude
             </Button>

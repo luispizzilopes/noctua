@@ -11,7 +11,8 @@ public sealed record ParsedReply(
     IReadOnlyList<string> Suggestions,
     IReadOnlyList<PathNeedResponse> Needs,
     bool OpensPullRequests,
-    byte[]? FileContent);
+    byte[]? FileContent,
+    string? Target = null);
 
 public sealed record ReplyParseResult(ParsedReply? Reply, string? Problem)
 {
@@ -83,8 +84,13 @@ public static class AssistantReplyParser
                 }
             }
 
+            // A automação que a pessoa quer editar, pelo nome (RN-I15); vazio ou nulo = criação ou ainda indefinido.
+            var target = Read(root, "target")?.Trim();
+            if (string.IsNullOrEmpty(target))
+                target = null;
+
             if (kind == Question)
-                return ReplyParseResult.Ok(new ParsedReply(Question, message, suggestions, needs, false, null));
+                return ReplyParseResult.Ok(new ParsedReply(Question, message, suggestions, needs, false, null, target));
 
             if (!root.TryGetProperty("file", out var file) || file.ValueKind != JsonValueKind.Object)
                 return ReplyParseResult.Fail("Uma proposta precisa do campo \"file\" com o arquivo de importação.");
@@ -93,7 +99,7 @@ public static class AssistantReplyParser
                 && intent.TryGetProperty("opensPullRequests", out var flag) && flag.ValueKind == JsonValueKind.True;
 
             var bytes = Encoding.UTF8.GetBytes(file.GetRawText());
-            return ReplyParseResult.Ok(new ParsedReply(Proposal, message, suggestions, needs, opens, bytes));
+            return ReplyParseResult.Ok(new ParsedReply(Proposal, message, suggestions, needs, opens, bytes, target));
         }
     }
 
