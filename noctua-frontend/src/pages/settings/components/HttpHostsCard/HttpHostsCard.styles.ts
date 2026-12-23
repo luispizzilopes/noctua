@@ -15,7 +15,8 @@ export const HostRow = styled.div`
   }
 `;
 
-// Campo de texto e botão de adicionar: o botão fica na base do campo, com a mesma altura dele.
+// Campo de texto e botão de adicionar: o botão fica na base da caixa de texto, com a mesma altura dela. A dica vai fora do campo
+// (em Hint), senão ela entra na altura do rótulo e empurra o botão para baixo da caixa.
 export const AddRow = styled.div`
   display: flex;
   align-items: flex-end;
@@ -25,4 +26,11 @@ export const AddRow = styled.div`
     flex: 1;
     min-width: 0;
   }
+`;
+
+export const Hint = styled.span`
+  margin-top: -4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--dim);
 `;

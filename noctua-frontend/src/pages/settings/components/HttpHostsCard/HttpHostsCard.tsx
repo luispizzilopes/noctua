@@ -12,7 +12,7 @@ import {
   useToast,
 } from '../../../../components/common';
 import { useHttpHosts } from '../../../../hooks/useSettings';
-import { AddRow, HostRow } from './HttpHostsCard.styles';
+import { AddRow, Hint, HostRow } from './HttpHostsCard.styles';
 
 // Destinos de rede interna que as etapas HTTP podem alcançar (RN-H10, RN-H11). Fora desta lista, loopback, redes privadas e
 // metadados de nuvem são recusados; liberar "localhost:3000" libera só essa combinação.
@@ -61,7 +61,6 @@ export function HttpHostsCard() {
               resetError();
             }}
             onKeyDown={handleKey}
-            hint="Só o host e, se quiser, a porta. Sem http://, caminho nem curinga."
           />
           <Button
             aria-label="Adicionar host"
@@ -72,6 +71,7 @@ export function HttpHostsCard() {
             <Plus size={14} /> Adicionar
           </Button>
         </AddRow>
+        <Hint>Só o host e, se quiser, a porta. Sem http://, caminho nem curinga.</Hint>
         <FormError message={saveError ?? error} />
         {loading && <Loading />}
         {!loading && !error && hosts.length === 0 && (

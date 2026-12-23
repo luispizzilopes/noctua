@@ -81,8 +81,10 @@ export function SettingsPage() {
             <TagsCard />
           </section>
           <section id="http">
-            <HttpHostsCard />
-            <CallbackCard />
+            <Stack $gap={24}>
+              <HttpHostsCard />
+              <CallbackCard />
+            </Stack>
           </section>
           <section id="instance">
             <InstanceCard />
