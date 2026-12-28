@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { PHONE } from '../../../../styles/breakpoints';
 
 export const Viewport = styled.div`
   height: 460px;
@@ -9,6 +10,10 @@ export const Viewport = styled.div`
   padding: 8px 10px;
   font-family: var(--font-mono);
   font-size: 12px;
+
+  @media ${PHONE} {
+    height: min(460px, 60dvh);
+  }
 `;
 
 export const Line = styled.div<{ $tone: string }>`
@@ -25,6 +30,15 @@ export const Line = styled.div<{ $tone: string }>`
   }
   span:nth-child(2) {
     color: var(--muted);
+  }
+
+  @media ${PHONE} {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 3px 0;
+
+    > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
   }
 `;
 

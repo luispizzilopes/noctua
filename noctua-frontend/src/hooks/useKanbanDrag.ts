@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import {
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCorners,
   pointerWithin,
   useSensor,
@@ -36,7 +37,11 @@ interface Options {
 // Arrastar e soltar do quadro: o cartão muda de coluna enquanto é arrastado (a coluna de destino abre espaço),
 // um clone flutua sob o cursor, e só ao soltar a posição é enviada ao servidor. Esc ou soltar fora desfaz.
 export function useKanbanDrag({ cards, columns, setCards, onCommit }: Options) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  // No mouse, arrastar 6px já move o cartão; no toque é preciso segurar, senão não daria para rolar o quadro.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+  );
   const [active, setActive] = useState<CardResponse | null>(null);
   const snapshot = useRef<CardResponse[] | null>(null);
 

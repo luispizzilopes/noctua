@@ -1,4 +1,5 @@
 import styled, { css } from 'styled-components';
+import { TOUCH } from '../../../../../styles/breakpoints';
 
 // O texto e o destaque precisam ocupar exatamente o mesmo espaço (mesma fonte, mesmas margens e quebras), senão as marcas
 // deslizam em relação às letras.
@@ -16,6 +17,11 @@ const text = css`
   overflow-wrap: break-word;
   word-break: normal;
   tab-size: 2;
+
+  @media ${TOUCH} {
+    font-size: 16px;
+    line-height: 24px;
+  }
 `;
 
 export const Frame = styled.div<{ $focused: boolean }>`

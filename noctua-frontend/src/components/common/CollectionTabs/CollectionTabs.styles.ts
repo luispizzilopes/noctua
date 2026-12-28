@@ -1,10 +1,15 @@
 import styled from 'styled-components';
+import { PHONE } from '../../../styles/breakpoints';
 
 export const Wrap = styled.nav`
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+
+  @media ${PHONE} {
+    gap: 4px;
+  }
 `;
 
 // A faixa rola na horizontal quando há muitas abas; a máscara nas pontas avisa que tem mais para os lados.
@@ -149,5 +154,17 @@ export const ShowAll = styled.button`
 
   &:hover {
     color: var(--text);
+  }
+`;
+
+// Texto dos botões das pontas. No telefone sai da tela (sobra espaço para as abas), mas segue como nome acessível.
+export const Label = styled.span`
+  @media ${PHONE} {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 `;

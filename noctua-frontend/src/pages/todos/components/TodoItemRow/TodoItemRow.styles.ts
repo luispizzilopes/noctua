@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { TOUCH } from '../../../../styles/breakpoints';
 
 export const Row = styled.div<{ $dragging: boolean }>`
   display: flex;
@@ -86,4 +87,9 @@ export const Handle = styled.span`
   opacity: 0.35;
   touch-action: none;
   transition: opacity var(--fast) var(--ease);
+
+  @media ${TOUCH} {
+    padding: 0 6px;
+    opacity: 0.6;
+  }
 `;

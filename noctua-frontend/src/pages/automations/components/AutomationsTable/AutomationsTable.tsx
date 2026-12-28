@@ -74,11 +74,11 @@ export function AutomationsTable({
   const selectable = Boolean(onToggle);
   const allSelected = automations.length > 0 && automations.every((a) => selectedIds?.has(a.id));
   return (
-    <Table>
+    <Table stack>
       <thead>
         <tr>
           {selectable && (
-            <th style={{ width: 32 }}>
+            <th style={{ width: 32 }} data-select-all>
               <Checkbox
                 type="checkbox"
                 aria-label="Selecionar todas"
@@ -109,6 +109,7 @@ export function AutomationsTable({
             <ClickableRow
               key={automation.id}
               onClick={() => onOpen(automation)}
+              data-selectable={selectable || undefined}
               draggable={selectable}
               onDragStart={(event) => {
                 // Arrastar uma automação marcada leva toda a seleção; uma não marcada vai sozinha.
@@ -118,7 +119,7 @@ export function AutomationsTable({
               }}
             >
               {selectable && (
-                <td onClick={(event) => event.stopPropagation()}>
+                <td data-select onClick={(event) => event.stopPropagation()}>
                   <Checkbox
                     type="checkbox"
                     aria-label={`Selecionar ${automation.name}`}
@@ -161,11 +162,11 @@ export function AutomationsTable({
                   · v{automation.currentVersion}
                 </Muted>
               </td>
-              <td>{destinationName(automation) ?? <Muted>—</Muted>}</td>
-              <td>
+              <td data-label="Destino">{destinationName(automation) ?? <Muted>—</Muted>}</td>
+              <td data-label="Atualizada">
                 <Muted>{formatDateTime(automation.updatedAtUtc)}</Muted>
               </td>
-              <td>
+              <td data-actions>
                 <Row $gap={6}>
                   <Button size="sm" disabled={busy} onClick={stop(primary.action)}>
                     <PrimaryIcon size={13} /> {primary.label}

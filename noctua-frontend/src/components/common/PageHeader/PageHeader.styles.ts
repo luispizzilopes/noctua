@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { PHONE } from '../../../styles/breakpoints';
 
 export const Bar = styled.div`
   display: flex;
@@ -27,4 +28,13 @@ export const Actions = styled.div`
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+
+  @media ${PHONE} {
+    width: 100%;
+    margin-left: 0;
+
+    > * {
+      flex: 1 1 auto;
+    }
+  }
 `;

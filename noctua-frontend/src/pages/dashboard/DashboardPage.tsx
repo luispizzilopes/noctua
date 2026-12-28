@@ -220,7 +220,7 @@ export function DashboardPage() {
               </Chip>
               <Chip>{formatCost(usage.total.costUsd)}</Chip>
             </Row>
-            <Table>
+            <Table stack>
               <thead>
                 <tr>
                   <th>Automação</th>
@@ -240,12 +240,12 @@ export function DashboardPage() {
                       {row.automationName}{' '}
                       {row.costBudgetIgnored && <Chip tone="warn">custo fora do orçamento</Chip>}
                     </td>
-                    <td>{row.runs}</td>
-                    <td>{formatDuration(row.durationMs)}</td>
-                    <td>
+                    <td data-label="Execuções">{row.runs}</td>
+                    <td data-label="Tempo">{formatDuration(row.durationMs)}</td>
+                    <td data-label="Tokens">
                       {formatTokens(row.inputTokens)} / {formatTokens(row.outputTokens)}
                     </td>
-                    <td>{formatCost(row.costUsd)}</td>
+                    <td data-label="Custo">{formatCost(row.costUsd)}</td>
                   </tr>
                 ))}
               </tbody>

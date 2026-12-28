@@ -9,7 +9,9 @@ export const Card = styled.div<{ $placeholder: boolean; $overlay: boolean }>`
   flex-direction: column;
   gap: 8px;
   cursor: ${({ $overlay }) => ($overlay ? 'grabbing' : 'grab')};
-  touch-action: none;
+  /* Deslizar o dedo rola o quadro; segurar arrasta o cartão (TouchSensor em useKanbanDrag). */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
   user-select: none;
   transition:
     border-color var(--fast) var(--ease),

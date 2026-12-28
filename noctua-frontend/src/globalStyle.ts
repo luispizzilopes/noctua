@@ -102,6 +102,16 @@ const GlobalStyle = createGlobalStyle`
 
   * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
+  /* Abaixo de 16px o Safari do iPhone amplia a página ao focar um campo. */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; }
+  }
+
+  /* Endereços e caminhos longos quebram em vez de empurrar a tela do telefone para o lado. */
+  @media (max-width: 640px) {
+    code, .mono { overflow-wrap: anywhere; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
   }

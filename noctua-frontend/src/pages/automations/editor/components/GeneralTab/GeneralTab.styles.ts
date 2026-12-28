@@ -8,5 +8,11 @@ export const VariableRow = styled.div`
 
   @media (max-width: 700px) {
     grid-template-columns: 1fr;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+
+    > button {
+      justify-self: end;
+    }
   }
 `;

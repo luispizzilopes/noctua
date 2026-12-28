@@ -16,7 +16,7 @@ function duration(run: RunSummaryResponse): string {
 
 export function RunsTable({ runs, onOpen }: RunsTableProps) {
   return (
-    <Table>
+    <Table stack>
       <thead>
         <tr>
           <th>Automação</th>
@@ -47,14 +47,14 @@ export function RunsTable({ runs, onOpen }: RunsTableProps) {
                   {run.wasDelayed && <Chip tone="warn">Atrasada</Chip>}
                 </Row>
               </td>
-              <td>{triggerKinds[run.trigger]}</td>
-              <td>
+              <td data-label="Gatilho">{triggerKinds[run.trigger]}</td>
+              <td data-label="Previsto">
                 <Muted>{formatDateTime(run.scheduledAtUtc)}</Muted>
               </td>
-              <td>
+              <td data-label="Iniciada">
                 <Muted>{formatDateTime(run.startedAtUtc)}</Muted>
               </td>
-              <td>
+              <td data-label="Duração">
                 <Muted>{duration(run)}</Muted>
               </td>
             </ClickableRow>

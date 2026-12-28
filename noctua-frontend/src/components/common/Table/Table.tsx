@@ -3,10 +3,16 @@ import { Scroll, Table as StyledTable } from './Table.styles';
 
 export { ClickableRow } from './Table.styles';
 
-export function Table({ children }: { children: ReactNode }) {
+interface TableProps {
+  children: ReactNode;
+  /** No telefone, cada linha vira um cartão (as células usam `data-label`). */
+  stack?: boolean;
+}
+
+export function Table({ children, stack }: TableProps) {
   return (
     <Scroll>
-      <StyledTable>{children}</StyledTable>
+      <StyledTable data-stack={stack || undefined}>{children}</StyledTable>
     </Scroll>
   );
 }

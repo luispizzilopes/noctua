@@ -1,4 +1,5 @@
 import styled, { keyframes } from 'styled-components';
+import { PHONE } from '../../../styles/breakpoints';
 
 const fade = keyframes`
   from { opacity: 0; }
@@ -19,6 +20,11 @@ export const Overlay = styled.div`
   padding: 16px;
   background: rgba(0, 0, 0, 0.6);
   animation: ${fade} 160ms var(--ease);
+
+  @media ${PHONE} {
+    place-items: end center;
+    padding: 8px;
+  }
 `;
 
 export const Box = styled.div<{ $wide: boolean }>`
@@ -32,6 +38,13 @@ export const Box = styled.div<{ $wide: boolean }>`
   box-shadow: var(--shadow);
   padding: 24px;
   animation: ${rise} 220ms var(--ease);
+
+  @media ${PHONE} {
+    width: 100%;
+    max-height: calc(100dvh - 32px);
+    overscroll-behavior: contain;
+    padding: 18px 16px;
+  }
 `;
 
 export const Title = styled.h2`
@@ -46,4 +59,6 @@ export const Actions = styled.div`
   justify-content: flex-end;
   gap: 8px;
   margin-top: 24px;
+
+  flex-wrap: wrap;
 `;

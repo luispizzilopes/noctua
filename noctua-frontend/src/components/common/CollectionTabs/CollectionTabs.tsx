@@ -4,6 +4,7 @@ import {
   Count,
   Create,
   Empty,
+  Label,
   Meta,
   Name,
   ShowAll,
@@ -71,7 +72,7 @@ export function CollectionTabs({
     <Wrap aria-label={title}>
       {onShowAll && (
         <ShowAll type="button" onClick={onShowAll}>
-          <LayoutGrid size={14} aria-hidden="true" /> {showAllLabel ?? 'Todos'}
+          <LayoutGrid size={14} aria-hidden="true" /> <Label>{showAllLabel ?? 'Todos'}</Label>
         </ShowAll>
       )}
       <Strip>
@@ -107,7 +108,7 @@ export function CollectionTabs({
         </Track>
       </Strip>
       <Create type="button" onClick={onCreate}>
-        <Plus size={14} aria-hidden="true" /> {createLabel}
+        <Plus size={14} aria-hidden="true" /> <Label>{createLabel}</Label>
       </Create>
     </Wrap>
   );

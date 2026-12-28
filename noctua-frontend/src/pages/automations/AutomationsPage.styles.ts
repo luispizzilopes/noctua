@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { PHONE } from '../../styles/breakpoints';
 
 export const Filters = styled.div`
   display: flex;
@@ -8,6 +9,12 @@ export const Filters = styled.div`
 
   > * {
     min-width: 200px;
+  }
+
+  @media ${PHONE} {
+    > * {
+      flex: 1 1 100%;
+    }
   }
 `;
 

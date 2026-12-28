@@ -1,4 +1,5 @@
 import styled, { keyframes } from 'styled-components';
+import { TOUCH } from '../../../../styles/breakpoints';
 
 const slide = keyframes`
   from { transform: translateX(24px); opacity: 0; }
@@ -140,5 +141,10 @@ export const IconButton = styled.button`
   &:hover {
     color: var(--text);
     background: var(--line);
+  }
+
+  @media ${TOUCH} {
+    width: 36px;
+    height: 36px;
   }
 `;

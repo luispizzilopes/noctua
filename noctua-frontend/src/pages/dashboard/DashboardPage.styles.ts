@@ -12,7 +12,8 @@ export const Top = styled.div`
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   @media (max-width: 560px) {
-    grid-template-columns: 1fr;
+    grid-auto-rows: minmax(92px, auto);
+    gap: 10px;
   }
 `;
 
@@ -31,8 +32,8 @@ export const Now = styled.div<{ $live: boolean }>`
   transition: border-color var(--enter) var(--ease);
 
   @media (max-width: 560px) {
-    grid-column: auto;
     grid-row: auto;
+    padding: 20px;
   }
 `;
 
@@ -83,7 +84,7 @@ export const Stat = styled.div`
 
 export const Two = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
   margin-bottom: 16px;
 `;

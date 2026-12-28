@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { PHONE } from '../../styles/breakpoints';
 
 export const Scroller = styled.div`
   display: flex;
@@ -37,5 +38,11 @@ export const BoardHead = styled.header`
     margin: 2px 0 0;
     font-size: 13px;
     color: var(--muted);
+  }
+
+  @media ${PHONE} {
+    > div:first-child {
+      flex-basis: 100%;
+    }
   }
 `;

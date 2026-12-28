@@ -1,4 +1,6 @@
 import styled from 'styled-components';
+import { PHONE } from '../../../../styles/breakpoints';
+import { TOUCH } from '../../../../styles/breakpoints';
 
 export const Column = styled.section<{ $over: boolean }>`
   width: 280px;
@@ -10,6 +12,11 @@ export const Column = styled.section<{ $over: boolean }>`
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 10px;
+
+  @media ${PHONE} {
+    /* Deixa a próxima coluna aparecendo, para se saber que há mais para o lado. */
+    width: min(280px, 82vw);
+  }
 `;
 
 export const Head = styled.div`
@@ -49,6 +56,11 @@ export const IconButton = styled.button<{ $danger?: boolean }>`
   }
   &:disabled {
     opacity: 0.3;
+  }
+
+  @media ${TOUCH} {
+    width: 32px;
+    height: 32px;
   }
 `;
 

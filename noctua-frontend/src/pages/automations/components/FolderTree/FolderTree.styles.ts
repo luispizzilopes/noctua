@@ -1,4 +1,5 @@
 import styled, { css } from 'styled-components';
+import { TOUCH } from '../../../../styles/breakpoints';
 
 export const Panel = styled.nav`
   display: flex;
@@ -108,6 +109,11 @@ export const IconButton = styled.button`
   &:hover {
     color: var(--text);
     background: var(--line);
+  }
+
+  @media ${TOUCH} {
+    width: 32px;
+    height: 32px;
   }
 `;
 

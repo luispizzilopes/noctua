@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components';
+import { TOUCH } from '../../../styles/breakpoints';
 
 export type Variant = 'primary' | 'ghost' | 'ok' | 'danger';
 export type Size = 'md' | 'sm';
@@ -81,5 +82,10 @@ export const StyledButton = styled.button<{ $variant: Variant; $size: Size; $ful
   }
   &:disabled {
     opacity: 0.5;
+  }
+
+  @media ${TOUCH} {
+    min-height: ${({ $size }) => ($size === 'sm' ? '36px' : '40px')};
+    min-width: ${({ $size }) => ($size === 'sm' ? '36px' : '40px')};
   }
 `;

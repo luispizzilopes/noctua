@@ -1,4 +1,5 @@
 import styled, { keyframes } from 'styled-components';
+import { PHONE } from '../../../styles/breakpoints';
 
 const rise = keyframes`
   from { opacity: 0; transform: translateY(-4px); }
@@ -70,6 +71,16 @@ export const Dropdown = styled.div`
   box-shadow: var(--shadow);
   overflow: hidden;
   animation: ${rise} 180ms var(--ease);
+
+  @media ${PHONE} {
+    position: fixed;
+    top: 60px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 76px);
+  }
 `;
 
 export const DropHead = styled.div`

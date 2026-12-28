@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { PHONE } from '../../../../../styles/breakpoints';
 
 // Cabeçalho do app, cabeçalho da automação, abas e barra de ferramentas: o que sobra da tela é do diagrama, para a página
 // não ganhar rolagem própria. Avisos acima (pendências, erros) podem empurrar um pouco; nunca abaixo de MIN.
@@ -21,6 +22,10 @@ export const Canvas = styled.div`
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+
+  @media ${PHONE} {
+    height: 60dvh;
+  }
 `;
 
 export const Side = styled.div`
@@ -33,6 +38,10 @@ export const Side = styled.div`
 
   @media (max-width: 1280px) {
     height: auto;
+  }
+
+  @media ${PHONE} {
+    padding: 16px;
   }
 `;
 

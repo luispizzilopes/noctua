@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { TOUCH } from '../../../../styles/breakpoints';
 
 export const Bar = styled.div`
   display: flex;
@@ -52,5 +53,10 @@ export const Remove = styled.button`
   }
   &:disabled {
     opacity: 0.5;
+  }
+
+  @media ${TOUCH} {
+    width: 30px;
+    height: 30px;
   }
 `;

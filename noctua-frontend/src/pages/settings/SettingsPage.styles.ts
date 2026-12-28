@@ -13,8 +13,12 @@ export const Layout = styled.div`
   }
 
   @media (max-width: 860px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+
+    > * {
+      min-width: 0;
+    }
   }
 `;
 
