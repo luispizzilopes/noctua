@@ -9,7 +9,6 @@ import {
   FormError,
   ItemCard,
   Loading,
-  Row,
   SearchField,
   SectionHeader,
   Stack,
@@ -22,6 +21,7 @@ import type {
   WorkspaceResponse,
 } from '../../../../services/workspace/workspaceService';
 import { WorkspaceFormModal } from '../../../../components/forms/WorkspaceFormModal/WorkspaceFormModal';
+import { HeaderActions } from './WorkspacesCard.styles';
 
 export function WorkspacesCard() {
   const { workspaces, loading, error, reload } = useWorkspaces();
@@ -78,12 +78,12 @@ export function WorkspacesCard() {
               : 'Todas as pastas estão disponíveis. Uma etapa só lê e escreve dentro do espaço atribuído a ela.'
           }
           actions={
-            <Row>
+            <HeaderActions>
               {workspaces.length > 5 && (
                 <SearchField value={query} onChange={setQuery} placeholder="Buscar espaço" />
               )}
               {addButton}
-            </Row>
+            </HeaderActions>
           }
         />
       )}
