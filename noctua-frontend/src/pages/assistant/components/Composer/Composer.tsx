@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Square } from 'lucide-react';
 import { Button, Muted } from '../../../../components/common';
 import { Bar, Box } from './Composer.styles';
@@ -28,6 +28,14 @@ export function Composer({
   useEffect(() => {
     area.current?.focus();
   }, [focusToken]);
+
+  // O campo cresce com o texto até o max-height do CSS; depois disso rola por dentro.
+  useLayoutEffect(() => {
+    const field = area.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+  }, [text]);
 
   async function submit() {
     const message = text;
@@ -60,7 +68,7 @@ export function Composer({
         onKeyDown={handleKey}
       />
       <Bar>
-        <Muted>Enter envia · Shift+Enter quebra a linha</Muted>
+        <Muted className="hint">Enter envia · Shift+Enter quebra a linha</Muted>
         {sending ? (
           <Button onClick={onCancel}>
             <Square size={13} /> Cancelar

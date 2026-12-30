@@ -1,8 +1,9 @@
 import styled from 'styled-components';
+import { PHONE } from '../../styles/breakpoints';
 
 // A página ocupa a altura útil da janela (menos o cabeçalho de 64px e o respiro de 32px de cima e de baixo): o título e o campo de
 // mensagem ficam fixos e só o chat rola.
-export const Page = styled.div`
+export const Page = styled.div<{ $chatting: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -11,6 +12,60 @@ export const Page = styled.div`
 
   @media (max-width: 860px) {
     height: calc(100dvh - 104px);
+  }
+
+  /* No celular o chat é o que importa: a página encosta nas bordas e, com a conversa aberta, o título some e sobram só os
+     botões numa linha (a automação em edição continua indicada, em uma linha). */
+  @media ${PHONE} {
+    gap: 8px;
+    min-height: 0;
+    height: calc(100dvh - 80px);
+    margin: -12px -8px 0;
+
+    > :first-child {
+      margin-bottom: 0;
+      flex-wrap: nowrap;
+      gap: 8px;
+
+      h2 {
+        font-size: 18px;
+        line-height: 24px;
+      }
+      p {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      > div:first-child {
+        min-width: 0;
+        flex: 1;
+        display: ${({ $chatting }) => ($chatting ? 'none' : 'block')};
+      }
+      > div:last-child {
+        width: auto;
+        margin-left: auto;
+        flex: ${({ $chatting }) => ($chatting ? '1' : '0 0 auto')};
+        justify-content: flex-end;
+
+        > * {
+          flex: 0 0 auto;
+        }
+        button {
+          height: 28px;
+          min-height: 0;
+          padding: 0 10px;
+          gap: 6px;
+          font-size: 12px;
+        }
+        svg {
+          width: 13px;
+          height: 13px;
+        }
+        a {
+          font-size: 12px;
+        }
+      }
+    }
   }
 `;
 
@@ -23,6 +78,13 @@ export const Thread = styled.div`
   flex-direction: column;
   gap: 24px;
   padding: 0 12px 8px 0;
+
+  @media ${PHONE} {
+    font-size: 13px;
+    line-height: 20px;
+    gap: 16px;
+    padding-right: 4px;
+  }
 `;
 
 export const Footer = styled.div`
@@ -30,6 +92,15 @@ export const Footer = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+
+  @media ${PHONE} {
+    gap: 6px;
+
+    /* O aviso de consumo ocupa espaço que o teclado já come. */
+    > :last-child {
+      display: none;
+    }
+  }
 `;
 
 export const Intro = styled.div`
@@ -38,6 +109,16 @@ export const Intro = styled.div`
   align-items: flex-start;
   gap: 16px;
   padding: 24px 0 8px;
+
+  @media ${PHONE} {
+    padding-top: 8px;
+    gap: 12px;
+
+    h3 {
+      font-size: 20px;
+      line-height: 28px;
+    }
+  }
 
   h3 {
     margin: 0;

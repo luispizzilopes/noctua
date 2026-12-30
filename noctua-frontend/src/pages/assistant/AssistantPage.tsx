@@ -194,7 +194,7 @@ export function AssistantPage() {
   const targetName = chat.conversation?.targetAutomationName ?? target?.definition.name;
 
   return (
-    <Page>
+    <Page $chatting={messages.length > 0}>
       <PageHeader
         title="Assistente"
         subtitle={

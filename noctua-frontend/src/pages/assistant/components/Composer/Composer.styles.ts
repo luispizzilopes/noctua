@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { PHONE } from '../../../../styles/breakpoints';
 
 export const Box = styled.form`
   display: flex;
@@ -28,6 +29,16 @@ export const Box = styled.form`
     font-size: 15px;
     line-height: 22px;
   }
+
+  @media ${PHONE} {
+    padding: 10px;
+    gap: 6px;
+
+    textarea {
+      min-height: 44px;
+      max-height: 140px;
+    }
+  }
 `;
 
 export const Bar = styled.div`
@@ -36,4 +47,12 @@ export const Bar = styled.div`
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+
+  @media ${PHONE} {
+    justify-content: flex-end;
+
+    .hint {
+      display: none;
+    }
+  }
 `;

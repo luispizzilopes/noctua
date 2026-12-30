@@ -1,4 +1,5 @@
 import styled, { keyframes } from 'styled-components';
+import { PHONE } from '../../../../styles/breakpoints';
 
 export const List = styled.div`
   display: flex;
@@ -34,6 +35,12 @@ export const Bubble = styled.div<{ $user: boolean }>`
   background: ${({ $user }) => ($user ? 'var(--panel2)' : 'transparent')};
   border: ${({ $user }) => ($user ? '1px solid var(--line)' : '0')};
   border-radius: 12px;
+
+  @media ${PHONE} {
+    font-size: 13px;
+    line-height: 20px;
+    padding: ${({ $user }) => ($user ? '8px 12px' : '2px 0')};
+  }
 `;
 
 export const Suggestions = styled.div`
