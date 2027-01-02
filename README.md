@@ -64,7 +64,7 @@ No Windows, para caminhos longos o sistema precisa ter `LongPathsEnabled` ligado
 ### Instalação rápida (recomendada)
 
 - **Windows:** baixe [`Instalar-Noctua.cmd`](https://github.com/luispizzilopes/noctua/releases/latest/download/Instalar-Noctua.cmd) e dê dois cliques. Ou, no PowerShell: `irm https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/windows/get.ps1 | iex`
-- **macOS:** baixe [`Instalar-Noctua.command`](https://github.com/luispizzilopes/noctua/releases/latest/download/Instalar-Noctua.command) e dê dois cliques (botão direito → **Abrir** se o sistema avisar). Ou, no Terminal: `curl -fsSL https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/unix/get.sh | bash`
+- **macOS:** no Terminal, `curl -fsSL https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/unix/get.sh | bash`. (O `Instalar-Noctua.command` baixado pelo navegador perde a permissão de execução; só dá dois cliques se você rodar `chmod +x` nele antes.)
 - **Linux:** o mesmo `curl ... | bash` acima.
 
 Leva cerca de um minuto: baixa o pacote (~50 MB), instala o que faltar e abre o Noctua. Os passos abaixo são para quem clonou o repositório.

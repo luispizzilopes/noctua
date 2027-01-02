@@ -238,16 +238,27 @@
   @media (max-width: 900px) { .pillars { grid-template-columns: 1fr; } }
 
   /* Instalação */
-  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
-  @media (max-width: 860px) { .install { grid-template-columns: 1fr; gap: 32px; } }
+  .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  @media (max-width: 860px) { .install { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
   .steps { display: grid; gap: 28px; counter-reset: s; }
-  .step { display: grid; grid-template-columns: 34px 1fr; gap: 16px; }
+  .step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 16px; }
   .step::before { counter-increment: s; content: counter(s); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font: 500 13px var(--font-mono); color: var(--accent); margin-top: 1px; }
   .step h3 { font-size: 17px; margin-bottom: 6px; }
   .step p { color: var(--muted); font-size: 14.5px; margin-bottom: 12px; }
-  .tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 3px; margin-bottom: 10px; }
-  .tabs button { background: none; border: 0; color: var(--muted); font: 500 13px 'Instrument Sans', sans-serif; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+  .tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 3px; margin-bottom: 28px; max-width: 100%; }
+  .tabs button { background: none; border: 0; color: var(--muted); font: 500 13.5px 'Instrument Sans', sans-serif; padding: 8px 18px; border-radius: 6px; cursor: pointer; }
   .tabs button[aria-selected='true'] { background: var(--panel2); color: var(--text); }
+  .btn.dl { margin-bottom: 14px; }
+  .alt-label { margin: 16px 0 8px; }
+  .step p + .code, .step .code + p { margin-top: 10px; }
+  kbd { font: 500 .85em var(--font-mono); background: var(--panel2); border: 1px solid var(--line-strong); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  .phone-note { margin-bottom: 20px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-bg); border-radius: 10px; font-size: 14.5px; }
+  .more { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 24px; background: var(--panel); }
+  .more summary { cursor: pointer; padding: 16px 0; font-size: 15px; font-weight: 500; }
+  .more[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .more p { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  .more .code { margin-bottom: 14px; }
+  .install > * { min-width: 0; }
   .code { position: relative; background: var(--sidebar); border: 1px solid var(--line); border-radius: 10px; padding: 14px 84px 14px 16px; font: 13.5px/1.7 var(--font-mono); overflow-x: auto; white-space: pre; color: var(--text); }
   .code::before { content: '$ '; color: var(--dim); }
   .code.nopre::before { content: none; }
@@ -286,6 +297,53 @@
   footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; }
   footer a { color: var(--muted); text-decoration: none; }
   footer a:hover { color: var(--text); }
+
+  /* Celular */
+  @media (max-width: 600px) {
+    body { font-size: 15.5px; }
+    .wrap { padding: 0 16px; }
+    section { padding: 64px 0; }
+    .head { margin-bottom: 32px; }
+    .top .wrap { height: 56px; }
+    .brand { font-size: 16px; }
+    .top nav { gap: 14px; font-size: 13.5px; }
+    .hero { padding: 56px 0 24px; }
+    h1 { font-size: clamp(2rem, 9.4vw, 2.5rem); margin-bottom: 18px; }
+    .lead { margin-bottom: 28px; }
+    .cta { flex-direction: column; align-items: stretch; }
+    .cta .btn, .final .btn { justify-content: center; }
+    .stage { margin-top: 40px; }
+    .win { height: 460px; border-radius: 12px; }
+    .app-bar { height: 52px; }
+    .app-content { padding: 16px; }
+    .app-ph { margin-bottom: 16px; }
+    .app-ph h2 { font-size: 20px; line-height: 28px; }
+    .app-topgrid, .app-two { gap: 10px; }
+    .app-now { padding: 16px; gap: 16px; }
+    .app-fig { font-size: 28px; line-height: 32px; }
+    .app-stat { padding: 14px; }
+    .app-stat strong { font-size: 26px; line-height: 30px; }
+    .tile { padding: 18px; gap: 16px; }
+    .node, .pillar { padding: 20px; }
+    .install { gap: 28px; }
+    .tabs { display: flex; width: 100%; }
+    .tabs button { flex: 1; padding: 10px 6px; }
+    .btn.dl { width: 100%; justify-content: center; }
+    .step { grid-template-columns: 28px minmax(0, 1fr); gap: 12px; }
+    .step::before { width: 26px; height: 26px; font-size: 12px; }
+    .code { padding: 42px 14px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+    .code::before { content: none; }
+    .code button { top: 8px; right: 8px; padding: 5px 12px; }
+    .panel { padding: 4px 16px; }
+    .kv { grid-template-columns: 1fr; gap: 2px; }
+    .more { padding: 0 16px; }
+    .final { padding: 72px 0; }
+    footer .wrap { flex-direction: column; }
+  }
+  @media (max-width: 360px) {
+    .top nav { gap: 10px; }
+    .top nav a[href^="https"] { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -490,30 +548,54 @@
     <div class="wrap">
       <div class="head">
         <div class="kicker">Instalação</div>
-        <h2>Três passos até a primeira automação.</h2>
-        <p>Do clone ao primeiro resultado: instale, abra em <code>http://noctua.internal:15000</code> e peça a automação ao assistente.</p>
+        <h2>Instale em cerca de um minuto.</h2>
+        <p>Não precisa instalar nada antes: o instalador baixa o Noctua já pronto e, se faltar, instala o Claude Code e o Git por você. Sem compilar, sem Node, sem .NET.</p>
       </div>
+
+      <p class="phone-note" id="phone-note" hidden>O Noctua roda no computador. Abra esta página no Mac, no Windows ou no Linux para instalar.</p>
+
+      <div class="tabs" role="tablist" aria-label="Sistema operacional">
+        <button type="button" role="tab" aria-selected="true" data-os="win">Windows</button>
+        <button type="button" role="tab" aria-selected="false" data-os="mac">macOS</button>
+        <button type="button" role="tab" aria-selected="false" data-os="linux">Linux</button>
+      </div>
+
       <div class="install">
         <div class="steps">
           <div class="step"><div>
-            <h3>Instale</h3>
-            <p>Clone o repositório (ou baixe o ZIP) e rode o instalador. Ele compila, registra o Noctua para subir no login e abre o navegador no final. Para só simular, use <code>--dry-run --yes</code> (no Windows, <code>-DryRun -Yes</code>).</p>
-            <div class="code">git clone https://github.com/luispizzilopes/noctua.git
-cd noctua<button type="button">Copiar</button></div>
-            <div class="tabs" role="tablist" style="margin-top:12px">
-              <button type="button" role="tab" aria-selected="true" data-os="unix">macOS e Linux</button>
-              <button type="button" role="tab" aria-selected="false" data-os="win">Windows</button>
+            <h3>Baixe e abra o instalador</h3>
+            <div data-panel="win">
+              <a class="btn primary dl" href="https://github.com/luispizzilopes/noctua/releases/latest/download/Instalar-Noctua.cmd" download>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>
+                Baixar para Windows
+              </a>
+              <p>Dê dois cliques no arquivo baixado. Se o Windows avisar "Windows protegeu o computador", clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>: o arquivo só baixa e roda o instalador do Noctua.</p>
+              <p class="alt-label">Ou, no PowerShell:</p>
+              <div class="code nopre">irm https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/windows/get.ps1 | iex<button type="button">Copiar</button></div>
             </div>
-            <div class="code" data-panel="unix">./install.sh<button type="button">Copiar</button></div>
-            <div class="code" data-panel="win" hidden>.\install.cmd<button type="button">Copiar</button></div>
+            <div data-panel="mac" hidden>
+              <p>Abra o <strong>Terminal</strong> (aperte <kbd>⌘</kbd> + <kbd>Espaço</kbd>, digite <em>Terminal</em> e Enter), cole o comando e aperte Enter.</p>
+              <div class="code nopre">curl -fsSL https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/unix/get.sh | bash<button type="button">Copiar</button></div>
+            </div>
+            <div data-panel="linux" hidden>
+              <p>Abra um terminal, cole o comando e aperte Enter. Precisa de <code>curl</code>; para iniciar com o sistema, usa o systemd do usuário.</p>
+              <div class="code nopre">curl -fsSL https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/unix/get.sh | bash<button type="button">Copiar</button></div>
+            </div>
+            <p class="note">O instalador oferece instalar o Claude Code (e, no Windows, o Git) se faltarem, registra o Noctua para subir no login e abre o navegador no final.</p>
+          </div></div>
+          <div class="step"><div>
+            <h3>Entre no Claude Code</h3>
+            <p>O Noctua usa a sua conta do Claude e nunca vê a sua senha. Na primeira vez, abra o terminal, rode o comando abaixo e faça o login que aparecer.</p>
+            <div class="code">claude<button type="button">Copiar</button></div>
           </div></div>
           <div class="step"><div>
             <h3>Abra o Noctua no navegador</h3>
-            <p>Não há cadastro nem senha: a interface gera um token local sozinha. O instalador oferece gravar o nome <code>noctua.internal</code> no arquivo hosts; se você recusar, use <code>http://127.0.0.1:15000</code>. Em <strong>Configurações</strong>, confirme que o <code>claude</code> está instalado e autenticado.</p>
+            <p>Não há cadastro nem senha: a interface gera um token local sozinha. O instalador abre o endereço por você; se precisar, é este:</p>
             <div class="browser">
-              <div class="bar"><span class="dots"><i></i><i></i><i></i></span><div class="url"><span>http://</span>noctua.internal<span>:15000/</span></div></div>
+              <div class="bar"><span class="dots"><i></i><i></i><i></i></span><div class="url"><span>http://</span>127.0.0.1<span>:15000/</span></div></div>
               <div class="body"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="var(--accent)" stroke-width="1.5"/><circle cx="8" cy="8" r="2.4" fill="var(--accent)"/></svg>Em vigília · Claude Code pronto</div>
             </div>
+            <p class="note">O instalador também oferece gravar o apelido <code>noctua.internal</code> no arquivo hosts (pede confirmação de administrador); é opcional.</p>
           </div></div>
           <div class="step"><div>
             <h3>Crie a sua primeira automação</h3>
@@ -525,12 +607,12 @@ cd noctua<button type="button">Copiar</button></div>
 
         <div>
           <div class="panel">
-            <h3>Requisitos</h3>
+            <h3>O instalador cuida de quase tudo</h3>
             <dl>
-              <div class="kv"><dt>Node.js</dt><dd>22.12 ou superior, para compilar a interface.</dd></div>
-              <div class="kv"><dt>.NET</dt><dd>SDK 10. Se faltar, o instalador oferece instalar em <code>~/.dotnet</code>, sem administrador.</dd></div>
-              <div class="kv"><dt>Claude Code</dt><dd>Instalado e com login feito. Sem ele o Noctua instala, mas não executa.</dd></div>
-              <div class="kv"><dt>Git</dt><dd>Para espaços de trabalho que são repositórios. No Windows, o Git for Windows.</dd></div>
+              <div class="kv"><dt>Noctua</dt><dd>Baixa o pacote pronto (~50 MB) da última versão.</dd></div>
+              <div class="kv"><dt>Claude Code</dt><dd>Instala se faltar, sem administrador. O login é com você.</dd></div>
+              <div class="kv"><dt>Git</dt><dd>No Windows, instala o Git for Windows se faltar (o Claude Code precisa dele). No macOS e no Linux, só avisa.</dd></div>
+              <div class="kv"><dt>Node e .NET</dt><dd>Não precisa. Só entram se você compilar do código.</dd></div>
             </dl>
           </div>
           <div class="panel" style="margin-top:14px">
@@ -542,7 +624,15 @@ cd noctua<button type="button">Copiar</button></div>
               <div class="kv"><dt>Dados</dt><dd><code>~/.noctua</code>: banco SQLite, logs e chaves.</dd></div>
             </dl>
           </div>
-          <p class="note">Nada roda como administrador, exceto a gravação opcional de <code>noctua.internal</code> no arquivo hosts. Para atualizar, rode o instalador de novo; para remover, use <code>uninstall.sh</code> ou <code>uninstall.cmd</code>. Veja o <a href="https://github.com/luispizzilopes/noctua#readme">README</a> para o resto.</p>
+          <details class="more">
+            <summary>Prefere compilar a partir do código?</summary>
+            <p>Exige Node.js 22.12+ e o SDK do .NET 10.</p>
+            <div class="code">git clone https://github.com/luispizzilopes/noctua.git
+cd noctua
+./install.sh --build<button type="button">Copiar</button></div>
+            <p class="alt-label">No Windows, use <code>.\install.cmd -Build</code>. Para só simular, acrescente <code>--dry-run --yes</code> (<code>-DryRun -Yes</code>).</p>
+          </details>
+          <p class="note">Nada roda como administrador, exceto a gravação opcional de <code>noctua.internal</code> no arquivo hosts e a instalação do Git. Para atualizar, rode o instalador de novo; para remover, use <code>uninstall.sh</code> ou <code>uninstall.cmd</code>. Veja o <a href="https://github.com/luispizzilopes/noctua#readme">README</a> para o resto.</p>
         </div>
       </div>
     </div>
@@ -573,13 +663,15 @@ cd noctua<button type="button">Copiar</button></div>
     });
   });
   var tabs = document.querySelectorAll('.tabs button');
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function () {
-      tabs.forEach(function (o) { o.setAttribute('aria-selected', String(o === t)); });
-      document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== t.dataset.os; });
-    });
-  });
-  if (/Win/i.test(navigator.platform)) tabs[1].click();
+  function pick(os) {
+    tabs.forEach(function (o) { o.setAttribute('aria-selected', String(o.dataset.os === os)); });
+    document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== os; });
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { pick(t.dataset.os); }); });
+  var ua = navigator.userAgent;
+  if (/Android|iPhone|iPad|iPod/i.test(ua)) document.getElementById('phone-note').hidden = false;
+  else if (/Mac/i.test(ua)) pick('mac');
+  else if (/Linux|X11/i.test(ua)) pick('linux');
 
   var root = document.documentElement;
   var btn = document.getElementById('theme');
