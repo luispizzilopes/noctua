@@ -39,21 +39,19 @@ A instância escuta somente em `127.0.0.1:15000` e também responde em `http://n
 
 ## 1. Requisitos
 
-O instalador compila o projeto na sua máquina, então precisa das ferramentas de build.
+O instalador baixa o pacote já compilado, então **não exige Node.js nem .NET**. O que falta de Claude Code e Git ele instala, com a sua confirmação.
 
-| Item | Versão | Para quê | Observação |
-| --- | --- | --- | --- |
-| Node.js | 22.12 ou superior | Compilar a interface | Sem ele o instalador para. |
-| SDK do .NET | 10 | Compilar o servidor | Se faltar, o instalador oferece instalar em `~/.dotnet`, sem administrador. |
-| Claude Code | qualquer, com login feito | Executar as automações | O Noctua instala sem ele, mas só executa automações depois que o `claude` estiver instalado e autenticado. |
-| Git | qualquer | Espaços de trabalho que são repositórios | No Windows, use o Git for Windows: o Claude Code executa os comandos dos passos por ele. |
-| PowerShell | 5.1 ou superior | Instalador no Windows | Já vem no Windows 10 e 11. |
+| Item | Para quê | O instalador |
+| --- | --- | --- |
+| Claude Code, com login feito | Executar as automações | Instala pelo instalador oficial da Anthropic (sem administrador). O login é com você: rode `claude` uma vez no terminal. O Noctua nunca lê suas credenciais. |
+| Git | Espaços de trabalho que são repositórios | No Windows instala o Git for Windows via `winget` (o Claude Code executa os comandos dos passos por ele). No macOS e no Linux só avisa. |
+| PowerShell 5.1 ou superior | Instalador no Windows | Já vem no Windows 10 e 11. |
+
+Node.js 22.12+ e SDK do .NET 10 só são necessários com `--build` / `-Build` (compilar a partir do código).
 
 Confira o que já está instalado:
 
 ```bash
-node -v
-dotnet --list-sdks
 git --version
 claude --version
 claude auth status
@@ -62,6 +60,14 @@ claude auth status
 No Windows, para caminhos longos o sistema precisa ter `LongPathsEnabled` ligado. Sem isso, a tela de estado da instância mostra um aviso.
 
 ## 2. Instalação
+
+### Instalação rápida (recomendada)
+
+- **Windows:** baixe [`Instalar-Noctua.cmd`](https://github.com/luispizzilopes/noctua/releases/latest/download/Instalar-Noctua.cmd) e dê dois cliques. Ou, no PowerShell: `irm https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/windows/get.ps1 | iex`
+- **macOS:** baixe [`Instalar-Noctua.command`](https://github.com/luispizzilopes/noctua/releases/latest/download/Instalar-Noctua.command) e dê dois cliques (botão direito → **Abrir** se o sistema avisar). Ou, no Terminal: `curl -fsSL https://raw.githubusercontent.com/luispizzilopes/noctua/main/scripts/unix/get.sh | bash`
+- **Linux:** o mesmo `curl ... | bash` acima.
+
+Leva cerca de um minuto: baixa o pacote (~50 MB), instala o que faltar e abre o Noctua. Os passos abaixo são para quem clonou o repositório.
 
 ### Passo 1. Obter o projeto
 
@@ -107,8 +113,8 @@ O instalador executa, nesta ordem:
 
 | # | Etapa | O que acontece |
 | --- | --- | --- |
-| 1 | Requisitos | Verifica Node.js e SDK do .NET (e oferece instalar o .NET se faltar). Avisa, sem interromper, se faltarem `git` ou `claude`. |
-| 2 | Compilação | Compila a interface e publica o servidor com a interface dentro (`dist/noctua`). Na primeira vez leva alguns minutos. |
+| 1 | Requisitos | Oferece instalar o Claude Code e (no Windows) o Git se faltarem. |
+| 2 | Pacote | Baixa o pacote pronto da última release e extrai em `dist/noctua`. Com `--build`, compila a partir do código (leva minutos e exige Node e .NET). |
 | 3 | Cópia | Para a instância em execução, se houver, e troca a pasta do aplicativo de uma vez, para nunca ficar meio instalado. |
 | 4 | Início com o sistema | Registra o Noctua para subir no login e o liga agora. |
 | 5 | Nome local | Pergunta se pode gravar `127.0.0.1 noctua.internal` no arquivo hosts (pede senha de administrador). |
@@ -142,6 +148,9 @@ Em todos os sistemas os dados ficam em `noctua.db` (banco SQLite), `logs/`, `key
 | `--no-hosts` | `-NoHosts` | Não grava `noctua.internal` no arquivo hosts. |
 | `--no-open` | `-NoOpen` | Não abre o navegador no final. |
 | `--no-start` | `-NoStart` | Instala, mas só liga no próximo login. |
+| `--build` | `-Build` | Compila a partir do código em vez de baixar o pacote. |
+| `--version TAG` | `-Version` | Versão do pacote (padrão: a última release). |
+| `--package ARQ` | `-Package` | Instala de um pacote local, sem baixar. |
 | `--skip-build` | `-SkipBuild` | Reaproveita o `dist/noctua` já gerado. |
 | `--linger` | — | Linux: inicia no boot, mesmo sem login. |
 
@@ -203,12 +212,15 @@ Os registros de execução ficam em `~/.noctua/logs/*.jsonl`.
 
 ## 5. Atualização
 
-Atualize o código e rode o instalador de novo. Ele para a instância, troca os arquivos e liga outra vez, sem mexer em `~/.noctua`.
+Rode o instalador de novo (ele baixa a última versão). Ele para a instância, troca os arquivos e liga outra vez, sem mexer em `~/.noctua`.
 
 ```bash
-git pull
 ./install.sh        # Windows: .\install.cmd
 ```
+
+### Publicar uma versão (mantenedores)
+
+`scripts/unix/release.sh --upload v1.0.0` compila os pacotes de todos os sistemas (funciona a partir de qualquer um deles) e os envia para a release no GitHub com o `gh`. É o que o instalador baixa.
 
 As migrations do banco são aplicadas automaticamente na inicialização.
 

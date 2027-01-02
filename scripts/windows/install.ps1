@@ -25,6 +25,15 @@ Não abre o navegador no fim.
 .PARAMETER NoStart
 Instala, mas não liga agora (começa no próximo logon).
 
+.PARAMETER Build
+Compila a partir do código (exige Node 22.12+ e SDK do .NET 10). O padrão é baixar o pacote pronto, que não exige nada disso.
+
+.PARAMETER Version
+Versão do pacote a baixar (padrão: a última release).
+
+.PARAMETER Package
+Instala a partir de um pacote .zip local, sem baixar.
+
 .PARAMETER SkipBuild
 Usa o dist\noctua já gerado.
 
@@ -42,11 +51,16 @@ param(
     [switch]$NoHosts,
     [switch]$NoOpen,
     [switch]$NoStart,
+    [switch]$Build,
+    [string]$Version,
+    [string]$Package,
     [switch]$SkipBuild,
     [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'   # a barra de progresso do PowerShell 5.1 deixa o download dezenas de vezes mais lento
+$Repo = 'luispizzilopes/noctua'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
 # ---------- 1. requisitos
@@ -80,9 +94,47 @@ function Install-Dotnet {
     }
 }
 
+# Relê o PATH do sistema e do usuário: programas recém-instalados só aparecem nele para quem abrir um terminal novo.
+function Update-SessionPath {
+    $env:PATH = ([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User') | Where-Object { $_ }) -join ';'
+}
+
+function Install-Git {
+    Warn 'O Git for Windows não foi encontrado. O Claude Code precisa dele para executar comandos nos passos.'
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Warn 'Instale o Git em https://git-scm.com/download/win (o "winget" não existe neste Windows).'; return
+    }
+    if (-not (Confirm-Step 'Instalar o Git for Windows agora (o Windows pode pedir confirmação de administrador)?')) { return }
+    if ($DryRun) { Write-Info '[dry-run] winget install Git.Git'; return }
+    Say 'Instalando o Git for Windows'
+    Suspend-Owl   # o instalador pode abrir a janela do UAC
+    try { & winget install --id Git.Git -e --silent --accept-package-agreements --accept-source-agreements | Out-Null }
+    catch { }
+    Resume-Owl
+    Update-SessionPath
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Warn 'Não consegui instalar o Git. Instale em https://git-scm.com/download/win.' }
+}
+
+function Install-ClaudeCode {
+    Warn "O Claude Code (comando 'claude') não foi encontrado."
+    if (-not (Confirm-Step 'Instalar o Claude Code agora (instalador oficial da Anthropic, sem administrador)?')) { return }
+    if ($DryRun) { Write-Info '[dry-run] irm https://claude.ai/install.ps1 | iex'; return }
+    Say 'Instalando o Claude Code'
+    try {
+        Invoke-Owl -Description 'a instalação do Claude Code' -ArgumentList @() -Block {
+            $ProgressPreference = 'SilentlyContinue'
+            Invoke-RestMethod -UseBasicParsing 'https://claude.ai/install.ps1' | Invoke-Expression
+        }
+    }
+    catch { Warn 'Não consegui instalar o Claude Code. Instale em https://claude.com/claude-code.' }
+    Update-SessionPath
+    $localBin = Join-Path $env:USERPROFILE '.local\bin'
+    if (-not (Get-Command claude -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $localBin 'claude.exe'))) { $env:PATH = "$localBin;$env:PATH" }
+}
+
 function Assert-Requirements {
     Start-Step 'Conferindo requisitos' 0 10 20
-    if (-not $SkipBuild) {
+    if ($Build -and -not $SkipBuild) {
         if (-not (Test-NodeVersion)) { Fail 'Falta o Node.js 22.12 ou superior (para compilar a interface). Instale em https://nodejs.org e rode de novo.' }
         if (-not (Test-DotnetSdk10)) { Install-Dotnet }
     }
@@ -92,26 +144,53 @@ function Assert-Requirements {
         $env:PATH = "$dotnetHome;$env:PATH"
     }
 
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-        Warn 'O Git for Windows não foi encontrado (git-scm.com). O Claude Code precisa dele para executar comandos nos passos, e repositórios só funcionam com ele. O Noctua instala, mas esses recursos ficam bloqueados até você instalá-lo.'
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Install-Git }
+    if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { Install-ClaudeCode }
+    if (Get-Command claude -ErrorAction SilentlyContinue) {
+        Write-Info "  Lembrete: para executar automações, abra o terminal, rode 'claude' e faça o login com a sua conta."
     }
-    if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
-        Warn "O Claude Code (comando 'claude') não foi encontrado. O Noctua instala e abre, mas só executa automações depois que você instalar o Claude Code e fizer login nele."
-    }
+    else { Warn 'Sem o Claude Code o Noctua abre, mas só executa automações depois que ele for instalado e autenticado.' }
 }
 
-# ---------- 2. compilar
+# ---------- 2. obter o pacote: baixar o pronto (padrão) ou compilar
+
+function Get-Package {
+    $target = Join-Path $Root 'dist\noctua'
+    $zip = $Package
+    if (-not $zip) {
+        $asset = "noctua-$Rid.zip"
+        $url = if ($Version) { "https://github.com/$Repo/releases/download/$Version/$asset" } else { "https://github.com/$Repo/releases/latest/download/$asset" }
+        Start-Step 'Baixando o Noctua' 10 60 30
+        if ($DryRun) { Write-Info "[dry-run] baixar $url"; return }
+        $zip = Join-Path ([IO.Path]::GetTempPath()) $asset
+        try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip }
+        catch { Fail "Não consegui baixar $url. Confira a internet ou use -Build (compila a partir do código)." }
+    }
+    elseif (-not (Test-Path $Package)) { Fail "O pacote '$Package' não existe." }
+
+    Start-Step 'Extraindo' 60 75 8
+    if ($DryRun) { Write-Info "[dry-run] extrair para $target"; return }
+    if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+    Invoke-Owl -Description 'a extração do pacote' -ArgumentList @($zip, $target) -Block {
+        param($Zip, $Target)
+        # ZipFile é muito mais rápido que Expand-Archive, que leva minutos com milhares de arquivos.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($Zip, $Target)
+    }
+    if (-not $Package) { Remove-Item -Force $zip -ErrorAction SilentlyContinue }
+}
 
 function Invoke-Build {
     if ($SkipBuild) {
         if (-not (Test-Path (Join-Path $Root 'dist\noctua'))) { Fail '-SkipBuild, mas dist\noctua não existe. Rode sem -SkipBuild.' }
         return
     }
+    if (-not $Build) { Get-Package; return }
     Start-Step 'Compilando (leva alguns minutos na primeira vez)' 10 75 90
     if ($DryRun) { Write-Info "[dry-run] scripts\windows\build.ps1 -Runtime $Rid -SelfContained"; return }
     Invoke-Owl -Description 'a compilação' -ArgumentList @((Join-Path $WindowsScripts 'build.ps1'), $Rid) -Block {
-        param($Build, $Runtime)
-        & $Build -Runtime $Runtime -SelfContained
+        param($BuildScript, $Runtime)
+        & $BuildScript -Runtime $Runtime -SelfContained
     }
 }
 

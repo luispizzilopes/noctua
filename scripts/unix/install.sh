@@ -10,6 +10,9 @@
 #   --no-open      não abre o navegador no fim
 #   --no-start     instala, mas não liga agora (começa no próximo login)
 #   --linger       Linux: inicia no boot, mesmo sem login
+#   --build        compila a partir do código (exige Node 22.12+ e .NET 10); o padrão é baixar o pacote pronto
+#   --version TAG  versão do pacote a baixar (padrão: a última release)
+#   --package ARQ  instala a partir de um pacote .tar.gz local, sem baixar
 #   --skip-build   usa o dist/noctua já gerado
 #   --dry-run      só mostra o que seria feito
 #   NOCTUA_OWL=0   (variável de ambiente) desliga a coruja que enche enquanto instala; ela só aparece num terminal
@@ -19,7 +22,8 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
-hosts=1; open_browser=1; start=1; linger=0; skip_build=0
+hosts=1; open_browser=1; start=1; linger=0; skip_build=0; build=0; version=""; package=""
+REPO="luispizzilopes/noctua"
 prefix=""; data_home="${NOCTUA_HOME:-$HOME/.noctua}"
 
 parse_args() {
@@ -33,8 +37,11 @@ parse_args() {
       --no-start) start=0; shift ;;
       --linger) linger=1; shift ;;
       --skip-build) skip_build=1; shift ;;
+      --build) build=1; shift ;;
+      --version) version="$2"; shift 2 ;;
+      --package) package="$2"; shift 2 ;;
       --dry-run) dry=1; shift ;;
-      -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) echo "Opção desconhecida: $1 (use --help)" >&2; exit 2 ;;
     esac
   done
@@ -71,29 +78,66 @@ ensure_dotnet() {
   rm -f "$installer"
 }
 
+ensure_claude() {
+  command -v claude >/dev/null 2>&1 && return 0
+  [[ -x "$HOME/.local/bin/claude" ]] && { export PATH="$HOME/.local/bin:$PATH"; return 0; }
+  warn "O Claude Code (comando 'claude') não foi encontrado."
+  if confirm "Instalar o Claude Code agora (instalador oficial da Anthropic, sem sudo)?" s; then
+    say "Instalando o Claude Code"
+    run bash -c 'curl -fsSL https://claude.ai/install.sh | bash' || warn "Não consegui instalar o Claude Code. Instale em https://claude.com/claude-code."
+    export PATH="$HOME/.local/bin:$PATH"
+  fi
+}
+
 check_requirements() {
   step "Conferindo requisitos" 0 10 20
-  if (( ! skip_build )); then
+  command -v curl >/dev/null 2>&1 || die "O curl é necessário para baixar o Noctua e não foi encontrado."
+  if (( build && ! skip_build )); then
     check_node
     ensure_dotnet
   fi
   if [[ -x "$HOME/.dotnet/dotnet" ]]; then export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$DOTNET_ROOT:$PATH"; fi
 
   command -v git >/dev/null 2>&1 || warn "O git não foi encontrado: espaços de trabalho de repositório não vão funcionar até instalá-lo."
+  ensure_claude
   command -v claude >/dev/null 2>&1 \
-    || warn "O Claude Code (comando 'claude') não foi encontrado. O Noctua instala e abre, mas só executa automações depois que você instalar o Claude Code e fizer login nele."
-  command -v curl >/dev/null 2>&1 || warn "O curl não foi encontrado: não dá para confirmar que o Noctua subiu."
+    && info "  Lembrete: para executar automações, abra o terminal, rode 'claude' e faça o login com a sua conta." \
+    || warn "Sem o Claude Code o Noctua abre, mas só executa automações depois que ele for instalado e autenticado."
 }
 
-# ---------- 2. compilar
+# ---------- 2. obter o pacote: baixar o pronto (padrão) ou compilar
+
+download_package() {
+  local asset="noctua-$rid.tar.gz" url tmp
+  if [[ -n "$package" ]]; then
+    [[ -f "$package" ]] || die "O pacote '$package' não existe."
+    tmp="$package"
+  else
+    if [[ -n "$version" ]]; then url="https://github.com/$REPO/releases/download/$version/$asset"
+    else url="https://github.com/$REPO/releases/latest/download/$asset"; fi
+    step "Baixando o Noctua" 10 60 30
+    if (( dry )); then info "[dry-run] baixar $url"; return 0; fi
+    tmp="$(mktemp -t noctua-pkg.XXXXXX)"
+    run curl -fSL --retry 3 "$url" -o "$tmp" || die "Não consegui baixar $url. Confira a internet ou use --build (compila a partir do código)."
+  fi
+  step "Extraindo" 60 75 5
+  if (( dry )); then info "[dry-run] extrair para $ROOT/dist/noctua"; return 0; fi
+  rm -rf "$ROOT/dist/noctua"; mkdir -p "$ROOT/dist/noctua"
+  run tar -xzf "$tmp" -C "$ROOT/dist/noctua"
+  [[ -n "$package" ]] || rm -f "$tmp"
+}
 
 build_app() {
   if (( skip_build )); then
     [[ -d "$ROOT/dist/noctua" ]] || die "--skip-build, mas dist/noctua não existe. Rode sem --skip-build."
     return 0
   fi
-  step "Compilando (leva alguns minutos na primeira vez)" 10 75 90
-  run "$UNIX_SCRIPTS/build.sh" --runtime "$rid" --self-contained
+  if (( build )); then
+    step "Compilando (leva alguns minutos na primeira vez)" 10 75 90
+    run "$UNIX_SCRIPTS/build.sh" --runtime "$rid" --self-contained
+  else
+    download_package
+  fi
 }
 
 # ---------- 3. copiar para a pasta fixa (troca atômica: nunca fica meio instalado)
