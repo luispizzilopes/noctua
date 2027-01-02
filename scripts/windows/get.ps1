@@ -12,6 +12,9 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
     $src = Get-ChildItem $tmp -Directory | Select-Object -First 1
-    & (Join-Path $src.FullName 'scripts\windows\install.ps1') -Yes
+    # Um processo à parte com -ExecutionPolicy Bypass: a política padrão do Windows bloqueia scripts, e isso vale só para ele.
+    $installer = Join-Path $src.FullName 'scripts\windows\install.ps1'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Yes
+    if ($LASTEXITCODE -ne 0) { throw "O instalador falhou (código $LASTEXITCODE)." }
 }
 finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
